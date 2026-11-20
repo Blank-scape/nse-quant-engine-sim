@@ -1,7 +1,7 @@
 # NSE Quant Engine Sim (`NSE_1L_Aggressive_Trading_Master_Ledger_Nov2026`)
 
-**Current Production Version:** `v17.0 OMNI-INSTITUTIONAL ACCELERATED` (Two-Way Deterministic Quant + Gemini 4 Argon Antigravity API + 3-Role Adversarial AI Council + Zerodha 2026 Statutory Friction Engine)  
-**Starting Base Capital:** INR 1,00,000.00 | **Blended Institutional Buying Power:** INR 4,35,000.00 (4.35x)  
+**Current Production Version:** `v18.0 SWING-FIRST SOVEREIGN` (Stage-2 Daily Swings + Dynamic 1x CNC Cash / 4x MTF Leverage + True Nifty 50-EMA Hysteresis + 15:05-15:22 Market-On-Close Execution + Zerodha 2026 Statutory Friction Engine)  
+**Starting Base Capital:** INR 1,00,000.00 | **Blended Institutional Buying Power:** Dynamic 1.0x (CNC) to 2.0x (MTF)  
 **Master Ledger Sheet:** `NSE_1L_Aggressive_Trading_Master_Ledger_Nov2026` (5 Synchronized Tabs)  
 **Google Apps Script Target ID:** `<DRIVE_FILE_ID>` (`Code.gs`)
 

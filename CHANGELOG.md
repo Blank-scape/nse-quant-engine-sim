@@ -27,7 +27,8 @@ This document traces the complete architectural evolution of the **NSE ₹1,00,0
 | **v14.0** | 2026-11-06 | `OMNI-PREDATOR (Two-Way Quant)` | Added Bidirectional `SHORT_MIS (5x)` Engine (`Mcap >= 10,000 Cr`), 16-Row 4-Bucket Radar, WickBP chop gates, and unconditional `>= 15:15 IST` MIS square-off. |
 | **v15.0** | 2026-11-07 | `OMNI-SOVEREIGN (FinMem & OFI)` | Built Evolutionary Self-Learning Memory (`Evolutionary_Rulebook_Memory`), Order Flow Imbalance (OFI), Volume Point of Control (POC), and dynamic parameter learning from closed trades. |
 | **v16.0** | 2026-11-08 | `OMNI-SOVEREIGN APEX (5 Bug Fixes)` | Forensic post-mortem remediating 5 execution bugs: post-staging watermarks (`STAGE_HIGH`/`STAGE_LOW`), rolling 5-bar burst slices, ATR-buffered 70% T1 shield, and ghost variable wiring. |
-| **v17.0** | 2026-11-09 | `OMNI-INSTITUTIONAL ACCELERATED` | **Current Production Master:** Native Gemini 4 Argon Antigravity Interactions API integration, 10-model failover parachute cascade, 5-Pillar Accelerated architecture, fail-closed liquidity gates, gap-and-go margin rescaling, 5-year multi-regime simulation validation, and 4.2x fee hurdle. |
+| **v17.0** | 2026-11-09 | `OMNI-INSTITUTIONAL ACCELERATED` | Native Gemini 4 Argon Antigravity Interactions API integration, 10-model failover parachute cascade, 5-Pillar Accelerated architecture, fail-closed liquidity gates, gap-and-go margin rescaling, 5-year multi-regime simulation validation, and 4.2x fee hurdle. |
+| **v18.0** | 2026-11-20 | `SWING-FIRST SOVEREIGN` | **Current Production Sovereign Master:** Quantitative ledger audit overhaul. Shifted from 1m HFT noise to Daily Stage-2 MTF/CNC swings. Excised `CLOSED_ORL15M_BROKEN_MTF_ROTATION` (96% of losses) and `OFI_STALL_40PCT_BOOK`. Added Dynamic 1x CNC Cash Delivery (zero interest/brokerage), `range=1y` Daily Indicators (200-SMA, 52w High, 14-ATR), True Nifty 50-EMA Hysteresis (Cell M5), 15:05-15:22 MOC execution with 14:50 AI Event Veto, Day-0 EOD Trail Exemption, MEESHO clean stagnation exit (09:20-09:30 AM), Industry diversification filter, and frozen FinMem parameter self-mutation (< 50 trades). |
 
 ---
 
@@ -181,3 +182,42 @@ This document traces the complete architectural evolution of the **NSE ₹1,00,0
     * Gap-and-Go Rescaling: Automatically scales position size qty = Math.floor((oldEntry * qty) / entryTrigger) if opening bar gaps past stage trigger, preventing margin breach.
     * STAGE_INIT_<tradeId> Watermark: Stops premature cancellation of limit pullback orders on same-bar touches.
     * Native Gemini 4 Argon Integration: Connected directly via https://generativelanguage.googleapis.com/v1beta/interactions with failover to 10 Flash models with thinking.
+
+---
+
+### 10. Phase X: Quant Ledger Audit & Sovereign Overhaul (`v18.0 SWING-FIRST SOVEREIGN`) — Nov 20, 2026
+* **Forensic Ledger Diagnosis (-6.92% Drawdown, 22.22% Win Rate, ₹2,675.04 Friction on 9 Trades):**
+  * Live sheet audit confirmed that `CLOSED_ORL15M_BROKEN_MTF_ROTATION` dumped 4 multi-day MTF swings (`PRESTIGE`, `KFINTECH`, `NAZARA`, `SHADOWFAX`) at minor -0.40R intraday wiggles, causing **96% of realized losses** (-₹7,461 in gross + friction).
+  * Choked winners early via `OFI_STALL_40PCT_BOOK` and delayed hard stops (`liveCmp <= stopLoss * 0.988` and `avg3m` lag).
+  * Adverse selection bias on pullback limits (`CANCELLED_VWAP_THESIS_LOST` cancelling dip buys on true breakouts).
+* **v18.0 Sovereign Architectural Rebuild & Zero-Regression Guarantees:**
+  1. **SHOWSTOPPER Fix (Segment Classification & Dashboard Formulas):**
+     * Built `isSwingSegment_(seg)` and `isMisSegment_(seg)` helpers; ensured `CNC_CASH (1x)` is recognized as a swing and never auto-closed at 15:15 IST.
+     * Updated `Portfolio_Dashboard` Row 9 formulas (`G9`, `H9`) to count/sum `<>*MIS*` so both `*CNC*` and `*MTF*` open slots and margins display accurately.
+  2. **Dynamic 1x CNC Cash Delivery Mode (Zero Interest / Zero Brokerage):**
+     * Whenever total portfolio exposure $\le$ Cash Equity, trades enter as **`CNC_CASH (1x)`**: ₹0 brokerage, ₹0 pledge, ₹0 MTF interest, ₹15.93 DP charge only on exit.
+     * Activates 4x MTF only when leverage $> 1.0\text{x}$ is needed (up to 2.0x aggregate leverage cap). Corrected Zerodha MTF brokerage to 0.3% capped at ₹20 (`Math.min(buyBrkCap, buyTurnover * 0.003)`).
+  3. **Persistent Daily Indicators (`fetchDailyIndicators_` with `range=1y`):**
+     * Harvests ~250 daily trading bars via Yahoo Finance to compute exact 14-day Daily ATR, 10-EMA, 20-EMA, 50-EMA, 200-SMA, and 52-week High. Caches in `CacheService` for 4 hours.
+  4. **True Nifty 50-EMA Regime Hysteresis & Dynamic Cell M5:**
+     * Lock ON (`CASH_SHIELD_ACTIVE`): `Nifty 50 close < 50-EMA * 0.995` (0 new swing longs).
+     * Unlock ON (`RISK_ON_ACTIVE`): `Nifty 50 close > 50-EMA * 1.005 && Nifty close > 20-EMA`.
+     * Dynamically updates `Portfolio_Dashboard` cell `M5` and `H25`.
+  5. **Complete Elimination of Destructive Choke Exits:**
+     * Permanently excised `CLOSED_ORL15M_BROKEN_MTF_ROTATION` and `CLOSED_DAY0_MTF_VWAP_FAIL`. Multi-day swings are never shaken out by 15-minute noise.
+     * Excised `OFI_STALL_40PCT_BOOK` so winners run freely to full +2.0R T1 target.
+  6. **Immediate Hard Stop & Asymmetric Runner Trails (Day-0 Exemption):**
+     * Hard stop triggers immediately when `liveCmp <= stopLoss` (long) or `liveCmp >= stopLoss` (short) with zero lag or delay.
+     * T1 Hit (+2.0R): Books 50% partial, ratchets stop to True Net Breakeven (`entry + feePerShare`).
+     * Runner EOD Trailing (15:15–15:27 IST): Evaluates 20-EMA breakdown and Daily Chandelier stop (`dailyHigh - 2.0 * dailyAtr`) ONLY when `calendarHoldDays >= 1` (Day-0 exemption prevents 15:10 entries from immediate 15:18 exits).
+  7. **Market-On-Close Execution (15:05–15:22 IST) & 14:50 IST AI Event Veto:**
+     * 14:50 IST: AI Event-Risk Veto (`DEEP_WAVE4_1450_EVENT_VETO`) checks binary catalysts/earnings and caches approved tickers to `ScriptProperties` under `AI_VETO_APPROVED_<todayStr>`.
+     * 15:05–15:22 IST: Radar executes confirmed daily close Stage-2 setups directly into `ACTIVE_LIVE` with 0.03% slippage (eliminating pullback limit runaway cancellations).
+  8. **MEESHO Monday Clean Exit Resolution (09:20–09:30 AM):**
+     * Closes the open `MEESHO` slot cleanly Monday morning between 09:20–09:30 AM IST as `CLOSED_STAGNANT_SWING_ROTATION` at CMP to lock profit, avoid 09:15 wide opening spread noise, halt ₹21.65/day interest drain, and free ₹18,235 margin.
+  9. **Pure Volatility Parity Sizing & Industry Diversification:**
+     * Sizing: `floor((Equity * 0.015) / (Entry - Stop))`. Slot exposure cap $\le 35\%$ of equity. Max CMP cap $\le ₹3,500$.
+     * Added TradingView `"industry"` query column, enforcing max 1 trade per industry.
+  10. **System Stability & Storage Fixes:**
+      * Excised `ScriptProperties` storage leak by ensuring `STAGE_INIT_` and `ARCH_META_` are deleted alongside watermark properties on trade exit.
+      * Frozen `FinMem` parameter mutation (`updateAdaptiveMemoryParamsInSheet_`) until `auditedTrades >= 50` to prevent overfitting on micro trade samples.

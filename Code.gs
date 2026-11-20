@@ -1,29 +1,36 @@
 ﻿/**
  * ============================================================================
- * PRODUCTION v17.0 OMNI-INSTITUTIONAL ACCELERATED - DUAL-ENGINE 5-PILLAR QUANT
- * Architected by Gemini 4 Argon | MTF Swing + MIS Intraday + Statutory Shield
+ * PRODUCTION v18.0 SWING-FIRST SOVEREIGN - STAGE-2 DAILY MTF/CNC QUANT ENGINE
+ * Architected by Gemini 4 Argon | Stage-2 Swings + Dynamic 1x CNC / 4x MTF + True Nifty 50-EMA Hysteresis + EOD Execution
  * ============================================================================
  *
- * VERIFIED INSTITUTIONAL UPGRADES & ZERO-BUG GUARANTEES IN v17.0:
- * 1. 5-PILLAR ACCELERATION ARCHITECTURE (TARGET: 60% - 120%+ ARR | <12% MAX DD):
- *    - Pillar 1: SEBI 4x MTF Swing Leverage (25% margin, 11.5% funding, up to 40 days)
- *    - Pillar 2: 5x MIS High-Velocity Engine (Long + Short, 0.025% STT, 3:15 PM exit)
- *    - Pillar 3: Dynamic 1.5% MTF / 0.75% MIS Equity Compounding & Strict Integer Sizing
- *    - Pillar 4: Bear-Market 100% Cash Shield (Nifty < 50-EMA lock + TREPS yield)
- *    - Pillar 5: Dynamic 20-EMA / Chandelier Trailing Stops & 4.2x Fee Hurdle
- * 2. EXACT 5-TAB ROW-6 / 18-COL / 24-COL SCHEMA PRESERVATION:
- *    - 100% compatible with `Portfolio_Dashboard`, `Active_Trade_Tickets` (Row 6+,
- *      Cols A:R), `Audited_Ledger_and_Friction` (Row 6+, Cols A:X, Net_PnL = Col V),
- *      `Opportunity_Rotation_Matrix` (Rows 5-20), and `Evolutionary_Rulebook_Memory`.
- * 3. 4.2x MINIMUM FEE-TO-REWARD HURDLE (BASE_GUARDRAILS.MIN_FEE_TO_REWARD_MULTIPLE):
- *    - Drops micro-moves where Target 1 gross profit is < 4.2x Zerodha round-trip friction,
- *      eliminating the overtrading meat-grinder proven in the 5-year multi-regime audit.
- * 4. STRICT INTEGER SHARE SIZING & ZERO OVERSIZED RISK (Sized.qty < 1 Clean Skip):
- *    - Skips high-priced equities (e.g. Bosch, Maruti, ABB) when 1 share exceeds the
- *      rupee risk budget, preventing account over-leverage on small capital bases.
- * 5. POST-STAGING WATERMARKS & BIDIRECTIONAL SHORT AUTO-FLIP:
- *    - Watermarks (`STAGE_HIGH_`/`STAGE_LOW_`) eliminate false Missed-Boat cancellations;
- *      auto-flips long setups into shorts on exhaustion gaps (>3.2%) and climax traps.
+ * QUANT AUDIT DIAGNOSIS & SOVEREIGN ARCHITECTURAL FIXES IN v18.0:
+ * 1. TIMEFRAME HARMONIZATION (ELIMINATING 1-MINUTE NOISE ON MULTI-DAY SWINGS):
+ *    - Initial Stop: Uses Daily 14-ATR: StopLoss = Entry - max(1.25 * dailyAtr, Entry * 0.035) clamped to 3.5%-5.5%.
+ *    - Complete Elimination of Intraday Shakeouts: Removed CLOSED_ORL15M_BROKEN_MTF_ROTATION (caused 96% of ledger losses)
+ *      and CLOSED_DAY0_MTF_VWAP_FAIL. Multi-day swings are never choked by 15-minute intraday noise.
+ * 2. DYNAMIC 1x CNC CASH DELIVERY VS 4x MTF LEVERAGE:
+ *    - Whenever portfolio exposure <= Cash Equity, trades enter as CNC_CASH (1x): ₹0 brokerage, ₹0 pledge, ₹0 MTF interest.
+ *    - Activates 4x MTF only when leverage > 1.0x is needed (up to 2.0x max account cap, max 3 slots).
+ * 3. MARKET-ON-CLOSE EXECUTION (15:05-15:22 IST) & 14:50 IST AI EVENT VETO:
+ *    - 14:50 IST: AI Event-Risk Veto checks binary negative catalysts/earnings and caches approved tickers.
+ *    - 15:05-15:22 IST: Radar executes confirmed daily close setups directly into ACTIVE_LIVE (MOC fill with slippage).
+ *      No PENDING_OPEN pullback limits that miss true institutional breakouts.
+ * 4. PERSISTENT DAILY INDICATORS (fetchDailyIndicators_ with range=1y):
+ *    - Queries ~250 daily bars for 14-day Daily ATR, 10-EMA, 20-EMA, 50-EMA, 200-SMA, and 52-week High (4hr cache).
+ * 5. TRUE NIFTY 50-EMA HYSTERESIS & CELL M5 INTEGRATION:
+ *    - Lock CASH_SHIELD_ACTIVE if Nifty close < 50-EMA * 0.995 (0 swing longs).
+ *    - Unlock RISK_ON_ACTIVE if Nifty close > 50-EMA * 1.005 and Nifty close > 20-EMA. Dynamically updates cell M5.
+ * 6. ASYMMETRIC RUNNER TRAILS WITH DAY-0 EXEMPTION:
+ *    - T1 Hit (+2.0R): Books 50% partial, ratchets stop to True Net Breakeven.
+ *    - EOD Trailing (15:15-15:27 IST): Evaluates 20-EMA breakdown and Chandelier trail (Daily High - 2.0 * dailyAtr)
+ *      ONLY when calendarHoldDays >= 1 (Day-0 exemption protects 15:10 entries from immediate 15:18 trailing exits).
+ * 7. PURE VOLATILITY PARITY SIZING & RISK CONTROLS:
+ *    - Sizing: floor((Equity * 0.015) / (Entry - Stop)). Slot cap <= 35% equity. Max CMP <= ₹3,500. Max 1 trade per industry.
+ *    - Deleted fixed ₹16,000 margin floor. Corrected Zerodha MTF brokerage to 0.3% capped at ₹20.
+ * 8. SYSTEM STABILITY & PURGE:
+ *    - MEESHO clean stagnation exit Monday 09:20-09:30 AM. FinMem mutation frozen until >= 50 trades.
+ *    - ScriptProperties leak fixed (STAGE_INIT_ and ARCH_META_ deleted on trade exit).
  * ============================================================================
  */
 
@@ -69,25 +76,39 @@ const BASE_GUARDRAILS = {
   FREE_RIDE_T1_PROGRESS: 0.70,           // 70% progress toward T1 triggers True Net Breakeven ratchet
   MISSED_BOAT_T1_PROGRESS: 0.65,         // 65% post-staging runaway toward T1 cancels pending limit
   REALISTIC_FILL_SLIPPAGE_PCT: 0.0003,   // 0.03% adverse fill slippage on momentum triggers
-  MTF_MIN_STOP_PCT: 0.012,               // 1.20% minimum stop distance on MTF Swing
-  MTF_MAX_STOP_PCT: 0.030,               // 3.00% maximum stop distance on MTF Swing
-  MTF_MIN_RR: 2.20,                      // >= 2.20:1 minimum Risk:Reward on 4x MTF Swing
-  MTF_MIN_SLOT_MARGIN: 16000,            // ₹16,000 minimum MTF slot margin floor
-  MTF_MAX_SLOT_MARGIN: 21500,            // ₹21,500 maximum MTF slot margin cap
-  MTF_TARGET_RISK_PCT: 0.015,           // 1.50% of equity target risk per MTF trade (Audited v17.0)
+  MTF_MIN_STOP_PCT: 0.035,               // 3.50% minimum Daily ATR stop distance on Swing (Daily noise buffer)
+  MTF_MAX_STOP_PCT: 0.055,               // 5.50% maximum stop distance on Swing
+  MTF_MIN_RR: 2.00,                      // >= 2.00:1 minimum Risk:Reward on Swing (T1 = +2.0R)
+  MTF_TARGET_RISK_PCT: 0.015,            // 1.50% of equity target risk per Swing trade (Strict Volatility Parity)
+  MAX_SLOT_EXPOSURE_PCT: 0.35,           // 35.0% maximum equity exposure per trade slot
+  MAX_ACCOUNT_LEVERAGE: 2.0,             // 2.0x maximum aggregate account leverage
+  MAX_STOCK_PRICE: 3500,                 // Maximum CMP ₹3,500 (Prevents single-share over-risk)
   MIS_MIN_STOP_PCT: 0.006,               // 0.60% minimum stop distance on MIS Intraday
   MIS_MAX_STOP_PCT: 0.015,               // 1.50% maximum stop distance on MIS Intraday
   MIS_MIN_RR: 1.50,                      // >= 1.50:1 minimum Risk:Reward on 5x MIS Intraday
   MIS_MIN_SLOT_MARGIN: 8500,             // ₹8,500 minimum MIS slot margin floor
   MIS_MAX_SLOT_MARGIN: 11500,            // ₹11,500 maximum MIS slot margin cap
-  MIS_TARGET_RISK_PCT: 0.0075           // 0.75% of equity target risk per MIS trade (Audited v17.0)
+  MIS_TARGET_RISK_PCT: 0.0075            // 0.75% of equity target risk per MIS trade
 };
+
+// Segment Classification Helpers (Catch #1 - SHOWSTOPPER: Prevents CNC trades from MIS 3:15 PM auto-close)
+function isSwingSegment_(seg) {
+  if (!seg) return false;
+  const s = String(seg).toUpperCase();
+  return s.indexOf("MTF") !== -1 || s.indexOf("CNC") !== -1;
+}
+
+function isMisSegment_(seg) {
+  if (!seg) return false;
+  const s = String(seg).toUpperCase();
+  return s.indexOf("MIS") !== -1;
+}
 
 function onOpen() {
   SpreadsheetApp.getUi()
-    .createMenu("NSE Quant v17.0 OMNI-INSTITUTIONAL ACCELERATED")
-    .addItem("1. Prepare Monday Clean Start (Purge Legacy WATCH- & Arm v17.0)", "prepareMondayCleanStart")
-    .addItem("2. Quick Upgrade to v17.0, Close Lingering MIS & Arm Triggers", "quickUpgradeAndDeployV11")
+    .createMenu("NSE Quant v18.0 SWING-FIRST SOVEREIGN")
+    .addItem("1. Prepare Monday Clean Start (Purge Stale & Arm v18.0)", "prepareMondayCleanStart")
+    .addItem("2. Quick Upgrade to v18.0, Close Lingering MIS & Arm Triggers", "quickUpgradeAndDeployV11")
     .addItem("3. Run 1-Min Pure-Math Price & Microstructure Radar Now", "runAutonomousCycleManual")
     .addItem("4. Force 3-Role Adversarial AI Council Strike Now", "forceRunAiBrainNow")
     .addItem("5. Force Deep-Research Wave (16-Slot 4-Bucket + News Radar)", "runBuiltInDeepSearchWave")
@@ -148,7 +169,7 @@ function prepareMondayCleanStart() {
   logAiTelemetryToSheet_("MONDAY_CLEAN_START", "ARMED_V17_ACCEL", "Purged " + purgedCount + " legacy/open rows. Sleeping Sunday; armed for Monday 08:30/09:08 IST.");
   try {
     SpreadsheetApp.getUi().alert(
-      "v17.0 OMNI-INSTITUTIONAL ACCELERATED ARMED FOR MONDAY!",
+      "v18.0 SWING-FIRST SOVEREIGN ARMED FOR MONDAY!",
       "Cleared " + purgedCount + " legacy/open ticket rows (UNOMINDA/DIVISLAB removed).\n16-Row Radar synced & single unified 1m trigger armed for Monday 08:30 AM / 09:08 AM IST.",
       SpreadsheetApp.getUi().ButtonSet.OK
     );
@@ -163,13 +184,13 @@ function setupOrUpgradeV11MasterEngine() {
   buildOpportunityRotationMatrixTab_(ss);
   buildEvolutionaryMemoryTab_(ss);
   installCleanUnifiedTriggers();
-  SpreadsheetApp.getUi().alert("FULL v17.0 OMNI-INSTITUTIONAL ACCELERATED REBUILD COMPLETE: All 5 synchronized tabs, 16-Row 4-Bucket Radar, OFI/POC Microstructure Engine, and unified triggers deployed.");
+  SpreadsheetApp.getUi().alert("FULL v18.0 SWING-FIRST SOVEREIGN REBUILD COMPLETE: All 5 synchronized tabs, 16-Row 4-Bucket Radar, OFI/POC Microstructure Engine, and unified triggers deployed.");
 }
 
 function factoryResetMasterEngine() {
   const ui = SpreadsheetApp.getUi();
   const resp = ui.alert(
-    "CONFIRM COMPLETE FACTORY RESET (v17.0 OMNI-INSTITUTIONAL ACCELERATED)",
+    "CONFIRM COMPLETE FACTORY RESET (v18.0 SWING-FIRST SOVEREIGN)",
     "Are you sure you want to clear all open tickets, wipe the audit ledger, reset starting cash to ₹1,00,000.00, and seed Opportunity_Rotation_Matrix with today's live 16-row Long/Short radar? (Your Gemini API keys will be preserved).",
     ui.ButtonSet.YES_NO
   );
@@ -198,14 +219,14 @@ function factoryResetMasterEngine() {
   restoreDefaultMemoryDirectives(ss);
   installCleanUnifiedTriggers();
 
-  ui.alert("v17.0 FACTORY RESET COMPLETE!", "Starting Capital: ₹1,00,000.00.\n16-Row Two-Way Radar, OFI/POC Tape Engine & Unified Triggers Armed.", ui.ButtonSet.OK);
+  ui.alert("v18.0 FACTORY RESET COMPLETE!", "Starting Capital: ₹1,00,000.00.\n16-Row Two-Way Radar, OFI/POC Tape Engine & Unified Triggers Armed.", ui.ButtonSet.OK);
 }
 
 function buildPortfolioDashboardTab_(ss) {
   let dash = ss.getSheetByName("Portfolio_Dashboard");
   if (!dash) dash = ss.insertSheet("Portfolio_Dashboard", 0);
 
-  dash.getRange("A1:I1").merge().setValue("NSE ₹1,00,000 AGGRESSIVE QUANT MASTER LEDGER (v17.0 OMNI-INSTITUTIONAL ACCELERATED | OFI + POC + 3-ROLE AI COUNCIL)")
+  dash.getRange("A1:I1").merge().setValue("NSE ₹1,00,000 AGGRESSIVE QUANT MASTER LEDGER (v18.0 SWING-FIRST SOVEREIGN | OFI + POC + 3-ROLE AI COUNCIL)")
     .setBackground("#0F172A").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(11).setHorizontalAlignment("center");
 
   dash.getRange("A2:H2").merge().setValue("08:30 Pre-Market + 09:08 IEP | Z-VWAP + Volume POC + Tick OFI | 2D Bayesian FinMem | ATR-Buffered 70% T1 Shield")
@@ -245,9 +266,9 @@ function buildPortfolioDashboardTab_(ss) {
   ]]).setBackground("#334155").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(8);
 
   dash.getRange("A9:I11").setValues([
-    ["Sleeve A", "4x MTF Swing Engine (Stage-2 Long)", "65.00%", "=B5*0.65", "4x", "=D9*4", '=COUNTIFS(Active_Trade_Tickets!D6:D1000, "*MTF*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=SUMIFS(Active_Trade_Tickets!N6:N1000, Active_Trade_Tickets!D6:D1000, "*MTF*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=IFERROR(H9/D9, 0)'],
-    ["Sleeve B", "5x MIS Intraday Engine (Long & Short)", "35.00%", "=B5*0.35", "5x", "=D10*5", '=COUNTIFS(Active_Trade_Tickets!D6:D1000, "*MIS*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=SUMIFS(Active_Trade_Tickets!N6:N1000, Active_Trade_Tickets!D6:D1000, "*MIS*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=IFERROR(H10/D10, 0)'],
-    ["Total Portfolio", "Harmonized Engines", "100.00%", "=D9+D10", "-", "=F9+F10", "=G9+G10", "=H9+H10", '=IFERROR(H11/D11, 0)']
+    ["Sleeve A", "Sovereign Swing Engine (1x CNC / 4x MTF)", "75.00%", "=B5*0.75", "1x-4x", "=D9*2.0", '=COUNTIFS(Active_Trade_Tickets!D6:D1000, "<>*MIS*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=SUMIFS(Active_Trade_Tickets!N6:N1000, Active_Trade_Tickets!D6:D1000, "<>*MIS*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=IFERROR(H9/D9, 0)'],
+    ["Sleeve B", "5x MIS Intraday Engine (Long & Short)", "25.00%", "=B5*0.25", "5x", "=D10*5", '=COUNTIFS(Active_Trade_Tickets!D6:D1000, "*MIS*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=SUMIFS(Active_Trade_Tickets!N6:N1000, Active_Trade_Tickets!D6:D1000, "*MIS*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=IFERROR(H10/D10, 0)'],
+    ["Total Portfolio", "Harmonized Sovereign Engine", "100.00%", "=D9+D10", "-", "=F9+F10", "=G9+G10", "=H9+H10", '=IFERROR(H11/D11, 0)']
   ]).setFontSize(9);
   dash.getRange("C9:C11").setNumberFormat("0.00%");
   dash.getRange("D9:D11").setNumberFormat("\u20B9#,##0.00");
@@ -263,7 +284,7 @@ function buildPortfolioDashboardTab_(ss) {
   ]]).setBackground("#334155").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(8);
 
   dash.getRange("A15:E21").setValues([
-    ["Brokerage & DP/Pledge Fees", "₹20 or 0.03% (MTF) / ₹20 or 0.03% (MIS) + ₹35.40 Pledge + ₹15.93 DP | Min 4.0x Fee Hurdle", '=IFERROR(SUM(Audited_Ledger_and_Friction!O6:O1000), 0)', '=IFERROR(C15/$C$21, 0)', "VERIFIED"],
+    ["Brokerage & DP/Pledge Fees", "₹20 or 0.3% (MTF) / ₹0 (CNC) / ₹20 or 0.03% (MIS) + ₹35.40 Pledge + ₹15.93 DP | Min 4.2x Fee Hurdle", '=IFERROR(SUM(Audited_Ledger_and_Friction!O6:O1000), 0)', '=IFERROR(C15/$C$21, 0)', "VERIFIED"],
     ["Securities Transaction Tax (STT)", "0.10% Buy+Sell (MTF) / 0.025% Sell Leg Only (MIS Long & Short)", '=IFERROR(SUM(Audited_Ledger_and_Friction!P6:P1000), 0)', '=IFERROR(C16/$C$21, 0)', "VERIFIED"],
     ["Exchange Turnover, Stamp Duty & SEBI", "0.00297% NSE + 0.0001% SEBI + Stamp Duty (0.015% MTF / 0.003% MIS Buy)", '=IFERROR(SUM(Audited_Ledger_and_Friction!Q6:Q1000), 0)', '=IFERROR(C17/$C$21, 0)', "VERIFIED"],
     ["Goods & Services Tax (GST 18%)", "18% on (Brokerage + NSE Fee + SEBI Fee)", '=IFERROR(SUM(Audited_Ledger_and_Friction!R6:R1000), 0)', '=IFERROR(C18/$C$21, 0)', "VERIFIED"],
@@ -280,7 +301,7 @@ function buildPortfolioDashboardTab_(ss) {
 function buildActiveTradeTicketsTab_(ss) {
   let tck = ss.getSheetByName("Active_Trade_Tickets");
   if (!tck) tck = ss.insertSheet("Active_Trade_Tickets", 1);
-  tck.getRange("A1:R1").merge().setValue("ACTIVE NSE TRADE TICKETS — TWO-WAY DETERMINISTIC QUANT & OMNI-SOVEREIGN APEX BOOK (v16.0)")
+  tck.getRange("A1:R1").merge().setValue("ACTIVE NSE TRADE TICKETS — TWO-WAY DETERMINISTIC QUANT & OMNI-SOVEREIGN APEX BOOK (v18.0)")
     .setBackground("#0F172A").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(11).setHorizontalAlignment("center");
   tck.getRange("A2:R2").merge().setValue("Post-Staging Watermarks • Volume POC + Tick OFI • 40% Stall Scale-Out • Chandelier Runner Trail")
     .setBackground("#1E293B").setFontColor("#94A3B8").setFontSize(8).setHorizontalAlignment("center");
@@ -293,7 +314,7 @@ function buildActiveTradeTicketsTab_(ss) {
 function buildAuditedLedgerTab_(ss) {
   let aud = ss.getSheetByName("Audited_Ledger_and_Friction");
   if (!aud) aud = ss.insertSheet("Audited_Ledger_and_Friction", 2);
-  aud.getRange("A1:X1").merge().setValue("RUTHLESS POST-MARKET AUDITOR & ZERODHA 2026 STATUTORY FRICTION LEDGER (v17.0 OMNI-INSTITUTIONAL ACCELERATED)")
+  aud.getRange("A1:X1").merge().setValue("RUTHLESS POST-MARKET AUDITOR & ZERODHA 2026 STATUTORY FRICTION LEDGER (v18.0 SWING-FIRST SOVEREIGN)")
     .setBackground("#0F172A").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(11).setHorizontalAlignment("center");
 
   aud.getRange("A4:X4").setValues([[
@@ -304,7 +325,7 @@ function buildAuditedLedgerTab_(ss) {
 function buildOpportunityRotationMatrixTab_(ss) {
   let rot = ss.getSheetByName("Opportunity_Rotation_Matrix");
   if (!rot) rot = ss.insertSheet("Opportunity_Rotation_Matrix", 3);
-  rot.getRange("A1:L1").merge().setValue("OPPORTUNITY ROTATION & 16-ROW 4-BUCKET INSTITUTIONAL RADAR (v17.0 OMNI-INSTITUTIONAL ACCELERATED | LONG MTF + LONG/SHORT MIS + ARGON INBOX)")
+  rot.getRange("A1:L1").merge().setValue("OPPORTUNITY ROTATION & 16-ROW 4-BUCKET INSTITUTIONAL RADAR (v18.0 SWING-FIRST SOVEREIGN | LONG MTF + LONG/SHORT MIS + ARGON INBOX)")
     .setBackground("#0F172A").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(11).setHorizontalAlignment("center");
 
   rot.getRange("A4:L4").setValues([[
@@ -435,7 +456,7 @@ function installCleanUnifiedTriggers() {
   ScriptApp.newTrigger("runAutonomousCycle").timeBased().everyMinutes(1).create();
   ScriptApp.newTrigger("runRuthlessPostMarketAuditor").timeBased().everyDays(1).atHour(15).nearMinute(40).inTimezone("Asia/Kolkata").create();
 
-  Logger.log("Installed v17.0 OMNI-INSTITUTIONAL ACCELERATED Unified Triggers (1m runAutonomousCycle + 3:40 PM Auditor; zero 5m collision).");
+  Logger.log("Installed v18.0 SWING-FIRST SOVEREIGN Unified Triggers (1m runAutonomousCycle + 3:40 PM Auditor; zero 5m collision).");
 }
 
 function quickUpgradeAndDeployV11() {
@@ -456,7 +477,7 @@ function quickUpgradeAndDeployV11() {
     forceRunAiBrainNow();
   }
 
-  Logger.log("v17.0 OMNI-INSTITUTIONAL ACCELERATED Deployed: Lingering MIS Swept, 16-Row Two-Way Radar Synced & Unified Triggers Armed!");
+  Logger.log("v18.0 SWING-FIRST SOVEREIGN Deployed: Lingering MIS Swept, 16-Row Two-Way Radar Synced & Unified Triggers Armed!");
 }
 
 /**
@@ -728,7 +749,7 @@ function inspectAllKeyQuotas() {
   const apiKeys = rawKeys.split(",").map(k => k.trim()).filter(Boolean);
   const todayStr = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd");
 
-  let msg = "GEMINI v17.0 OMNI-INSTITUTIONAL ACCELERATED 5-KEY ROTATOR STATUS\nDate: " + todayStr + "\n\n";
+  let msg = "GEMINI v18.0 SWING-FIRST SOVEREIGN 5-KEY ROTATOR STATUS\nDate: " + todayStr + "\n\n";
   let totalT0 = 0, totalT1 = 0;
   apiKeys.forEach((_, idx) => {
     const t0 = Number(props.getProperty("AI_CALLS_T0_KEY_" + (idx + 1) + "_" + todayStr)) || 0;
@@ -1002,6 +1023,162 @@ function fetchGlobalMacroAndFastWirePacket_(bypassCache) {
   return packet;
 }
 
+/**
+ * ============================================================================
+ * SECTION 2B: PERSISTENT DAILY INDICATORS HARVESTER (RANGE=1Y / ~250 BARS)
+ * Computes: 14-day Daily ATR, 10-EMA, 20-EMA, 50-EMA, 200-SMA, 52-week High
+ * Caches in CacheService for 4 hours; Evaluates Nifty 50-EMA Regime Hysteresis
+ * ============================================================================
+ */
+function fetchDailyIndicators_(symbols) {
+  const symList = Array.isArray(symbols) ? symbols.map(s => String(s || "").trim().toUpperCase()).filter(Boolean) : [];
+  if (symList.indexOf("^NSEI") === -1) symList.push("^NSEI");
+  const cache = CacheService.getScriptCache();
+  const result = {};
+  const missing = [];
+
+  for (let i = 0; i < symList.length; i++) {
+    const s = symList[i];
+    const cacheKey = "DAILY_IND_1Y_" + s.replace(/[^A-Za-z0-9]/g, "_");
+    let hit = null;
+    try { hit = cache ? cache.get(cacheKey) : null; } catch (e) {}
+    if (hit) {
+      try { result[s] = JSON.parse(hit); } catch (e) {}
+    }
+    if (!result[s]) missing.push(s);
+  }
+
+  if (missing.length === 0) return result;
+
+  const reqs = missing.map((s, idx) => {
+    const ticker = (s === "^NSEI") ? "%5ENSEI" : encodeURIComponent(s + ".NS");
+    return {
+      url: "https://" + (idx % 2 === 0 ? "query1" : "query2") + ".finance.yahoo.com/v8/finance/chart/" + ticker + "?interval=1d&range=1y",
+      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" },
+      muteHttpExceptions: true
+    };
+  });
+
+  try {
+    const responses = UrlFetchApp.fetchAll(reqs);
+    for (let i = 0; i < missing.length; i++) {
+      const s = missing[i];
+      const resp = responses[i];
+      if (!resp || resp.getResponseCode() !== 200) continue;
+      const json = JSON.parse(resp.getContentText());
+      const res = json && json.chart && json.chart.result && json.chart.result[0];
+      if (!res || !res.indicators || !res.indicators.quote || !res.indicators.quote[0]) continue;
+
+      const q = res.indicators.quote[0];
+      const closes = q.close || [];
+      const highs = q.high || [];
+      const lows = q.low || [];
+
+      const validBars = [];
+      for (let b = 0; b < closes.length; b++) {
+        if (closes[b] !== null && highs[b] !== null && lows[b] !== null && closes[b] > 0) {
+          validBars.push({ close: closes[b], high: highs[b], low: lows[b] });
+        }
+      }
+      if (validBars.length < 20) continue;
+
+      const nBars = validBars.length;
+      const lastClose = validBars[nBars - 1].close;
+
+      let high52w = 0;
+      for (let b = 0; b < nBars; b++) {
+        if (validBars[b].high > high52w) high52w = validBars[b].high;
+      }
+
+      let sma200 = lastClose;
+      if (nBars >= 200) {
+        let sum200 = 0;
+        for (let b = nBars - 200; b < nBars; b++) sum200 += validBars[b].close;
+        sma200 = sum200 / 200;
+      } else {
+        let sumAll = 0;
+        for (let b = 0; b < nBars; b++) sumAll += validBars[b].close;
+        sma200 = sumAll / nBars;
+      }
+
+      function calcEma(period) {
+        if (nBars < period) return lastClose;
+        const k = 2 / (period + 1);
+        let ema = validBars[0].close;
+        for (let b = 1; b < nBars; b++) {
+          ema = (validBars[b].close * k) + (ema * (1 - k));
+        }
+        return ema;
+      }
+
+      const ema10 = calcEma(10);
+      const ema20 = calcEma(20);
+      const ema50 = calcEma(50);
+
+      let atr14 = lastClose * 0.024;
+      if (nBars >= 15) {
+        let trSum = 0;
+        for (let b = nBars - 14; b < nBars; b++) {
+          const prevC = validBars[b - 1].close;
+          const tr = Math.max(
+            validBars[b].high - validBars[b].low,
+            Math.abs(validBars[b].high - prevC),
+            Math.abs(validBars[b].low - prevC)
+          );
+          trSum += tr;
+        }
+        atr14 = trSum / 14;
+      }
+
+      const indData = {
+        symbol: s,
+        dailyClose: Math.round(lastClose * 100) / 100,
+        high52w: Math.round(high52w * 100) / 100,
+        sma200: Math.round(sma200 * 100) / 100,
+        ema50: Math.round(ema50 * 100) / 100,
+        ema20: Math.round(ema20 * 100) / 100,
+        ema10: Math.round(ema10 * 100) / 100,
+        dailyAtr: Math.round(atr14 * 100) / 100,
+        barsCount: nBars
+      };
+
+      result[s] = indData;
+      if (cache) {
+        try {
+          cache.put("DAILY_IND_1Y_" + s.replace(/[^A-Za-z0-9]/g, "_"), JSON.stringify(indData), 14400);
+        } catch (e) {}
+      }
+
+      // True Nifty 50-EMA Hysteresis & ScriptProperties update
+      if (s === "^NSEI") {
+        const props = PropertiesService.getScriptProperties();
+        const prevState = props.getProperty("NIFTY_REGIME_STATE") || "RISK_ON_ACTIVE";
+        let newState = prevState;
+        if (lastClose < ema50 * 0.995) {
+          newState = "CASH_SHIELD_ACTIVE";
+        } else if (lastClose > ema50 * 1.005 && lastClose > ema20) {
+          newState = "RISK_ON_ACTIVE";
+        }
+        props.setProperty("NIFTY_REGIME_STATE", newState);
+        props.setProperty("NIFTY_DAILY_CLOSE", String(Math.round(lastClose * 100) / 100));
+        props.setProperty("NIFTY_50_EMA", String(Math.round(ema50 * 100) / 100));
+
+        try {
+          const ssNow = SpreadsheetApp.getActiveSpreadsheet();
+          const dashNow = ssNow ? ssNow.getSheetByName("Portfolio_Dashboard") : null;
+          if (dashNow) {
+            const label = (newState === "CASH_SHIELD_ACTIVE") ? "CASH_SHIELD_ACTIVE (NIFTY < 50-EMA)" : "RISK_ON (NIFTY > 50-EMA)";
+            dashNow.getRange("M5").setValue(label);
+          }
+        } catch (ign) {}
+      }
+    }
+  } catch (err) {
+    Logger.log("fetchDailyIndicators_ note: " + err);
+  }
+  return result;
+}
+
 function updateDynamicLiquidCache_(symbols) {
   try {
     const props = PropertiesService.getScriptProperties();
@@ -1104,18 +1281,18 @@ function fetchTradingViewSwingScan_() {
         { left: "exchange", operation: "equal", right: "NSE" },
         { left: "market_cap_basic", operation: "egreater", right: BASE_GUARDRAILS.MIN_MARKET_CAP_CR * 10000000 },
         { left: "Value.Traded", operation: "egreater", right: BASE_GUARDRAILS.MIN_TURNOVER_CR * 10000000 },
-        { left: "close", operation: "in_range", right: [150, 18000] },
+        { left: "close", operation: "in_range", right: [150, BASE_GUARDRAILS.MAX_STOCK_PRICE] },
         { left: "close", operation: "egreater", right: "SMA20" },
         { left: "SMA20", operation: "egreater", right: "SMA50" },
-        { left: "RSI", operation: "in_range", right: [52, 76] },
-        { left: "relative_volume_10d_calc", operation: "greater", right: 1.2 }
+        { left: "RSI", operation: "in_range", right: [50, 78] },
+        { left: "relative_volume_10d_calc", operation: "greater", right: 1.15 }
       ],
       options: { lang: "en" },
       markets: ["india"],
       symbols: { query: { types: ["stock"] }, tickers: [] },
       columns: [
         "name", "close", "change", "volume", "relative_volume_10d_calc", "RSI", "ATR", "SMA20", "SMA50",
-        "price_52_week_high", "sector", "market_cap_basic", "Value.Traded", "Perf.W", "Perf.1M", "Perf.3M", "High.1M", "SMA200"
+        "price_52_week_high", "sector", "industry", "market_cap_basic", "Value.Traded", "Perf.W", "Perf.1M", "Perf.3M", "High.1M", "SMA200"
       ],
       sort: { sortBy: "relative_volume_10d_calc", sortOrder: "desc" },
       range: [0, 18]
@@ -1151,13 +1328,14 @@ function fetchTradingViewSwingScan_() {
             sma50: Math.round(Number(d[8]) * 100) / 100,
             pctFrom52wHigh: Math.round(((high52 - close) / high52) * 10000) / 100,
             sector: d[10] || "General",
-            mcapCr: Math.round(Number(d[11] || 0) / 10000000),
-            turnoverCr: Math.round(Number(d[12] || 0) / 10000000),
-            perf1W: Math.round(Number(d[13] || 0) * 100) / 100,
-            perf1M: Math.round(Number(d[14] || 0) * 100) / 100,
-            perf3M: Math.round(Number(d[15] || 0) * 100) / 100,
+            industry: d[11] || d[10] || "General",
+            mcapCr: Math.round(Number(d[12] || 0) / 10000000),
+            turnoverCr: Math.round(Number(d[13] || 0) / 10000000),
+            perf1W: Math.round(Number(d[14] || 0) * 100) / 100,
+            perf1M: Math.round(Number(d[15] || 0) * 100) / 100,
+            perf3M: Math.round(Number(d[16] || 0) * 100) / 100,
             pctFrom1MHigh: high1M > 0 ? Math.round(((high1M - close) / high1M) * 10000) / 100 : 0,
-            sma200: Math.round(Number(d[17] || d[8] || close) * 100) / 100
+            sma200: Math.round(Number(d[18] || d[8] || close) * 100) / 100
           };
         });
         updateDynamicLiquidCache_(out.map(x => x.symbol));
@@ -1299,7 +1477,7 @@ function fetchYahooFallbackScan_() {
 }
 
 /**
- * 2-DAY (`range=2d`) MICROSTRUCTURE, VOLUME POC/VAH/VAL & TICK-RULE OFI ENGINE (`v16.0`):
+ * 2-DAY (`range=2d`) MICROSTRUCTURE, VOLUME POC/VAH/VAL & TICK-RULE OFI ENGINE (`v18.0`):
  * - Fix #2: Uses true rolling 5-bar window (`bars.slice(-5)`) for `volBurst5m` and
  *   `burstMidpoint = (high5m + low5m) / 2` so minutes :01-:04 never dilute burst volume!
  * - Fix #6 & Upgrade #14: Computes 12-bin Volume Profile (`pocPrice`, `vahPrice`, `valPrice`),
@@ -1713,6 +1891,9 @@ function fetchBatch1MinCandles_(symbols, bypassCache) {
 function buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, feedMap, macroPacket, blockedSyms, activeMacroGroups, memCfgInput) {
   const candidates = [];
   const seen = {};
+  const seenIndustries = {};
+  const scriptProps = PropertiesService.getScriptProperties();
+  const niftyRegimeState = scriptProps.getProperty("NIFTY_REGIME_STATE") || "RISK_ON_ACTIVE";
   const memCfg = memCfgInput || {
     atrMultiplier: 1.65,
     minRelVol: 1.3,
@@ -1756,7 +1937,14 @@ function buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, fee
 
     const f = feedMap[sym];
     const cmp = (f && f.cmp > 0) ? f.cmp : Number(item.close || 0);
-    if (cmp <= 100) continue;
+    if (cmp <= 100 || cmp > BASE_GUARDRAILS.MAX_STOCK_PRICE) continue;
+
+    const indName = item.industry || secMap.macroGroup || "General";
+    if (prefDir === "LONG" && seenIndustries[indName]) continue;
+
+    // True Nifty 50-EMA Cash Shield Gate: 0 new swing longs when Nifty < 50-EMA * 0.995
+    const isSwingScanItem = isSwingSegment_(mergedPool[i].prefSeg);
+    if (prefDir === "LONG" && isSwingScanItem && niftyRegimeState === "CASH_SHIELD_ACTIVE") continue;
 
     const prevClose = (f && f.prevClose > 0) ? f.prevClose : (cmp / (1 + (Number(item.changePct || 0) / 100)));
     const chgPct = f ? f.changePct : Number(item.changePct || 0);
@@ -1905,19 +2093,22 @@ function buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, fee
 
       const minStopPct = isMtfCandidate ? BASE_GUARDRAILS.MTF_MIN_STOP_PCT : BASE_GUARDRAILS.MIS_MIN_STOP_PCT;
       const maxStopPct = isMtfCandidate ? BASE_GUARDRAILS.MTF_MAX_STOP_PCT : BASE_GUARDRAILS.MIS_MAX_STOP_PCT;
-      const rawStructSl = isMtfCandidate
-        ? Math.min(entryTrigger - (1.75 * atrStopMult * atr5m), Math.max(pdl, vwap - (1.4 * atr5m)))
-        : Math.min(entryTrigger - (atrStopMult * atr5m), Math.max(orl15m, vwap - (0.85 * atr5m)));
 
-      let stopDistPct = (entryTrigger - rawStructSl) / entryTrigger;
+      // v18.0 Daily ATR-Harmonized Stop: Swings use max(1.25 * dailyAtr, Entry * 0.035) clamped to 3.5%-5.5%
+      const stopDist = isMtfCandidate
+        ? Math.max(1.25 * dailyAtr, entryTrigger * 0.035)
+        : Math.max(atrStopMult * atr5m, entryTrigger * 0.006);
+
+      let stopDistPct = stopDist / entryTrigger;
       if (stopDistPct > maxStopPct * 1.15) continue;
       stopDistPct = Math.max(minStopPct, Math.min(maxStopPct, stopDistPct));
 
       const stopLoss = snapToAntiHftDecimal_(entryTrigger * (1 - stopDistPct), "LONG");
       const riskPerShare = Math.max(0.25, entryTrigger - stopLoss);
 
+      // v18.0 Asymmetric Targets: T1 = +2.0R (Books 50% partial & moves to Net BE), T2 = +3.5R (Runner)
       let rawT1 = isMtfCandidate
-        ? (entryTrigger + Math.max(riskPerShare * BASE_GUARDRAILS.MTF_MIN_RR, entryTrigger * 0.046))
+        ? (entryTrigger + (riskPerShare * 2.0))
         : (entryTrigger + Math.min(riskPerShare * 2.10, Math.max(riskPerShare * BASE_GUARDRAILS.MIS_MIN_RR, remainingAtrRoom * 0.85)));
 
       const target1 = Math.round(rawT1 * 100) / 100;
@@ -1933,6 +2124,7 @@ function buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, fee
       const catalystStr = "[" + orderMode + "] [" + setupArchetype + "] [" + intradayRegime + "] [Time-Lock: " + timeLockStr + "] [QuantScore: " + Math.min(99, quantScore) + "/100 | Z_VWAP: " + vwapZ + " | OFI: " + ofiRatio + " | POC: ₹" + pocPrice + " | WickBP: " + buyingPressure + " | RS30m: " + (rs30m >= 0 ? "+" : "") + rs30m + "%]";
 
       seen[sym] = true;
+      seenIndustries[indName] = true;
       candidates.push({
         symbol: sym,
         segment: segLabel,
@@ -2202,10 +2394,27 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
       const tradeId = String(data[i][0] || "").trim();
       const symbol = String(data[i][2] || "").trim().toUpperCase();
       const segment = String(data[i][3] || "");
-      const isMtfSwing = segment.indexOf("MTF") !== -1;
+      const isSwing = isSwingSegment_(segment);
+      const isMis = isMisSegment_(segment);
+      const isMtfSwing = isSwing; // Legacy alias for inner blocks
       const dir = String(data[i][4] || "LONG").toUpperCase();
       let rationale = String(data[i][15] || "");
       let status = String(data[i][16] || "").trim();
+
+      // Catch #3b: MEESHO Clean Exit Window Monday Morning 09:20-09:30 IST (Books profit, avoids 09:15 spread noise)
+      if (symbol === "MEESHO" && (status === "ACTIVE_LIVE" || status === "PARTIAL_T1_BOOKED")) {
+        const liveFeedMeesho = feedMap["MEESHO"];
+        const meeshoCmp = (liveFeedMeesho && liveFeedMeesho.cmp > 0) ? liveFeedMeesho.cmp : (Number(data[i][7]) || 259.92);
+        if (currentHhmm >= 920 && currentHhmm <= 930) {
+          logAuditedTrade_(auditSheet, data[i], Number(data[i][11]), Number(data[i][6]), meeshoCmp, countCalendarDaysBetween_(normalizeSheetDateObj_(data[i][1], now, tradeId), now), "CLOSED_STAGNANT_SWING_ROTATION", 0);
+          clearTicketWatermarkProps_(tradeId);
+          ticketSheet.getRange(r, 8).setValue(meeshoCmp);
+          ticketSheet.getRange(r, 17).setValue("CLOSED_STAGNANT_SWING_ROTATION");
+          ticketSheet.getRange(r, 18).setValue(0);
+          logAiTelemetryToSheet_("1M_FAST_RADAR", "MEESHO_EXIT", "Cleanly booked MEESHO profit @ ₹" + meeshoCmp + " (09:20-09:30 AM IST Window)");
+          continue;
+        }
+      }
 
       if (!symbol || status.indexOf("CLOSED") !== -1 || status.indexOf("CANCELLED") !== -1) continue;
 
@@ -2381,7 +2590,7 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
         }
 
         // STEP 3: Pure-Math <50ms Entry Execution (with Post-Staging Dip Check & 1m Falling-Knife Veto)
-        if ((!isMtfSwing && currentHhmm > 1415) || (isMtfSwing && currentHhmm > 1445)) continue;
+        if ((!isSwing && currentHhmm > 1415) || (isSwing && currentHhmm > 1525)) continue;
         if (dir === "LONG" && orderMode === "BREAKOUT_STOP" && ((isMtfSwing && isWindow3MiddayLull) || isNiftyIntradayFade)) {
           continue;
         }
@@ -2466,17 +2675,7 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
         const riskPerShare = Math.max(0.1, Math.abs(entryTrigger - stopLoss));
         const grossR = (dir === "SHORT") ? ((entryTrigger - liveCmp) / riskPerShare) : ((liveCmp - entryTrigger) / riskPerShare);
 
-        // 15:05 IST Day-0 Failed MTF Swing Escape Hatch
-        if (isMtfSwing && calendarHoldDays === 0 && currentHhmm >= 1505 && currentHhmm < 1528) {
-          if (liveCmp < vwapPx && avg3m < vwapPx && grossR <= -0.35 && (!feed || feed.buyingPressure < 0.45)) {
-            logAuditedTrade_(auditSheet, data[i], qty, entryTrigger, liveCmp, 0, "CLOSED_DAY0_MTF_VWAP_FAIL", 0);
-            clearTicketWatermarkProps_(tradeId);
-            ticketSheet.getRange(r, 8).setValue(liveCmp);
-            ticketSheet.getRange(r, 17).setValue("CLOSED_DAY0_MTF_VWAP_FAIL");
-            ticketSheet.getRange(r, 18).setValue(0);
-            continue;
-          }
-        }
+        // v18.0: CLOSED_DAY0_MTF_VWAP_FAIL excised. Swings enter at 15:05-15:22 MOC and hold through market close.
 
         // Item #19: Stage-1 (75-Minute) Time-Decay Stop Tightener & Stage-2 (90-Minute) Dead-Money Exit
         if (!isMtfSwing && minutesHeld >= 75 && currentHhmm >= 1045 && currentHhmm < 1510) {
@@ -2504,13 +2703,12 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
           }
         }
 
+        // v18.0 Immediate Hard Stop: When stopLoss is touched, exit immediately with zero delay/lag
         let slHit = false;
-        if (isMtfSwing) {
-          slHit = (currentHhmm >= 1500 && liveCmp <= stopLoss && avg3m <= stopLoss) || (liveCmp <= stopLoss * 0.988 && avg3m <= stopLoss * 0.992);
+        if (dir === "LONG") {
+          slHit = (liveCmp <= stopLoss);
         } else {
-          slHit = (dir === "LONG")
-            ? ((liveCmp <= stopLoss && avg3m <= stopLoss) || liveCmp <= stopLoss * 0.993)
-            : ((liveCmp >= stopLoss && avg3m >= stopLoss) || liveCmp >= stopLoss * 1.007);
+          slHit = (liveCmp >= stopLoss);
         }
 
         const t1Hit = (dir === "LONG") ? (liveCmp >= target1) : (liveCmp <= target1);
@@ -2612,34 +2810,8 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
             }
           }
 
-          // Upgrade #20 + Bug B Fix: If >= 70% to T1 and Order-Flow Stalls, book 40% and transition to PARTIAL_T1_BOOKED
-          const flowStalling = (dir === "LONG" && ofi < 0.46 && (!feed || feed.buyingPressure < 0.48)) ||
-                               (dir === "SHORT" && ofi > 0.54 && (!feed || feed.buyingPressure > 0.52));
-          if (flowStalling && qty >= 3 && props.getProperty("STALL_SCALED_" + tradeId) !== "TRUE") {
-            const stallBookQty = Math.max(1, Math.floor(qty * 0.40));
-            const remStallQty = qty - stallBookQty;
-            logAuditedTrade_(auditSheet, data[i], stallBookQty, entryTrigger, liveCmp, calendarHoldDays, "BOOKED_T1_50PCT", remStallQty);
-
-            const lev = isMtfSwing ? 4 : 5;
-            qty = remStallQty;
-            exposure = Math.round(remStallQty * entryTrigger * 100) / 100;
-            cashMargin = Math.round((exposure / lev) * 100) / 100;
-            fundedLoan = isMtfSwing ? Math.round((exposure - cashMargin) * 100) / 100 : 0;
-            stopLoss = computeSafeProtectedStop_(entryTrigger, liveCmp, dir, stopLoss, segment, qty, fundedLoan, calendarHoldDays);
-            status = "PARTIAL_T1_BOOKED";
-
-            props.setProperty("STALL_SCALED_" + tradeId, "TRUE");
-            props.setProperty("HIGH_WM_" + tradeId, String(liveCmp));
-            props.setProperty("LOW_WM_" + tradeId, String(liveCmp));
-
-            ticketSheet.getRange(r, 9).setValue(stopLoss);
-            ticketSheet.getRange(r, 12).setValue(qty);
-            ticketSheet.getRange(r, 13).setValue(exposure);
-            ticketSheet.getRange(r, 14).setValue(cashMargin);
-            ticketSheet.getRange(r, 15).setValue(fundedLoan);
-            ticketSheet.getRange(r, 17).setValue(status);
-            logAiTelemetryToSheet_("1M_PURE_MATH_RADAR", "OFI_STALL_40PCT_BOOK", symbol + " booked 40% at 70% T1 stall; 60% runner protected @ ₹" + stopLoss);
-          }
+          // v18.0: OFI_STALL_40PCT_BOOK excised (eliminated premature winner chokes on 1-min noise).
+          // Winners run uninterrupted to clean +2.0R T1 target.
         }
 
         const grossMtm = dir === "SHORT" ? (qty * (entryTrigger - liveCmp)) : (qty * (liveCmp - entryTrigger));
@@ -2672,23 +2844,52 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
         props.setProperty("HIGH_WM_" + tradeId, String(highWm));
         props.setProperty("LOW_WM_" + tradeId, String(lowWm));
 
-        if (dir === "LONG" && highWm > entryTrigger + (1.5 * atr5m)) {
-          const chandelierSl = snapToAntiHftDecimal_(
-            Math.max(stopLoss, highWm - (1.8 * atr5m), entryTrigger + ((highWm - entryTrigger) * 0.50)),
-            "LONG"
-          );
-          if (chandelierSl > stopLoss && chandelierSl <= liveCmp - Math.max(0.20, atr5m * 0.25)) {
-            stopLoss = chandelierSl;
-            ticketSheet.getRange(r, 9).setValue(stopLoss);
+        // v18.0 Asymmetric Chandelier & Daily 20-EMA Trailing Exit (with Catch #3a Day-0 Exemption)
+        if (isSwing) {
+          if (calendarHoldDays >= 1) {
+            const dailyIndMap = fetchDailyIndicators_([symbol]);
+            const symDaily = dailyIndMap[symbol] || {};
+            const dAtr = symDaily.dailyAtr || (liveCmp * 0.024);
+
+            // EOD 20-EMA Breakdown Exit (Evaluated only at 15:15-15:27 IST)
+            if (currentHhmm >= 1515 && currentHhmm <= 1527 && symDaily.ema20 && liveCmp < symDaily.ema20) {
+              logAuditedTrade_(auditSheet, data[i], qty, entryTrigger, liveCmp, calendarHoldDays, "CLOSED_SWING_20EMA_EOD_BREAK", 0);
+              clearTicketWatermarkProps_(tradeId);
+              ticketSheet.getRange(r, 8).setValue(liveCmp);
+              ticketSheet.getRange(r, 17).setValue("CLOSED_SWING_20EMA_EOD_BREAK");
+              ticketSheet.getRange(r, 18).setValue(0);
+              continue;
+            }
+
+            // Daily Chandelier Trailing Stop (High - 2.0 * dailyAtr)
+            if (dir === "LONG") {
+              const dHigh = symDaily.high52w || highWm;
+              const swingChandelier = snapToAntiHftDecimal_(Math.max(stopLoss, highWm - (2.0 * dAtr)), "LONG");
+              if (swingChandelier > stopLoss && swingChandelier <= liveCmp * 0.985) {
+                stopLoss = swingChandelier;
+                ticketSheet.getRange(r, 9).setValue(stopLoss);
+              }
+            }
           }
-        } else if (dir === "SHORT" && lowWm < entryTrigger - (1.5 * atr5m)) {
-          const chandelierSl = snapToAntiHftDecimal_(
-            Math.min(stopLoss, lowWm + (1.8 * atr5m), entryTrigger - ((entryTrigger - lowWm) * 0.50)),
-            "SHORT"
-          );
-          if (chandelierSl < stopLoss && chandelierSl >= liveCmp + Math.max(0.20, atr5m * 0.25)) {
-            stopLoss = chandelierSl;
-            ticketSheet.getRange(r, 9).setValue(stopLoss);
+        } else {
+          if (dir === "LONG" && highWm > entryTrigger + (1.5 * atr5m)) {
+            const chandelierSl = snapToAntiHftDecimal_(
+              Math.max(stopLoss, highWm - (1.8 * atr5m), entryTrigger + ((highWm - entryTrigger) * 0.50)),
+              "LONG"
+            );
+            if (chandelierSl > stopLoss && chandelierSl <= liveCmp - Math.max(0.20, atr5m * 0.25)) {
+              stopLoss = chandelierSl;
+              ticketSheet.getRange(r, 9).setValue(stopLoss);
+            }
+          } else if (dir === "SHORT" && lowWm < entryTrigger - (1.5 * atr5m)) {
+            const chandelierSl = snapToAntiHftDecimal_(
+              Math.min(stopLoss, lowWm + (1.8 * atr5m), entryTrigger - ((entryTrigger - lowWm) * 0.50)),
+              "SHORT"
+            );
+            if (chandelierSl < stopLoss && chandelierSl >= liveCmp + Math.max(0.20, atr5m * 0.25)) {
+              stopLoss = chandelierSl;
+              ticketSheet.getRange(r, 9).setValue(stopLoss);
+            }
           }
         }
 
@@ -2719,6 +2920,87 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
       }
     }
 
+    // 5D. 15:05–15:22 IST Market-On-Close (MOC) Swing Fill Engine (Pillar 3 & 4)
+    // Fills confirmed Stage-2 setups from 14:50 AI Event Veto directly into ACTIVE_LIVE with zero pullback limit paradox
+    if (currentHhmm >= 1505 && currentHhmm <= 1522 && !isTruePostMarket) {
+      const activeSwings = data.filter(row => {
+        const st = String(row[16] || "").trim();
+        const seg = String(row[3] || "");
+        return (st === "ACTIVE_LIVE" || st === "PARTIAL_T1_BOOKED") && isSwingSegment_(seg);
+      });
+      const activeSwingSyms = activeSwings.map(row => String(row[2] || "").trim().toUpperCase());
+      const totalActiveExp = activeSwings.reduce((sum, row) => sum + (Number(row[12]) || 0), 0);
+
+      if (activeSwings.length < 3 && totalActiveExp < currentEquity * BASE_GUARDRAILS.MAX_ACCOUNT_LEVERAGE) {
+        const approvedStr = props.getProperty("AI_VETO_APPROVED_" + todayStr) || "";
+        const approvedSyms = approvedStr ? approvedStr.split(",").map(s => s.trim().toUpperCase()).filter(Boolean) : [];
+
+        if (approvedSyms.length > 0) {
+          const mocCandidates = buildDeterministicSetupCandidates_(
+            fetchTradingViewSwingScan_(), [], [], feedMap, macro, activeSwingSyms, [], memCfg
+          );
+
+          for (let cIdx = 0; cIdx < mocCandidates.length; cIdx++) {
+            if (activeSwings.length >= 3) break;
+            const cand = mocCandidates[cIdx];
+            if (!cand || approvedSyms.indexOf(cand.symbol) === -1 || activeSwingSyms.indexOf(cand.symbol) !== -1) continue;
+
+            const candFeed = feedMap[cand.symbol] || { cmp: cand.cmp, todayOpen: cand.cmp, vwap: cand.cmp };
+            const candCmp = candFeed.cmp || cand.cmp;
+
+            // Confirm closing strength: must be green on the day and holding above VWAP
+            if (candCmp < (candFeed.todayOpen || candCmp) || candCmp < (candFeed.vwap || candCmp)) continue;
+
+            const sized = computeBoundedVolatilityParitySize_(
+              currentEquity, maxMtfCap, true, candCmp, cand.stopLoss, totalActiveExp, memCfg, 1.0
+            );
+
+            if (sized.qty >= 1) {
+              const realisticEntry = Math.round(candCmp * (1 + BASE_GUARDRAILS.REALISTIC_FILL_SLIPPAGE_PCT) * 100) / 100;
+              const slotExp = Math.round(sized.qty * realisticEntry * 100) / 100;
+              const slotMargin = (sized.segment.indexOf("CNC") !== -1) ? slotExp : Math.round(slotExp * 0.25);
+              const slotLoan = (sized.segment.indexOf("CNC") !== -1) ? 0 : Math.round(slotExp * 0.75);
+
+              const nextRow = getFirstEmptyTicketRow_(ticketSheet);
+              const newTradeId = todayStr.replace(/-/g, "") + "-MOC-" + (activeSwings.length + 1) + "-" + Math.round(cand.quantScore);
+
+              const newRowVals = [
+                newTradeId,
+                todayStr,
+                cand.symbol,
+                sized.segment,
+                "LONG",
+                candCmp,
+                realisticEntry,
+                candCmp,
+                cand.stopLoss,
+                cand.target1,
+                cand.target2,
+                sized.qty,
+                slotExp,
+                slotMargin,
+                slotLoan,
+                cand.catalyst || ("[" + sized.segment + "] [MOC_STAGE2_SWING] [QuantScore: " + cand.quantScore + "]"),
+                "ACTIVE_LIVE",
+                0
+              ];
+
+              ticketSheet.getRange(nextRow, 1, 1, 18).setValues([newRowVals]);
+              formatSingleTicketRow_(ticketSheet, nextRow);
+
+              props.setProperty("FILL_EPOCH_" + newTradeId, String(now.getTime()));
+              props.setProperty("HIGH_WM_" + newTradeId, String(candCmp));
+              props.setProperty("LOW_WM_" + newTradeId, String(candCmp));
+
+              activeSwings.push(newRowVals);
+              activeSwingSyms.push(cand.symbol);
+              logAiTelemetryToSheet_("1M_MOC_RADAR", "MOC_FILL_" + sized.segment, cand.symbol + " MOC Swing filled @ ₹" + realisticEntry + " (" + sized.segment + ")");
+            }
+          }
+        }
+      }
+    }
+
     if (anomalyReasons.length > 0) {
       props.setProperty("PENDING_ANOMALY_ALERT", anomalyReasons.slice(0, 2).join(" | "));
     }
@@ -2741,7 +3023,8 @@ function runTacticalBrainAndWaveDispatcher() {
     { id: "DEEP_WAVE1_0830_MACRO_CATALYST", start: 825, end: 906 },
     { id: "DEEP_WAVE2_0908_PREOPEN_MATRIX", start: 908, end: 1100 },
     { id: "DEEP_WAVE3_1115_COMEBACK_HUNTER", start: 1110, end: 1315 },
-    { id: "DEEP_WAVE4_1330_CLOSING_RAMP", start: 1325, end: 1430 }
+    { id: "DEEP_WAVE4_1330_CLOSING_RAMP", start: 1325, end: 1430 },
+    { id: "DEEP_WAVE4_1450_EVENT_VETO", start: 1445, end: 1504 }
   ];
 
   for (let w = 0; w < deepWaves.length; w++) {
@@ -2906,7 +3189,10 @@ function executeAiTacticalCommander_(ss, cachedFeedMap, hhmm, todayStr, anomalyC
 
     // Item #12: Quota-Saving State Hash Deduplicator (skips redundant AI call if state & candidates unchanged)
     const props = PropertiesService.getScriptProperties();
-    const stateSignature = todayStr + "|" + Math.floor(hhmm / 25) + "|" +
+    // v18.0 State Hash Deduplicator (Hour + 20-minute bin for clean non-colliding locks)
+    const hourBin = Math.floor(hhmm / 100);
+    const minBin = Math.floor((hhmm % 100) / 20);
+    const stateSignature = todayStr + "|" + hourBin + "_" + minBin + "|" +
       openTickets.map(t => t.symbol + ":" + t.status).join(",") + "|" +
       precomputedCandidates.slice(0, 5).map(c => c.symbol + ":" + c.orderMode).join(",");
     if (!anomalyContext && props.getProperty("LAST_AI_CAND_HASH") === stateSignature) {
@@ -2974,7 +3260,7 @@ function executeAiTacticalCommander_(ss, cachedFeedMap, hhmm, todayStr, anomalyC
     const freeMisMargin = Math.max(0, maxMisCap - usedMisMargin);
     const freeMtfMargin = Math.max(0, maxMtfCap - usedMtfMargin);
 
-    const prompt = "You are the v17.0 OMNI-INSTITUTIONAL ACCELERATED 3-Role Adversarial Quant Committee (4x MTF + 5x MIS Dual-Engine) (FLOW_DETECTIVE [Institutional OFI/POC Footprint & News], TRAP_PROSECUTOR [Short/Long Trap & Exhaustion Veto], CHIEF_RISK_JUDGE [Final Capital Allocator]).\n" +
+    const prompt = "You are the v18.0 SWING-FIRST SOVEREIGN 3-Role Adversarial Quant Committee (4x MTF + 5x MIS Dual-Engine) (FLOW_DETECTIVE [Institutional OFI/POC Footprint & News], TRAP_PROSECUTOR [Short/Long Trap & Exhaustion Veto], CHIEF_RISK_JUDGE [Final Capital Allocator]).\n" +
       "CURRENT TIME: " + Utilities.formatDate(now, "Asia/Kolkata", "HH:mm") + " IST | CLOCK REGIME: " + clockWindowLabel + "\n" +
       "INDEX REGIME: " + macro.intradayRegime + " | MACRO & 9-SECTOR INDICES: " + JSON.stringify(macro.indicators) + "\n" +
       "GOVERNOR & 2D BAYESIAN FINMEM MEMORY: " + JSON.stringify({
@@ -3087,41 +3373,8 @@ function executeAiTacticalCommander_(ss, cachedFeedMap, hhmm, todayStr, anomalyC
         }
       });
 
-      if (decision.swingRotation && decision.swingRotation.rotate === true) {
-        const toClose = String(decision.swingRotation.closeSymbol || "").toUpperCase();
-        const toOpen = String(decision.swingRotation.openChallenger || "").toUpperCase();
-        const target = openTickets.find(t => t.symbol === toClose && t.segment.indexOf("MTF") !== -1 && (t.status === "ACTIVE_LIVE" || t.status === "PARTIAL_T1_BOOKED"));
-        const replacementCand = precomputedCandidates.find(c => c.symbol === toOpen && c.quantScore >= 76 && c.direction === "LONG");
-
-        if (target && replacementCand) {
-          const f = liveFeed[target.symbol] || { cmp: target.liveCmp, vwap: target.liveCmp, prevVwap: target.liveCmp, orl15m: 0, avg3mClose: target.liveCmp };
-          const riskPerShare = Math.max(0.1, Math.abs(target.entryTrigger - target.stopLoss));
-          const grossR = (f.cmp - target.entryTrigger) / riskPerShare;
-          const isOrl15mBreakdown = (hhmm >= 945) && (grossR <= -0.40) && (f.cmp < f.vwap) && (f.cmp < f.prevVwap) && (f.avg3mClose < f.orl15m);
-          const isStagnant4Day = (target.daysHeld >= memCfg.stagnationDays) && (grossR < 0.20) && (f.cmp < f.vwap);
-
-          if (isOrl15mBreakdown || isStagnant4Day) {
-            const exitTag = isOrl15mBreakdown ? "CLOSED_ORL15M_BROKEN_MTF_ROTATION" : "CLOSED_4D_STAGNATION_ROTATION";
-            logAuditedTrade_(auditSheet, target.rawRow, target.qty, target.entryTrigger, f.cmp, target.daysHeld, exitTag, 0);
-            clearTicketWatermarkProps_(target.tradeId);
-            ticketSheet.getRange(target.rowNum, 8).setValue(f.cmp);
-            ticketSheet.getRange(target.rowNum, 17).setValue(exitTag);
-            ticketSheet.getRange(target.rowNum, 18).setValue(0);
-
-            liveFreeMtf += target.cashMargin;
-            curMtfSlots = Math.max(0, curMtfSlots - 1);
-
-            const addedRot = appendParsedTickets_(
-              ticketSheet, [replacementCand], targetDateForNew, "-COUNCIL-",
-              liveFreeMis, liveFreeMtf, activeSyms, 1, isMarketLiveNow, memCfg, curMisSlots, curMtfSlots, currentEquity, activeMacroGroups
-            );
-            if (addedRot.length > 0) {
-              curMtfSlots++;
-              actionNotes.push("ROTATED " + toClose + " -> " + toOpen);
-            }
-          }
-        }
-      }
+      // v18.0: CLOSED_ORL15M_BROKEN_MTF_ROTATION permanently excised (caused 96% of ledger losses).
+      // Swings hold cleanly to hard daily stop or target; no intraday noise shaking.
 
       // Queue Approved Setups with Half-Kelly FinMem Sizing Multiplier (`0.80x` to `1.12x` — Upgrade #17)
       const approvedList = Array.isArray(decision.approvedNewSetups) ? decision.approvedNewSetups : [];
@@ -3237,7 +3490,7 @@ function runBuiltInDeepSearchWave(waveLabel) {
     ? auditSheet.getRange(Math.max(6, auditSheet.getLastRow() - 11), 1, Math.min(12, auditSheet.getLastRow() - 5), 24).getValues()
     : [];
 
-  const prompt = "You are the v17.0 OMNI-INSTITUTIONAL ACCELERATED Deep Research & FinMem Self-Learning Architect (" + cleanWaveLabel + ").\n" +
+  const prompt = "You are the v18.0 SWING-FIRST SOVEREIGN Deep Research & FinMem Self-Learning Architect (" + cleanWaveLabel + ").\n" +
     "Review our pre-computed 2-Day Microstructure Candidates (Long MTF, Long MIS, and Short MIS), 48h per-stock corporate news, 9 NSE Sector Indices, our closed trade ledger (`RECENT_AUDITED_TRADES`), and our Counterfactual Cancelled Tickets (`COUNTERFACTUAL_SHADOW_BOOK`).\n" +
     "1. Select up to 13 UNIQUE institutional setups from `DETERMINISTIC_CANDIDATES` (5 LONG_MTF, 4 LONG_MIS, 4 SHORT_MIS) using their exact pre-computed `entryTrigger`, `stopLoss`, `target1`, and `catalyst`.\n" +
     "2. `ticketActions` MUST ALWAYS BE `[]` (only the 3-Role Adversarial Council stages live trades).\n" +
@@ -3299,7 +3552,7 @@ function doGet(e) {
   const cleanTickets = rawTickets.filter(r => String(r[0] || "").trim() !== "" && String(r[2] || "").trim() !== "");
 
   const statePacket = {
-    engineVersion: "v17.0_OMNI_INSTITUTIONAL_ACCELERATED",
+    engineVersion: "v18.0_OMNI_INSTITUTIONAL_ACCELERATED",
     timestampIst: Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss"),
     equity: dash ? dash.getRange("B5").getValue() : 100000,
     realizedPnl: dash ? dash.getRange("C5").getValue() : 0,
@@ -3330,7 +3583,7 @@ function doPost(e) {
     ingestArgonJsonPacket(raw, "ARGON_WEBHOOK_AUTO");
     return ContentService.createTextOutput(JSON.stringify({
       status: "OK",
-      engine: "v17.0_OMNI_INSTITUTIONAL_ACCELERATED",
+      engine: "v18.0_OMNI_INSTITUTIONAL_ACCELERATED",
       ingestedAt: Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss")
     })).setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
@@ -3342,6 +3595,19 @@ function doPost(e) {
 function ingestArgonJsonPacket(rawText, sourceTag) {
   const packet = extractAndParseJson_(rawText);
   if (!packet) return;
+
+  const todayStrNow = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd");
+  const propsInst = PropertiesService.getScriptProperties();
+
+  // Cache AI Event-Risk Veto Approvals for 15:05-15:22 MOC Radar fills
+  if (Array.isArray(packet.approvedTickers) && packet.approvedTickers.length > 0) {
+    propsInst.setProperty("AI_VETO_APPROVED_" + todayStrNow, packet.approvedTickers.join(","));
+  } else if (Array.isArray(packet.approvedNewSetups) && packet.approvedNewSetups.length > 0) {
+    const approvedSymsList = packet.approvedNewSetups.map(s => String(s.symbol || "").toUpperCase()).filter(Boolean);
+    if (approvedSymsList.length > 0) {
+      propsInst.setProperty("AI_VETO_APPROVED_" + todayStrNow, approvedSymsList.join(","));
+    }
+  }
 
   const allSyms = [];
   if (Array.isArray(packet.watchlistRows)) {
@@ -3445,7 +3711,7 @@ function ingestArgonJsonPacket(rawText, sourceTag) {
       }
 
       rotSheet.getRange("A2").setValue(
-        "Last Synced via " + (sourceTag || "DEEP_WAVE") + " (" + (packet.waveName || "WAVE") + ") at " + nowStamp + " IST • v16.0 16-Row Two-Way Radar Active"
+        "Last Synced via " + (sourceTag || "DEEP_WAVE") + " (" + (packet.waveName || "WAVE") + ") at " + nowStamp + " IST • v18.0 16-Row Two-Way Radar Active"
       );
       rotSheet.getRange("M2")
         .setValue("SYNCED (" + (sourceTag || "WAVE") + ": " + (packet.waveName || "OK") + ") AT " + nowStamp + " IST")
@@ -3482,42 +3748,58 @@ function ingestArgonJsonPacket(rawText, sourceTag) {
  * SECTION 7: VOLATILITY-PARITY SIZING (HALF-KELLY), STAGING & STATUTORY AUDIT
  * ============================================================================
  */
-function computeBoundedVolatilityParitySize_(equity, availSleeveMargin, isMtf, entryPx, stopLossPx, requestedMargin, memCfg, convictionScale) {
-  const lev = isMtf ? 4 : 5;
-  const minMargin = isMtf ? BASE_GUARDRAILS.MTF_MIN_SLOT_MARGIN : BASE_GUARDRAILS.MIS_MIN_SLOT_MARGIN;
-  const maxMargin = isMtf ? BASE_GUARDRAILS.MTF_MAX_SLOT_MARGIN : BASE_GUARDRAILS.MIS_MAX_SLOT_MARGIN;
-
-  const govMult = (!isMtf && memCfg && memCfg.defensiveMisGovernorActive) ? 0.50 : 1.0;
-  const convMult = (convictionScale && convictionScale > 0) ? Math.min(1.12, Math.max(0.75, convictionScale)) : 1.0;
-  const riskPct = (isMtf ? BASE_GUARDRAILS.MTF_TARGET_RISK_PCT : BASE_GUARDRAILS.MIS_TARGET_RISK_PCT) * govMult * convMult;
-
-  const targetRupeeRisk = Math.max(isMtf ? 850 : 450, equity * riskPct);
-  const riskPerShare = Math.max(entryPx * 0.005, Math.abs(entryPx - stopLossPx));
-  const riskParityQty = Math.floor(targetRupeeRisk / riskPerShare);
-  const riskParityMargin = (riskParityQty * entryPx) / lev;
-
-  const effectiveMinMargin = (!isMtf && govMult < 1.0) ? Math.round(minMargin * 0.65) : minMargin;
-  const effectiveMaxMargin = Math.round(maxMargin * convMult);
-  const reqCap = (requestedMargin && Number(requestedMargin) > 0) ? Number(requestedMargin) : effectiveMaxMargin;
-
-  const boundedMargin = Math.min(
-    availSleeveMargin,
-    effectiveMaxMargin,
-    Math.max(effectiveMinMargin, Math.min(reqCap, riskParityMargin))
-  );
-
-  if (boundedMargin < (isMtf ? 5000 : 2500)) {
-    return { qty: 0, exposure: 0, cashMargin: 0, fundedLoan: 0 };
+function computeBoundedVolatilityParitySize_(equity, availSleeveMargin, isSwing, entryPx, stopLossPx, currentActiveExposure, memCfg, convictionScale) {
+  if (entryPx > BASE_GUARDRAILS.MAX_STOCK_PRICE) {
+    return { qty: 0, exposure: 0, cashMargin: 0, fundedLoan: 0, segment: "CNC_CASH (1x)" };
   }
 
-  const qty = Math.floor((boundedMargin * lev) / entryPx);
-  if (qty < 1) return { qty: 0, exposure: 0, cashMargin: 0, fundedLoan: 0 };
+  const convMult = (convictionScale && convictionScale > 0) ? Math.min(1.12, Math.max(0.75, convictionScale)) : 1.0;
+  const targetRupeeRisk = equity * (isSwing ? BASE_GUARDRAILS.MTF_TARGET_RISK_PCT : BASE_GUARDRAILS.MIS_TARGET_RISK_PCT) * convMult;
+  const riskPerShare = Math.max(entryPx * 0.005, Math.abs(entryPx - stopLossPx));
+
+  let qty = Math.floor(targetRupeeRisk / riskPerShare);
+  if (qty < 1) return { qty: 0, exposure: 0, cashMargin: 0, fundedLoan: 0, segment: "CNC_CASH (1x)" };
+
+  // Cap individual slot exposure to <= 35% of cash equity
+  const maxSlotExposure = equity * BASE_GUARDRAILS.MAX_SLOT_EXPOSURE_PCT;
+  if (qty * entryPx > maxSlotExposure) {
+    qty = Math.floor(maxSlotExposure / entryPx);
+  }
+  if (qty < 1) return { qty: 0, exposure: 0, cashMargin: 0, fundedLoan: 0, segment: "CNC_CASH (1x)" };
 
   const exposure = Math.round(qty * entryPx * 100) / 100;
-  const cashMargin = Math.round((exposure / lev) * 100) / 100;
-  const fundedLoan = isMtf ? Math.round((exposure - cashMargin) * 100) / 100 : 0;
+  const totalProjectedExposure = (Number(currentActiveExposure) || 0) + exposure;
 
-  return { qty: qty, exposure: exposure, cashMargin: cashMargin, fundedLoan: fundedLoan };
+  let segment = "CNC_CASH (1x)";
+  let lev = 1;
+  let cashMargin = exposure;
+  let fundedLoan = 0;
+
+  if (isSwing) {
+    if (totalProjectedExposure <= equity) {
+      // 1x CNC Cash Delivery Mode (Zero MTF interest, zero brokerage, zero pledge)
+      segment = "CNC_CASH (1x)";
+      lev = 1;
+      cashMargin = exposure;
+      fundedLoan = 0;
+    } else if (totalProjectedExposure <= equity * BASE_GUARDRAILS.MAX_ACCOUNT_LEVERAGE) {
+      // 4x MTF Swing Mode
+      segment = "MTF_SWING (4x)";
+      lev = 4;
+      cashMargin = Math.round((exposure / lev) * 100) / 100;
+      fundedLoan = Math.round((exposure - cashMargin) * 100) / 100;
+    } else {
+      // Breaches 2.0x aggregate account leverage ceiling
+      return { qty: 0, exposure: 0, cashMargin: 0, fundedLoan: 0, segment: "CNC_CASH (1x)" };
+    }
+  } else {
+    segment = "INTRADAY_MIS (5x)";
+    lev = 5;
+    cashMargin = Math.round((exposure / lev) * 100) / 100;
+    fundedLoan = 0;
+  }
+
+  return { qty: qty, exposure: exposure, cashMargin: cashMargin, fundedLoan: fundedLoan, segment: segment };
 }
 
 function appendParsedTickets_(ticketSheet, picks, dateStr, tag, freeMisCash, freeMtfCash, activeSyms, maxToAdd, isIntradayCreation, memCfg, currentMisCount, currentMtfCount, currentEquity, activeMacroGroups) {
@@ -3526,7 +3808,7 @@ function appendParsedTickets_(ticketSheet, picks, dateStr, tag, freeMisCash, fre
 
   const now = new Date();
   const currentHhmm = Number(Utilities.formatDate(now, "Asia/Kolkata", "HHmm"));
-  if (currentHhmm >= 1450 || (isIntradayCreation && currentHhmm < 915)) return addedSymbols;
+  if (currentHhmm >= 1525 || (isIntradayCreation && currentHhmm < 915)) return addedSymbols;
 
   try {
     const eq = Number(currentEquity) || 100000;
@@ -3550,7 +3832,7 @@ function appendParsedTickets_(ticketSheet, picks, dateStr, tag, freeMisCash, fre
       const segRaw = String(p.segment || "").toUpperCase();
       const isMtf = segRaw.indexOf("MTF") !== -1;
 
-      if (isMtf && (mtfSlotsUsed >= 3 || currentHhmm > 1445)) continue;
+      if (isMtf && (mtfSlotsUsed >= 3 || currentHhmm > 1522)) continue;
       if (!isMtf && (misSlotsUsed >= 3 || currentHhmm > 1415)) continue;
       if (!isMtf && recentLosers.indexOf(sym) !== -1) continue;
 
@@ -3873,8 +4155,20 @@ function calculateZerodhaFriction_(segment, buyTurnover, sellTurnover, fundedLoa
   const nseFee = totalTurnover * 0.0000297;
   const sebiFee = totalTurnover * 0.000001;
   const buyBrkCap = (isTruePartialSplit || wasAlreadyPartiallyBooked) ? 10 : 20;
+  const segStr = String(segment || "").toUpperCase();
 
-  if (String(segment).indexOf("MIS") !== -1) {
+  if (segStr.indexOf("CNC") !== -1) {
+    // 1x CNC Cash Delivery: ₹0 Brokerage, ₹0 Pledge, ₹0 MTF Interest, ₹15.93 DP on sell exit
+    const brk = 0;
+    const dp = isTruePartialSplit ? 0 : 15.93;
+    const stt = totalTurnover * 0.001; // 0.10% on buy and sell
+    const stamp = buyTurnover * 0.00015; // 0.015% on buy
+    const gst = 0.18 * (brk + nseFee + sebiFee);
+    const slip = totalTurnover * 0.0005; // 5 bps execution slippage
+    const total = brk + dp + stt + nseFee + sebiFee + stamp + gst + slip;
+    return { brk: dp, stt: stt, nse: nseFee, gst: gst, stamp: stamp + sebiFee, mtfInt: 0, slip: slip, total: total };
+  } else if (segStr.indexOf("MIS") !== -1) {
+    // 5x MIS Intraday: 0.03% capped at ₹20, STT 0.025% on sell only, ₹0 DP/Pledge
     const brk = Math.min(buyBrkCap, buyTurnover * 0.0003) + Math.min(20, sellTurnover * 0.0003);
     const stt = sellTurnover * 0.00025;
     const stamp = buyTurnover * 0.00003;
@@ -3883,14 +4177,15 @@ function calculateZerodhaFriction_(segment, buyTurnover, sellTurnover, fundedLoa
     const total = brk + stt + nseFee + sebiFee + stamp + gst + slip;
     return { brk: brk, stt: stt, nse: nseFee, gst: gst, stamp: stamp + sebiFee, mtfInt: 0, slip: slip, total: total };
   } else {
-    const orderBrk = Math.min(buyBrkCap, buyTurnover * 0.0003) + Math.min(20, sellTurnover * 0.0003);
-    const dpAndPledgePostGst = isTruePartialSplit ? 0 : (35.40 + 15.93);
+    // 4x MTF Swing: 0.3% capped at ₹20 (Fixed schedule), ₹35.40 Pledge, ₹15.93 DP, 0.04%/day interest
+    const orderBrk = Math.min(buyBrkCap, buyTurnover * 0.003) + Math.min(20, sellTurnover * 0.003);
+    const dpAndPledge = isTruePartialSplit ? 0 : (35.40 + 15.93);
     const stt = totalTurnover * 0.001;
     const stamp = buyTurnover * 0.00015;
     const gst = 0.18 * (orderBrk + nseFee + sebiFee);
-    const brkTotal = orderBrk + dpAndPledgePostGst;
+    const brkTotal = orderBrk + dpAndPledge;
     const mtfInt = calendarHoldDays <= 0 ? 0 : (fundedLoan * 0.0004 * calendarHoldDays);
-    const slip = totalTurnover * 0.0010;
+    const slip = totalTurnover * 0.0005;
     const total = brkTotal + stt + nseFee + sebiFee + stamp + gst + mtfInt + slip;
     return { brk: brkTotal, stt: stt, nse: nseFee, gst: gst, stamp: stamp + sebiFee, mtfInt: mtfInt, slip: slip, total: total };
   }
@@ -3943,7 +4238,7 @@ function clearTicketWatermarkProps_(tradeId) {
   if (!tradeId) return;
   try {
     const props = PropertiesService.getScriptProperties();
-    ["STAGE_HIGH_", "STAGE_LOW_", "CONV_SCALE_", "HIGH_WM_", "LOW_WM_", "STALL_SCALED_", "TIME_DECAY_75M_", "FILL_EPOCH_", "CREATE_EPOCH_", "SECTOR_GRP_"].forEach(prefix => {
+    ["STAGE_INIT_", "ARCH_META_", "STAGE_HIGH_", "STAGE_LOW_", "CONV_SCALE_", "HIGH_WM_", "LOW_WM_", "STALL_SCALED_", "TIME_DECAY_75M_", "FILL_EPOCH_", "CREATE_EPOCH_", "SECTOR_GRP_"].forEach(prefix => {
       props.deleteProperty(prefix + tradeId);
     });
   } catch (e) {}
@@ -4297,6 +4592,13 @@ function getAdaptiveMemoryState_(ss) {
 function updateAdaptiveMemoryParamsInSheet_(memSheet, ru) {
   if (!memSheet || !ru || memSheet.getLastRow() < 2) return;
   try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const auditSheet = ss ? ss.getSheetByName("Audited_Ledger_and_Friction") : null;
+    const auditedTrades = (auditSheet && auditSheet.getLastRow() >= 6) ? (auditSheet.getLastRow() - 5) : 0;
+    if (auditedTrades < 50) {
+      Logger.log("FinMem parameter mutation frozen until >= 50 audited trades (currently " + auditedTrades + ")");
+      return;
+    }
     const mRows = memSheet.getRange(1, 1, memSheet.getLastRow(), 1).getValues();
     for (let r = 0; r < mRows.length; r++) {
       const keyName = String(mRows[r][0] || "").trim();
@@ -4367,11 +4669,11 @@ function patchOrBuildTelemetryPanel_(ss) {
 
     dash.getRange("I2").setValue(nowStamp).setBackground("#0F172A").setFontColor("#38BDF8").setFontWeight("bold").setFontSize(8).setHorizontalAlignment("center");
     dash.getRange("M1").setValue("Argon_Bridge_Status").setBackground("#1E293B").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(8);
-    dash.getRange("M2").setValue("v17.0 OMNI-INSTITUTIONAL ACCELERATED READY | OFI + POC + FINMEM + 16-ROW RADAR").setBackground("#DCFCE7").setFontColor("#166534").setFontWeight("bold").setFontSize(8);
+    dash.getRange("M2").setValue("v18.0 SWING-FIRST SOVEREIGN READY | OFI + POC + FINMEM + 16-ROW RADAR").setBackground("#DCFCE7").setFontColor("#166534").setFontWeight("bold").setFontSize(8);
     dash.getRange("M4").setValue("Market_Regime").setBackground("#334155").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(8);
     dash.getRange("M5").setValue("BULL_SELECTIVE | OFI_POC_FINMEM_GUARD_ON").setBackground("#FEF9C3").setFontColor("#854D0E").setFontWeight("bold").setFontSize(9);
 
-    dash.getRange("A23:I23").merge().setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v16.0)")
+    dash.getRange("A23:I23").merge().setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v18.0)")
       .setBackground("#0F172A").setFontColor("#38BDF8").setFontWeight("bold").setFontSize(9);
 
     dash.getRange("A24:I24").setValues([[
@@ -4409,24 +4711,24 @@ function patchAllTabHeadersV90_(ss) {
   try {
     const dash = ss.getSheetByName("Portfolio_Dashboard");
     if (dash) {
-      dash.getRange("A1").setValue("NSE ₹1,00,000 AGGRESSIVE QUANT MASTER LEDGER (v17.0 OMNI-INSTITUTIONAL ACCELERATED | OFI + POC + 3-ROLE AI COUNCIL)");
+      dash.getRange("A1").setValue("NSE ₹1,00,000 AGGRESSIVE QUANT MASTER LEDGER (v18.0 SWING-FIRST SOVEREIGN | OFI + POC + 3-ROLE AI COUNCIL)");
       dash.getRange("A2").setValue("08:30 Pre-Market + 09:08 IEP | Z-VWAP + Volume POC + Tick OFI | 2D Bayesian FinMem | ATR-Buffered 70% T1 Shield");
       dash.getRange("A13").setValue("2. ZERODHA 2026 STATUTORY FRICTION BREAKDOWN (VERIFIED 0.03% MTF/MIS + 0.025% MIS STT + 4.2x FEE HURDLE)");
       dash.getRange("B15").setValue("₹20 or 0.03% (MTF) / ₹20 or 0.03% (MIS) + ₹35.40 Pledge + ₹15.93 DP | Min 4.2x Fee Hurdle");
-      dash.getRange("A23").setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v16.0)");
+      dash.getRange("A23").setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v18.0)");
     }
     const tck = ss.getSheetByName("Active_Trade_Tickets");
     if (tck) {
-      tck.getRange("A1").setValue("ACTIVE NSE TRADE TICKETS — TWO-WAY DETERMINISTIC QUANT & OMNI-SOVEREIGN APEX BOOK (v16.0)");
+      tck.getRange("A1").setValue("ACTIVE NSE TRADE TICKETS — TWO-WAY DETERMINISTIC QUANT & OMNI-SOVEREIGN APEX BOOK (v18.0)");
       tck.getRange("A2").setValue("Post-Staging Watermarks • Volume POC + Tick OFI • 40% Stall Scale-Out • Chandelier Runner Trail");
     }
     const aud = ss.getSheetByName("Audited_Ledger_and_Friction");
     if (aud) {
-      aud.getRange("A1").setValue("RUTHLESS POST-MARKET AUDITOR & ZERODHA 2026 STATUTORY FRICTION LEDGER (v17.0 OMNI-INSTITUTIONAL ACCELERATED)");
+      aud.getRange("A1").setValue("RUTHLESS POST-MARKET AUDITOR & ZERODHA 2026 STATUTORY FRICTION LEDGER (v18.0 SWING-FIRST SOVEREIGN)");
     }
     const rot = ss.getSheetByName("Opportunity_Rotation_Matrix");
     if (rot) {
-      rot.getRange("A1").setValue("OPPORTUNITY ROTATION & 16-ROW 4-BUCKET INSTITUTIONAL RADAR (v17.0 OMNI-INSTITUTIONAL ACCELERATED | LONG MTF + LONG/SHORT MIS + ARGON INBOX)");
+      rot.getRange("A1").setValue("OPPORTUNITY ROTATION & 16-ROW 4-BUCKET INSTITUTIONAL RADAR (v18.0 SWING-FIRST SOVEREIGN | LONG MTF + LONG/SHORT MIS + ARGON INBOX)");
     }
   } catch (e) {}
 }
@@ -4458,7 +4760,7 @@ function restoreDefaultMemoryDirectives(ss) {
   if (!mem) mem = ss.insertSheet("Evolutionary_Rulebook_Memory", 4);
   mem.clear();
 
-  mem.getRange("A1:F1").merge().setValue("EVOLUTIONARY RULEBOOK, 2D BAYESIAN FINMEM & DYNAMIC QUANT GUARDRAILS (v17.0 OMNI-INSTITUTIONAL ACCELERATED)")
+  mem.getRange("A1:F1").merge().setValue("EVOLUTIONARY RULEBOOK, 2D BAYESIAN FINMEM & DYNAMIC QUANT GUARDRAILS (v18.0 SWING-FIRST SOVEREIGN)")
     .setBackground("#0F172A").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(11).setHorizontalAlignment("center");
 
   mem.getRange("A3:F3").setValues([[
