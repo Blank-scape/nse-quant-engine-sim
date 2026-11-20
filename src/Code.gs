@@ -1,10 +1,19 @@
 ﻿/**
  * ============================================================================
- * PRODUCTION v18.0 SWING-FIRST SOVEREIGN - STAGE-2 DAILY MTF/CNC QUANT ENGINE
+ * PRODUCTION v18.2 SWING-FIRST SOVEREIGN - STAGE-2 DAILY MTF/CNC QUANT ENGINE
  * Architected by Gemini 4 Argon | Stage-2 Swings + Dynamic 1x CNC / 4x MTF + True Nifty 50-EMA Hysteresis + EOD Execution
  * ============================================================================
  *
- * QUANT AUDIT DIAGNOSIS & SOVEREIGN ARCHITECTURAL FIXES IN v18.0:
+ * QUANT AUDIT DIAGNOSIS & SOVEREIGN ARCHITECTURAL FIXES IN v18.2:
+ * - v18.2 Hotfix 1: Changed const totalActiveExp -> let totalActiveExp in Section 5D MOC fill loop (cures TypeError).
+ * - v18.2 Hotfix 2: Added dailyAtr & dailyAtrPct to setup candidates so Section 5D utilizes true 14-day ATR stops.
+ * - v18.2 Hotfix 3: Filtered 14:50 AI Event Veto strictly to Stage-2 Long Swings (preventing MIS approvals).
+ * - v18.2 Hotfix 4: Sized fee hurdle estQty to estMaxSlotExp / entry without 4x double-counting leverage.
+ * - v18.2 Hotfix 5: Safeguarded prepareMondayCleanStart() to strictly preserve ACTIVE_LIVE swings & MEESHO.
+ * - v18.2 Hotfix 6: Reconciled Portfolio_Dashboard cells B15, B16, C9, C10, F9, A13, and A23.
+ * ============================================================================
+ *
+ * CORE SOVEREIGN PILLARS:
  * 1. TIMEFRAME HARMONIZATION (ELIMINATING 1-MINUTE NOISE ON MULTI-DAY SWINGS):
  *    - Initial Stop: Uses Daily 14-ATR: StopLoss = Entry - max(1.25 * dailyAtr, Entry * 0.035) clamped to 3.5%-5.5%.
  *    - Complete Elimination of Intraday Shakeouts: Removed CLOSED_ORL15M_BROKEN_MTF_ROTATION (caused 96% of ledger losses)
@@ -109,9 +118,9 @@ function isMisSegment_(seg) {
 
 function onOpen() {
   SpreadsheetApp.getUi()
-    .createMenu("NSE Quant v18.0 SWING-FIRST SOVEREIGN")
-    .addItem("1. Prepare Monday Clean Start (Purge Stale & Arm v18.0)", "prepareMondayCleanStart")
-    .addItem("2. Quick Upgrade to v18.0, Close Lingering MIS & Arm Triggers", "quickUpgradeAndDeployV11")
+    .createMenu("NSE Quant v18.2 SWING-FIRST SOVEREIGN")
+    .addItem("1. Prepare Monday Clean Start (Purge Stale, Keep Swings & Arm v18.2)", "prepareMondayCleanStart")
+    .addItem("2. Quick Upgrade to v18.2, Preserve Swings & Arm Triggers", "quickUpgradeAndDeployV11")
     .addItem("3. Run 1-Min Pure-Math Price & Microstructure Radar Now", "runAutonomousCycleManual")
     .addItem("4. Force 3-Role Adversarial AI Council Strike Now", "forceRunAiBrainNow")
     .addItem("5. Force Deep-Research Wave (16-Slot 4-Bucket + News Radar)", "runBuiltInDeepSearchWave")
@@ -151,8 +160,18 @@ function prepareMondayCleanStart() {
     const rows = ticketSheet.getRange(6, 1, lastR - 5, 18).getValues();
     for (let i = rows.length - 1; i >= 0; i--) {
       const tId = String(rows[i][0] || "").trim();
+      const sym = String(rows[i][2] || "").trim().toUpperCase();
+      const seg = String(rows[i][3] || "").trim();
       const st = String(rows[i][16] || "").trim();
-      if (tId.indexOf("WATCH-") !== -1 || st === "ACTIVE_LIVE" || st === "PENDING_OPEN" || st === "PARTIAL_T1_BOOKED") {
+
+      // v18.2 Safeguard: Explicitly PRESERVE active swing positions (MTF / CNC) and MEESHO
+      const isOpenSwing = (st === "ACTIVE_LIVE" || st === "PARTIAL_T1_BOOKED") && (isSwingSegment_(seg) || sym === "MEESHO");
+      if (isOpenSwing) {
+        continue;
+      }
+
+      // Purge watchlist placeholders, stale unfilled pending orders, legacy test rows, or stale MIS tickets
+      if (tId.indexOf("WATCH-") !== -1 || st === "PENDING_OPEN" || isMisSegment_(seg) || sym === "UNOMINDA" || sym === "DIVISLAB" || st.indexOf("CLOSED") !== -1 || st.indexOf("CANCELLED") !== -1) {
         clearTicketWatermarkProps_(tId);
         ticketSheet.deleteRow(i + 6);
         purgedCount++;
@@ -269,9 +288,9 @@ function buildPortfolioDashboardTab_(ss) {
   ]]).setBackground("#334155").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(8);
 
   dash.getRange("A9:I11").setValues([
-    ["Sleeve A", "Sovereign Swing Engine (1x CNC / 4x MTF)", "75.00%", "=B5*0.75", "1x-4x", "=D9*2.0", '=COUNTIFS(Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*MTF*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*") + COUNTIFS(Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*CNC*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=SUMIFS(Active_Trade_Tickets!N6:N1000, Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*MTF*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*") + SUMIFS(Active_Trade_Tickets!N6:N1000, Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*CNC*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=IFERROR(H9/D9, 0)'],
-    ["Sleeve B", "5x MIS Intraday Engine (Long & Short)", "25.00%", "=B5*0.25", "5x", "=D10*5", '=COUNTIFS(Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*MIS*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=SUMIFS(Active_Trade_Tickets!N6:N1000, Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*MIS*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=IFERROR(H10/D10, 0)'],
-    ["Total Portfolio", "Harmonized Sovereign Engine", "100.00%", "=D9+D10", "-", "=F9+F10", "=G9+G10", "=H9+H10", '=IFERROR(H11/D11, 0)']
+    ["Sleeve A", "Sovereign Swing Engine (1x CNC / 4x MTF)", 0.75, "=B5*0.75", "1x-4x", "=D9*2.0", '=COUNTIFS(Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*MTF*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*") + COUNTIFS(Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*CNC*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=SUMIFS(Active_Trade_Tickets!N6:N1000, Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*MTF*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*") + SUMIFS(Active_Trade_Tickets!N6:N1000, Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*CNC*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=IFERROR(H9/D9, 0)'],
+    ["Sleeve B", "5x MIS Intraday Engine (Long & Short)", 0.25, "=B5*0.25", "5x", "=D10*5", '=COUNTIFS(Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*MIS*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=SUMIFS(Active_Trade_Tickets!N6:N1000, Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*MIS*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=IFERROR(H10/D10, 0)'],
+    ["Total Portfolio", "Harmonized Sovereign Engine", 1.00, "=D9+D10", "-", "=F9+F10", "=G9+G10", "=H9+H10", '=IFERROR(H11/D11, 0)']
   ]).setFontSize(9);
   dash.getRange("C9:C11").setNumberFormat("0.00%");
   dash.getRange("D9:D11").setNumberFormat("\u20B9#,##0.00");
@@ -279,7 +298,7 @@ function buildPortfolioDashboardTab_(ss) {
   dash.getRange("H9:H11").setNumberFormat("\u20B9#,##0.00");
   dash.getRange("I9:I11").setNumberFormat("0.00%");
 
-  dash.getRange("A13:I13").merge().setValue("2. ZERODHA 2026 STATUTORY FRICTION BREAKDOWN (VERIFIED 0.03% MTF/MIS + 0.025% MIS STT + 4.0x FEE HURDLE)")
+  dash.getRange("A13:I13").merge().setValue("2. ZERODHA 2026 STATUTORY FRICTION BREAKDOWN (VERIFIED STATUTORY FRICTION & 4.2x FEE HURDLE)")
     .setBackground("#0F172A").setFontColor("#38BDF8").setFontWeight("bold").setFontSize(9);
 
   dash.getRange("A14:I14").setValues([[
@@ -288,7 +307,7 @@ function buildPortfolioDashboardTab_(ss) {
 
   dash.getRange("A15:E21").setValues([
     ["Brokerage & DP/Pledge Fees", "₹20 or 0.3% (MTF) / ₹0 (CNC) / ₹20 or 0.03% (MIS) + ₹35.40 Pledge + ₹15.93 DP | Min 4.2x Fee Hurdle", '=IFERROR(SUM(Audited_Ledger_and_Friction!O6:O1000), 0)', '=IFERROR(C15/$C$21, 0)', "VERIFIED"],
-    ["Securities Transaction Tax (STT)", "0.10% Buy+Sell (MTF) / 0.025% Sell Leg Only (MIS Long & Short)", '=IFERROR(SUM(Audited_Ledger_and_Friction!P6:P1000), 0)', '=IFERROR(C16/$C$21, 0)', "VERIFIED"],
+    ["Securities Transaction Tax (STT)", "0.10% Buy+Sell (MTF/CNC) / 0.025% Sell Leg Only (MIS)", '=IFERROR(SUM(Audited_Ledger_and_Friction!P6:P1000), 0)', '=IFERROR(C16/$C$21, 0)', "VERIFIED"],
     ["Exchange Turnover, Stamp Duty & SEBI", "0.00297% NSE + 0.0001% SEBI + Stamp Duty (0.015% MTF / 0.003% MIS Buy)", '=IFERROR(SUM(Audited_Ledger_and_Friction!Q6:Q1000), 0)', '=IFERROR(C17/$C$21, 0)', "VERIFIED"],
     ["Goods & Services Tax (GST 18%)", "18% on (Brokerage + NSE Fee + SEBI Fee)", '=IFERROR(SUM(Audited_Ledger_and_Friction!R6:R1000), 0)', '=IFERROR(C18/$C$21, 0)', "VERIFIED"],
     ["MTF Funded Loan Daily Interest", "0.04% / day (14.6% annualized) on Borrowed Capital (0-Day = ₹0)", '=IFERROR(SUM(Audited_Ledger_and_Friction!S6:S1000), 0)', '=IFERROR(C19/$C$21, 0)', "VERIFIED"],
@@ -2123,10 +2142,12 @@ function buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, fee
       const target1 = Math.round(rawT1 * 100) / 100;
       const target2 = Math.round((entryTrigger + (riskPerShare * (isMtfCandidate ? 3.5 : 2.7))) * 100) / 100;
 
-      if ((target1 - entryTrigger) / riskPerShare < (isMtfCandidate ? 2.0 : 1.45)) continue;
+      if (Math.round(((target1 - entryTrigger) / riskPerShare) * 100) / 100 < (isMtfCandidate ? 2.0 : 1.45)) continue;
 
-      const estMargin = isMtfCandidate ? Math.round(100000 * BASE_GUARDRAILS.MAX_SLOT_EXPOSURE_PCT) : BASE_GUARDRAILS.MIS_MIN_SLOT_MARGIN;
-      const estQty = Math.max(1, Math.floor((estMargin * (isMtfCandidate ? 4 : 5)) / entryTrigger));
+      const estMaxSlotExp = isMtfCandidate
+        ? Math.round(100000 * BASE_GUARDRAILS.MAX_SLOT_EXPOSURE_PCT)
+        : (BASE_GUARDRAILS.MIS_MIN_SLOT_MARGIN * 5);
+      const estQty = Math.max(1, Math.floor(estMaxSlotExp / entryTrigger));
       const estFee = calculateZerodhaFriction_(segLabel, estQty * entryTrigger, estQty * target1, isMtfCandidate ? (estQty * entryTrigger * 0.75) : 0, isMtfCandidate ? 3 : 0, false, false).total;
       if ((target1 - entryTrigger) * estQty < estFee * BASE_GUARDRAILS.MIN_FEE_TO_REWARD_MULTIPLE) continue;
 
@@ -2151,6 +2172,8 @@ function buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, fee
         stopLoss: stopLoss,
         target1: target1,
         target2: target2,
+        dailyAtr: dailyAtr,
+        dailyAtrPct: dailyAtrPct,
         vwapZScore: vwapZ,
         ema9_5m: ema9_5m,
         pocPrice: pocPrice,
@@ -2259,6 +2282,8 @@ function buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, fee
         stopLoss: stopLoss,
         target1: target1,
         target2: target2,
+        dailyAtr: dailyAtr,
+        dailyAtrPct: dailyAtrPct,
         vwapZScore: vwapZ,
         ema9_5m: ema9_5m,
         pocPrice: pocPrice,
@@ -2952,7 +2977,7 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
         return (st === "ACTIVE_LIVE" || st === "PARTIAL_T1_BOOKED") && isSwingSegment_(seg);
       });
       const activeSwingSyms = activeSwings.map(row => String(row[2] || "").trim().toUpperCase());
-      const totalActiveExp = activeSwings.reduce((sum, row) => sum + (Number(row[12]) || 0), 0);
+      let totalActiveExp = activeSwings.reduce((sum, row) => sum + (Number(row[12]) || 0), 0);
 
       if (activeSwings.length < 3 && totalActiveExp < currentEquity * BASE_GUARDRAILS.MAX_ACCOUNT_LEVERAGE) {
         const approvedStr = props.getProperty("AI_VETO_APPROVED_" + todayStr) || "";
@@ -3534,7 +3559,11 @@ function runBuiltInDeepSearchWave(waveLabel) {
 
   let prompt = "";
   if (cleanWaveLabel === "DEEP_WAVE4_1450_EVENT_VETO") {
-    prompt = "You are the v18.1 Chief Risk Officer & MOC Event Veto Officer (" + cleanWaveLabel + ").\n" +
+    const swingCandidatesOnly = detCandidates
+      .filter(c => isSwingSegment_(c.segment) && c.direction === "LONG")
+      .slice(0, 10);
+
+    prompt = "You are the v18.2 Chief Risk Officer & MOC Event Veto Officer (" + cleanWaveLabel + ").\n" +
       "Examine our Top Stage-2 MTF/CNC Swing Candidates, current open portfolio risk, today's sector trends, and 48h news/earnings risk.\n" +
       "Perform a strict binary approval for Market-On-Close (MOC 15:05-15:22 IST) entry.\n" +
       "VETO any stock with upcoming earnings within 48 hours, high negative sector divergence, or blowoff exhaustion.\n" +
@@ -3542,7 +3571,7 @@ function runBuiltInDeepSearchWave(waveLabel) {
       "CURRENT OPEN TICKETS: " + JSON.stringify(openRows) + "\n" +
       "RECENT_AUDITED_TRADES: " + JSON.stringify(recentAuditedTrades) + "\n" +
       "9-SECTOR & MACRO INDICATORS: " + JSON.stringify(macro.indicators) + "\n" +
-      "DETERMINISTIC_CANDIDATES (Top Stage-2 Swings with 48h News): " + JSON.stringify(detCandidates.slice(0, 12)) + "\n\n" +
+      "DETERMINISTIC_CANDIDATES (Top Stage-2 Swings with 48h News): " + JSON.stringify(swingCandidatesOnly) + "\n\n" +
       "Return ONLY valid JSON matching this schema:\n" +
       "{\n" +
       '  "waveName": "' + cleanWaveLabel + '",\n' +
@@ -4735,14 +4764,14 @@ function patchOrBuildTelemetryPanel_(ss) {
 
     dash.getRange("I2").setValue(nowStamp).setBackground("#0F172A").setFontColor("#38BDF8").setFontWeight("bold").setFontSize(8).setHorizontalAlignment("center");
     dash.getRange("M1").setValue("Argon_Bridge_Status").setBackground("#1E293B").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(8);
-    dash.getRange("M2").setValue("v18.0 SWING-FIRST SOVEREIGN READY | OFI + POC + FINMEM + 16-ROW RADAR").setBackground("#DCFCE7").setFontColor("#166534").setFontWeight("bold").setFontSize(8);
+    dash.getRange("M2").setValue("v18.2 SWING-FIRST SOVEREIGN READY | OFI + POC + FINMEM + 16-ROW RADAR").setBackground("#DCFCE7").setFontColor("#166534").setFontWeight("bold").setFontSize(8);
     dash.getRange("M4").setValue("Market_Regime").setBackground("#334155").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(8);
     const props = PropertiesService.getScriptProperties();
     const savedRegime = props.getProperty("NIFTY_REGIME_STATE") || "RISK_ON_ACTIVE";
     const labelM5 = (savedRegime === "CASH_SHIELD_ACTIVE") ? "CASH_SHIELD_ACTIVE (NIFTY < 50-EMA)" : "RISK_ON (NIFTY > 50-EMA)";
     dash.getRange("M5").setValue(labelM5).setBackground(savedRegime === "CASH_SHIELD_ACTIVE" ? "#FEE2E2" : "#DCFCE7").setFontColor(savedRegime === "CASH_SHIELD_ACTIVE" ? "#991B1B" : "#166534").setFontWeight("bold").setFontSize(9);
 
-    dash.getRange("A23:I23").merge().setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v18.0)")
+    dash.getRange("A23:I23").merge().setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v18.2)")
       .setBackground("#0F172A").setFontColor("#38BDF8").setFontWeight("bold").setFontSize(9);
 
     dash.getRange("A24:I24").setValues([[
@@ -4780,24 +4809,28 @@ function patchAllTabHeadersV90_(ss) {
   try {
     const dash = ss.getSheetByName("Portfolio_Dashboard");
     if (dash) {
-      dash.getRange("A1").setValue("NSE ₹1,00,000 AGGRESSIVE QUANT MASTER LEDGER (v18.0 SWING-FIRST SOVEREIGN | OFI + POC + 3-ROLE AI COUNCIL)");
+      dash.getRange("A1").setValue("NSE ₹1,00,000 AGGRESSIVE QUANT MASTER LEDGER (v18.2 SWING-FIRST SOVEREIGN | OFI + POC + 3-ROLE AI COUNCIL)");
       dash.getRange("A2").setValue("08:30 Pre-Market + 09:08 IEP | Z-VWAP + Volume POC + Tick OFI | 2D Bayesian FinMem | ATR-Buffered 70% T1 Shield");
-      dash.getRange("A13").setValue("2. ZERODHA 2026 STATUTORY FRICTION BREAKDOWN (VERIFIED 0.03% MTF/MIS + 0.025% MIS STT + 4.2x FEE HURDLE)");
+      dash.getRange("C9").setValue(0.75).setNumberFormat("0.00%");
+      dash.getRange("C10").setValue(0.25).setNumberFormat("0.00%");
+      dash.getRange("F9").setFormula("=D9*2.0");
+      dash.getRange("A13").setValue("2. ZERODHA 2026 STATUTORY FRICTION BREAKDOWN (VERIFIED STATUTORY FRICTION & 4.2x FEE HURDLE)");
       dash.getRange("B15").setValue("₹20 or 0.3% (MTF) / ₹0 (CNC) / ₹20 or 0.03% (MIS) + ₹35.40 Pledge + ₹15.93 DP | Min 4.2x Fee Hurdle");
-      dash.getRange("A23").setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v18.0)");
+      dash.getRange("B16").setValue("0.10% Buy+Sell (MTF/CNC) / 0.025% Sell Leg Only (MIS)");
+      dash.getRange("A23").setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v18.2)");
     }
     const tck = ss.getSheetByName("Active_Trade_Tickets");
     if (tck) {
-      tck.getRange("A1").setValue("ACTIVE NSE TRADE TICKETS — TWO-WAY DETERMINISTIC QUANT & OMNI-SOVEREIGN APEX BOOK (v18.0)");
+      tck.getRange("A1").setValue("ACTIVE NSE TRADE TICKETS — TWO-WAY DETERMINISTIC QUANT & OMNI-SOVEREIGN APEX BOOK (v18.2)");
       tck.getRange("A2").setValue("Post-Staging Watermarks • Volume POC + Tick OFI • 40% Stall Scale-Out • Chandelier Runner Trail");
     }
     const aud = ss.getSheetByName("Audited_Ledger_and_Friction");
     if (aud) {
-      aud.getRange("A1").setValue("RUTHLESS POST-MARKET AUDITOR & ZERODHA 2026 STATUTORY FRICTION LEDGER (v18.0 SWING-FIRST SOVEREIGN)");
+      aud.getRange("A1").setValue("RUTHLESS POST-MARKET AUDITOR & ZERODHA 2026 STATUTORY FRICTION LEDGER (v18.2 SWING-FIRST SOVEREIGN)");
     }
     const rot = ss.getSheetByName("Opportunity_Rotation_Matrix");
     if (rot) {
-      rot.getRange("A1").setValue("OPPORTUNITY ROTATION & 16-ROW 4-BUCKET INSTITUTIONAL RADAR (v18.0 SWING-FIRST SOVEREIGN | LONG MTF + LONG/SHORT MIS + ARGON INBOX)");
+      rot.getRange("A1").setValue("OPPORTUNITY ROTATION & 16-ROW 4-BUCKET INSTITUTIONAL RADAR (v18.2 SWING-FIRST SOVEREIGN | LONG MTF + LONG/SHORT MIS + ARGON INBOX)");
     }
   } catch (e) {}
 }
