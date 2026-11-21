@@ -1,0 +1,100 @@
+"""
+Unit tests for Risk Governor & Microstructure Protection Rules.
+"""
+
+import pytest
+import sys
+import os
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+from scripts.core.risk_governor import RiskGovernor
+
+
+class TestRiskGovernor:
+    def test_cas_and_wave4_timing_windows(self):
+        """CAS window is 15:03 to 15:14 IST; Wave 4 is 14:40 to 14:58 IST."""
+        assert RiskGovernor.is_cas_window(1503) is True
+        assert RiskGovernor.is_cas_window(1510) is True
+        assert RiskGovernor.is_cas_window(1514) is True
+        assert RiskGovernor.is_cas_window(1502) is False
+        assert RiskGovernor.is_cas_window(1515) is False
+
+        assert RiskGovernor.is_wave4_window(1440) is True
+        assert RiskGovernor.is_wave4_window(1450) is True
+        assert RiskGovernor.is_wave4_window(1458) is True
+        assert RiskGovernor.is_wave4_window(1439) is False
+        assert RiskGovernor.is_wave4_window(1459) is False
+
+    def test_swing_stop_clamp_and_target1_2_5r(self):
+        """Stop distance must be clamped between 3.50% and 7.00%, with T1 = +2.5R."""
+        entry = 1000.0
+
+        # Case A: Low ATR (1.5%) -> Clamped to min 3.5%
+        sl_a, t1_a, t2_a, stop_pct_a = RiskGovernor.compute_swing_stop_and_targets(entry, daily_atr=15.0)
+        assert stop_pct_a == 0.035
+        assert sl_a == 965.0
+        assert t1_a == round(1000.0 + (35.0 * 2.5), 2)
+        assert t2_a == 0.0, "T2 must be uncapped (0.0)"
+
+        # Case B: High ATR (8.0%) -> Clamped to max 7.0%
+        sl_b, t1_b, t2_b, stop_pct_b = RiskGovernor.compute_swing_stop_and_targets(entry, daily_atr=80.0)
+        assert stop_pct_b == 0.070
+        assert sl_b == 930.0
+        assert t1_b == round(1000.0 + (70.0 * 2.5), 2)
+
+    def test_true_net_be_stop_without_halftrail_choke(self):
+        """Runner at +2.5R moves stop to True Net Breakeven without premature halfTrail choke."""
+        entry = 1000.0
+        current_cmp = 1125.0 # +2.5R
+        initial_sl = 950.0
+
+        new_stop = RiskGovernor.compute_safe_protected_stop(
+            entry_trigger=entry,
+            live_cmp=current_cmp,
+            direction="LONG",
+            current_stop=initial_sl,
+            segment="MTF_SWING (4x)",
+            qty=50,
+            funded_loan=37500.0,
+            calendar_hold_days=2
+        )
+
+        # Net BE should be entry (1000) + friction per share + buffer (~1008.35)
+        # It must NOT be choked at 1062.50 (halfway trail)
+        assert new_stop > entry, "Stop must protect trade in net profit"
+        assert new_stop < 1030.0, f"Stop should be near True Net BE (got {new_stop}), not halfTrail choked"
+
+    def test_systematic_stagnation_exit_rules(self):
+        """Day 1 positions are strictly protected; Day 2 EMA20 break or Day 7 stale positions exit."""
+        # Day 1: Protected
+        assert RiskGovernor.check_stagnation_exit(calendar_hold_days=0, current_r=-0.8, live_cmp=950, ema20=970) is None
+        assert RiskGovernor.check_stagnation_exit(calendar_hold_days=1, current_r=-0.4, live_cmp=950, ema20=970) is None
+
+        # Day 2: Closes below 20-EMA with R <= -0.35 triggers stagnation
+        res_d2 = RiskGovernor.check_stagnation_exit(calendar_hold_days=2, current_r=-0.40, live_cmp=950, ema20=970)
+        assert res_d2 == "CLOSED_SWING_STAGNATION_EMA20"
+
+        # Day 2: Below 20-EMA but profitable (R > -0.35) does NOT trigger
+        assert RiskGovernor.check_stagnation_exit(calendar_hold_days=2, current_r=-0.10, live_cmp=950, ema20=970) is None
+
+        # Day 7: Capital recycling if R < 0.50
+        res_d7 = RiskGovernor.check_stagnation_exit(calendar_hold_days=7, current_r=0.25, live_cmp=1010, ema20=1000)
+        assert res_d7 == "CLOSED_SWING_STAGNATION_7D"
+
+    def test_mfe_and_mae_r_computation(self):
+        """MFE_R and MAE_R accurately reflect maximum excursion in initial risk units R."""
+        entry = 100.0
+        initial_sl = 95.0 # R = 5.0
+        high_wm = 115.0   # +15.0 = +3.0R
+        low_wm = 96.0     # -4.0 = 0.8R adverse
+
+        mfe_r, mae_r = RiskGovernor.compute_mfe_mae(
+            entry_price=entry,
+            high_wm=high_wm,
+            low_wm=low_wm,
+            initial_stop=initial_sl,
+            direction="LONG"
+        )
+
+        assert mfe_r == pytest.approx(3.0, 0.01)
+        assert mae_r == pytest.approx(0.8, 0.01)

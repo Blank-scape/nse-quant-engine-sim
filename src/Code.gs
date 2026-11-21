@@ -1393,7 +1393,7 @@ function fetchTradingViewSwingScan_() {
       columns: [
         "name", "close", "change", "volume", "relative_volume_10d_calc", "RSI", "ATR", "SMA20", "SMA50",
         "price_52_week_high", "sector", "industry", "market_cap_basic", "Value.Traded", "Perf.W", "Perf.1M", "Perf.3M", "High.1M", "SMA200",
-        "EMA10", "EMA20", "EMA50"
+        "EMA10", "EMA20", "EMA50", "open", "high", "low"
       ],
       sort: { sortBy: "relative_volume_10d_calc", sortOrder: "desc" },
       range: [0, 18]
@@ -1418,9 +1418,15 @@ function fetchTradingViewSwingScan_() {
           const close = Number(d[1]);
           const high52 = Number(d[9]) || close;
           const high1M = Number(d[17]) || close;
+          const tvOpen = Number(d[22]) || close;
+          const tvHigh = Number(d[23]) || close;
+          const tvLow = Number(d[24]) || close;
           return {
             symbol: d[0],
             close: Math.round(close * 100) / 100,
+            open: Math.round(tvOpen * 100) / 100,
+            high: Math.round(tvHigh * 100) / 100,
+            low: Math.round(tvLow * 100) / 100,
             changePct: Math.round(Number(d[2]) * 100) / 100,
             relVolume: Math.round(Number(d[4]) * 100) / 100,
             rsi: Math.round(Number(d[5]) * 10) / 10,
@@ -2004,7 +2010,9 @@ function buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, fee
   const nseWhitelist = fetchNseCircuitWhitelist_();
   const hasWhitelist = Array.isArray(nseWhitelist) && nseWhitelist.length > 0;
   const approvedVetoStr = scriptProps.getProperty("AI_VETO_APPROVED_" + todayStr) || "";
-  const approvedVetoList = approvedVetoStr ? approvedVetoStr.split(",").map(s => s.trim().toUpperCase()).filter(Boolean) : [];
+  const approvedVetoList = (approvedVetoStr && approvedVetoStr !== "VETOED_ALL")
+    ? approvedVetoStr.split(",").map(s => s.trim().toUpperCase()).filter(Boolean)
+    : [];
   const memCfg = memCfgInput || {
     atrMultiplier: 1.65,
     minRelVol: 1.3,
@@ -2264,6 +2272,9 @@ function buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, fee
       seenIndustries[indName] = true;
       candidates.push({
         symbol: sym,
+        open: Number(item.open) || cmp,
+        high: Number(item.high) || cmp,
+        low: Number(item.low) || cmp,
         segment: segLabel,
         direction: "LONG",
         orderMode: orderMode,
@@ -2374,6 +2385,9 @@ function buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, fee
       seen[sym] = true;
       candidates.push({
         symbol: sym,
+        open: Number(item.open) || cmp,
+        high: Number(item.high) || cmp,
+        low: Number(item.low) || cmp,
         segment: "INTRADAY_MIS (5x)",
         direction: "SHORT",
         orderMode: orderMode,
@@ -2812,6 +2826,16 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
       }
 
       // 5C. Active Position Auditing, 75m/90m Time-Decay, 40% OFI Stall Scale-Out & ATR-Buffered 70% T1 Shield
+      // Telemetry Upgrade: Update HIGH_WM_ and LOW_WM_ during ACTIVE_LIVE (not just PARTIAL_T1_BOOKED)
+      if (status === "ACTIVE_LIVE" || status === "PARTIAL_T1_BOOKED") {
+        const barHighNow = (feed && feed.lastBarHigh > 0) ? Math.max(liveCmp, feed.lastBarHigh) : liveCmp;
+        const barLowNow = (feed && feed.lastBarLow > 0) ? Math.min(liveCmp, feed.lastBarLow) : liveCmp;
+        const curHighWm = Math.max(Number(props.getProperty("HIGH_WM_" + tradeId)) || liveCmp, barHighNow);
+        const curLowWm = Math.min(Number(props.getProperty("LOW_WM_" + tradeId)) || liveCmp, barLowNow);
+        props.setProperty("HIGH_WM_" + tradeId, String(curHighWm));
+        props.setProperty("LOW_WM_" + tradeId, String(curLowWm));
+      }
+
       if (status === "ACTIVE_LIVE") {
         const avg3m = feed ? feed.avg3mClose : liveCmp;
         const vwapPx = feed ? feed.vwap : liveCmp;
@@ -2872,7 +2896,7 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
             ? (feed && feed.vduRatio >= 1.85 && feed.buyingPressure >= 0.65 && ofi >= 0.58 && liveCmp > vwapPx && target2 > target1)
             : (feed && feed.vduRatio <= 0.60 && feed.buyingPressure <= 0.35 && ofi <= 0.42 && liveCmp < vwapPx && target2 > 0 && target2 < target1);
 
-          if (strongContinuation) {
+          if (!isSwing && strongContinuation) {
             const atrBuffer = 0.85 * atr5m;
             const trailSl = (dir === "LONG")
               ? snapToAntiHftDecimal_(Math.max(entryTrigger + ((target1 - entryTrigger) * 0.60), target1 - atrBuffer), "LONG")
@@ -2938,7 +2962,7 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
         const signedGain = (dir === "SHORT") ? (entryTrigger - liveCmp) : (liveCmp - entryTrigger);
         const progressToT1 = (totalT1Dist > 0 && signedGain > 0) ? (signedGain / totalT1Dist) : 0;
 
-        if (status === "ACTIVE_LIVE" && progressToT1 >= BASE_GUARDRAILS.FREE_RIDE_T1_PROGRESS) {
+        if (!isSwing && status === "ACTIVE_LIVE" && progressToT1 >= BASE_GUARDRAILS.FREE_RIDE_T1_PROGRESS) {
           const buyTurn = dir === "SHORT" ? (qty * liveCmp) : (qty * entryTrigger);
           const sellTurn = dir === "SHORT" ? (qty * entryTrigger) : (qty * liveCmp);
           const estRtFeeTotal = calculateZerodhaFriction_(segment, buyTurn, sellTurn, fundedLoan, calendarHoldDays, false, false).total;
@@ -3151,40 +3175,52 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
 
       if (activeSwings.length < 3 && totalActiveExp < currentEquity * BASE_GUARDRAILS.MAX_ACCOUNT_LEVERAGE) {
         const approvedStr = props.getProperty("AI_VETO_APPROVED_" + todayStr) || "";
-        let approvedSyms = approvedStr ? approvedStr.split(",").map(s => s.trim().toUpperCase()).filter(Boolean) : [];
 
-        // Deterministic Fallback: If 14:50 AI Event Veto was unreachable throughout 14:40-14:58, use top 5 Stage-2 swing scans
-        if (approvedSyms.length === 0) {
-          const tvSwingBackup = fetchTradingViewSwingScan_();
-          approvedSyms = tvSwingBackup.map(s => String(s.symbol || "").toUpperCase()).filter(Boolean).slice(0, 5);
-        }
+        // Fix Fail-Open Bug: If AI Event Veto intentionally returned approvedTickers: [], approvedStr is "VETOED_ALL" -> abort Section 5D
+        if (approvedStr === "VETOED_ALL") {
+          logAiTelemetryToSheet_("1M_MOC_RADAR", "EVENT_VETO_ABORT", "MOC swing fills aborted: AI Event Veto intentionally vetoed all setups for " + todayStr);
+        } else {
+          let approvedSyms = approvedStr ? approvedStr.split(",").map(s => s.trim().toUpperCase()).filter(Boolean) : [];
 
-        if (approvedSyms.length > 0) {
-          // Fetch fresh quotes for all approved symbols to ensure accurate CMP, high, low and VWAP
-          const freshMocFeed = fetchBatch1MinCandles_(approvedSyms, true);
-          for (let symK in freshMocFeed) feedMap[symK] = freshMocFeed[symK];
+          // Deterministic Fallback: If 14:50 AI Event Veto was unreachable throughout 14:40-14:58, use top 5 Stage-2 swing scans
+          if (approvedSyms.length === 0) {
+            const tvSwingBackup = fetchTradingViewSwingScan_();
+            approvedSyms = tvSwingBackup.map(s => String(s.symbol || "").toUpperCase()).filter(Boolean).slice(0, 5);
+          }
 
-          const mocCandidates = buildDeterministicSetupCandidates_(
-            fetchTradingViewSwingScan_(), [], [], feedMap, macro, activeSwingSyms, activeMacroGroups, memCfg
-          );
+          if (approvedSyms.length > 0) {
+            // Fetch fresh quotes for all approved symbols to ensure accurate CMP, high, low and VWAP
+            const freshMocFeed = fetchBatch1MinCandles_(approvedSyms, true);
+            for (let symK in freshMocFeed) feedMap[symK] = freshMocFeed[symK];
 
-          for (let cIdx = 0; cIdx < mocCandidates.length; cIdx++) {
-            if (activeSwings.length >= 3) break;
-            const cand = mocCandidates[cIdx];
-            if (!cand || approvedSyms.indexOf(cand.symbol) === -1 || activeSwingSyms.indexOf(cand.symbol) !== -1) continue;
-            if (!isSwingSegment_(cand.segment) || cand.direction !== "LONG") continue;
+            const mocCandidates = buildDeterministicSetupCandidates_(
+              fetchTradingViewSwingScan_(), [], [], feedMap, macro, activeSwingSyms, activeMacroGroups, memCfg
+            );
 
-            // Enforce max 2 positions per sector macro group
-            const candSecMap = mapTvSectorToNseIndex_(cand.sector, cand.symbol);
-            if (activeMacroGroups.filter(g => g === candSecMap.macroGroup).length >= 2) continue;
+            for (let cIdx = 0; cIdx < mocCandidates.length; cIdx++) {
+              if (activeSwings.length >= 3) break;
+              const cand = mocCandidates[cIdx];
+              if (!cand || approvedSyms.indexOf(cand.symbol) === -1 || activeSwingSyms.indexOf(cand.symbol) !== -1) continue;
+              if (!isSwingSegment_(cand.segment) || cand.direction !== "LONG") continue;
 
-            const candFeed = feedMap[cand.symbol] || { cmp: cand.cmp, todayOpen: cand.cmp, vwap: cand.cmp, high: cand.cmp, low: cand.cmp };
-            const candCmp = candFeed.cmp || cand.cmp;
+              // Enforce max 2 positions per sector macro group
+              const candSecMap = mapTvSectorToNseIndex_(cand.sector, cand.symbol);
+              if (activeMacroGroups.filter(g => g === candSecMap.macroGroup).length >= 2) continue;
 
-            // Confirm closing strength: green on day, above VWAP, AND closing in the top 25% of the day's range
-            const dayRange = Math.max(0.05, (candFeed.high || candCmp) - (candFeed.low || candCmp));
-            const rangePos = (candCmp - (candFeed.low || candCmp)) / dayRange;
-            if (candCmp < (candFeed.todayOpen || candCmp) || candCmp < (candFeed.vwap || candCmp) || rangePos < 0.75) continue;
+              const candFeed = feedMap[cand.symbol] || { cmp: cand.cmp, todayOpen: cand.cmp, vwap: cand.cmp, high: cand.cmp, low: cand.cmp };
+              const candCmp = candFeed.cmp || cand.cmp;
+
+              // Bug 1 Fix: When Yahoo 1m falls back to GFINANCE_DOM_RT (where high === low === cmp), use TradingView's intraday open/high/low
+              const isGfDomFallback = candFeed.source === "GFINANCE_DOM_RT" || (candFeed.high === candFeed.low);
+              const openPx = (isGfDomFallback && cand.open) ? cand.open : (candFeed.todayOpen || candCmp);
+              const highPx = (isGfDomFallback && cand.high && cand.high > cand.low) ? cand.high : (candFeed.high || candCmp);
+              const lowPx = (isGfDomFallback && cand.low && cand.high > cand.low) ? cand.low : (candFeed.low || candCmp);
+              const vwapPx = (isGfDomFallback && candFeed.source === "GFINANCE_DOM_RT") ? candCmp : (candFeed.vwap || candCmp);
+
+              // Confirm closing strength: green on day, above VWAP, AND closing in the top 25% of the day's range
+              const dayRange = Math.max(0.05, highPx - lowPx);
+              const rangePos = (candCmp - lowPx) / dayRange;
+              if (candCmp < openPx || candCmp < vwapPx || rangePos < 0.75) continue;
 
             // Compute realistic entry and recompute stop/targets directly from actual fill price
             const realisticEntry = Math.round(candCmp * (1 + BASE_GUARDRAILS.REALISTIC_FILL_SLIPPAGE_PCT) * 100) / 100;
@@ -3247,6 +3283,7 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
         }
       }
     }
+  }
 
     if (anomalyReasons.length > 0) {
       props.setProperty("PENDING_ANOMALY_ALERT", anomalyReasons.slice(0, 2).join(" | "));
@@ -3883,13 +3920,20 @@ function ingestArgonJsonPacket(rawText, sourceTag) {
   const propsInst = PropertiesService.getScriptProperties();
 
   // Cache AI Event-Risk Veto Approvals for 15:05-15:22 MOC Radar fills
-  if (Array.isArray(packet.approvedTickers) && packet.approvedTickers.length > 0) {
-    propsInst.setProperty("AI_VETO_APPROVED_" + todayStrNow, packet.approvedTickers.join(","));
+  // Fix Fail-Open Bug: When Event Veto returns approvedTickers: [], store "VETOED_ALL"
+  if (Array.isArray(packet.approvedTickers)) {
+    if (packet.approvedTickers.length > 0) {
+      propsInst.setProperty("AI_VETO_APPROVED_" + todayStrNow, packet.approvedTickers.join(","));
+    } else {
+      propsInst.setProperty("AI_VETO_APPROVED_" + todayStrNow, "VETOED_ALL");
+    }
   } else if (Array.isArray(packet.approvedNewSetups) && packet.approvedNewSetups.length > 0) {
     const approvedSymsList = packet.approvedNewSetups.map(s => String(s.symbol || "").toUpperCase()).filter(Boolean);
     if (approvedSymsList.length > 0) {
       propsInst.setProperty("AI_VETO_APPROVED_" + todayStrNow, approvedSymsList.join(","));
     }
+  } else if (String(sourceTag || "").indexOf("WAVE4") !== -1 || String(packet.waveName || "").indexOf("WAVE4") !== -1) {
+    propsInst.setProperty("AI_VETO_APPROVED_" + todayStrNow, "VETOED_ALL");
   }
 
   const allSyms = [];
@@ -3917,6 +3961,11 @@ function ingestArgonJsonPacket(rawText, sourceTag) {
     compactAndRepairTicketSheet_(ticketSheet);
 
     const isExternalWebhook = String(sourceTag || "").indexOf("ARGON") !== -1 || String(sourceTag || "").indexOf("M2") !== -1;
+
+    // Telemetry Upgrade: Audit log vetoed tickers (symbol + date + CMP) to property/tab
+    if (Array.isArray(packet.vetoedTickers) && packet.vetoedTickers.length > 0) {
+      appendVetoedTickersLog_(packet.vetoedTickers, todayStrNow, liveFeed, ss);
+    }
 
     if (rotSheet && Array.isArray(packet.watchlistRows) && packet.watchlistRows.length > 0) {
       if (isExternalWebhook) {
@@ -4515,6 +4564,94 @@ function logAuditedTrade_(auditSheet, rowData, exitQty, entryPrice, exitPrice, c
     f.mtfInt, f.slip, f.total, netPnL, netRoi, finalStatus
   ]]);
   formatSingleAuditRow_(auditSheet, nextRow);
+
+  // Telemetry Upgrade: Compute and log MFE_R and MAE_R on exit
+  const props = PropertiesService.getScriptProperties();
+  const highWm = Math.max(exitPrice, Number(props.getProperty("HIGH_WM_" + tradeId)) || entryPrice);
+  const lowWm = Math.min(exitPrice, Number(props.getProperty("LOW_WM_" + tradeId)) || entryPrice);
+  const initSl = Number(rowData[8]) || (dir === "SHORT" ? entryPrice * 1.04 : entryPrice * 0.96);
+  const initRisk = Math.max(0.1, Math.abs(entryPrice - initSl));
+
+  const mfeR = dir === "SHORT"
+    ? Math.round(((entryPrice - lowWm) / initRisk) * 100) / 100
+    : Math.round(((highWm - entryPrice) / initRisk) * 100) / 100;
+
+  const maeR = dir === "SHORT"
+    ? Math.round(((highWm - entryPrice) / initRisk) * 100) / 100
+    : Math.round(((entryPrice - lowWm) / initRisk) * 100) / 100;
+
+  logAiTelemetryToSheet_("AUDIT_EXIT", finalStatus, symbol + " [" + dir + "] exit @ ₹" + exitPrice + " | Net: ₹" + Math.round(netPnL) + " | MFE: +" + mfeR + "R, MAE: -" + maeR + "R");
+  appendExitMfeMaeLog_(tradeId, symbol, dir, mfeR, maeR, finalStatus, netPnL);
+}
+
+function appendExitMfeMaeLog_(tradeId, symbol, dir, mfeR, maeR, finalStatus, netPnL) {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const existingStr = props.getProperty("MFE_MAE_AUDIT_LOG") || "[]";
+    let list = [];
+    try { list = JSON.parse(existingStr); } catch (e) { list = []; }
+    list.push({
+      tradeId: tradeId,
+      symbol: symbol,
+      direction: dir,
+      mfeR: mfeR,
+      maeR: maeR,
+      exitStatus: finalStatus,
+      netPnL: Math.round(netPnL * 100) / 100,
+      timestamp: Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss")
+    });
+    if (list.length > 50) list = list.slice(-50);
+    props.setProperty("MFE_MAE_AUDIT_LOG", JSON.stringify(list));
+  } catch (err) {}
+}
+
+function appendVetoedTickersLog_(vetoedList, todayStr, liveFeed, ss) {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const existingStr = props.getProperty("AI_EVENT_VETO_AUDIT_LOG") || "[]";
+    let list = [];
+    try { list = JSON.parse(existingStr); } catch (e) { list = []; }
+
+    const nowStamp = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss");
+    const newEntries = [];
+
+    vetoedList.forEach(item => {
+      const sym = (typeof item === "string" ? item : (item.symbol || item.ticker || "")).trim().toUpperCase();
+      if (!sym) return;
+      const reason = (typeof item === "object" && item.reason) ? item.reason : "AI Event Risk Veto";
+      const liveCmp = (liveFeed && liveFeed[sym] && liveFeed[sym].cmp) ? liveFeed[sym].cmp : 0;
+
+      list.push({
+        symbol: sym,
+        date: todayStr,
+        cmp: liveCmp,
+        reason: reason,
+        timestamp: nowStamp
+      });
+      newEntries.push([nowStamp, todayStr, sym, liveCmp, reason, "VETOED_MOC_PURGE"]);
+    });
+
+    if (list.length > 50) list = list.slice(-50);
+    props.setProperty("AI_EVENT_VETO_AUDIT_LOG", JSON.stringify(list));
+
+    if (ss && newEntries.length > 0) {
+      let vetoSheet = ss.getSheetByName("AI_Veto_Audit_Log");
+      if (!vetoSheet) {
+        vetoSheet = ss.insertSheet("AI_Veto_Audit_Log");
+        vetoSheet.getRange("A1:F1").setValues([["Timestamp", "Date", "Symbol", "CMP_At_Veto", "Veto_Reason", "Outcome"]])
+          .setBackground("#1E293B").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(9);
+      }
+      const nextR = Math.max(2, vetoSheet.getLastRow() + 1);
+      vetoSheet.getRange(nextR, 1, newEntries.length, 6).setValues(newEntries);
+      vetoSheet.getRange(nextR, 4, newEntries.length, 1).setNumberFormat("\u20B9#,##0.00");
+    }
+
+    if (newEntries.length > 0) {
+      logAiTelemetryToSheet_("EVENT_VETO", "VETOED_TICKERS", newEntries.map(e => e[2] + " @\u20B9" + e[3]).join(", ") + " appended to Veto Audit Log");
+    }
+  } catch (err) {
+    Logger.log("appendVetoedTickersLog_ note: " + err);
+  }
 }
 
 /**

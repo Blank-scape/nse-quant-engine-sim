@@ -37,21 +37,18 @@ import urllib.request
 import argparse
 from datetime import datetime, timedelta
 
+# Ensure parent path is in sys.path for modular core imports
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+try:
+    from scripts.core import PredatorStrategy, RiskGovernor, ZerodhaFriction
+except ImportError:
+    from core import PredatorStrategy, RiskGovernor, ZerodhaFriction
+
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 DEFAULT_SHEET_ID = "<GOOGLE_SHEET_ID>"
 
 # Sector cluster dictionary for NSE momentum groups
-SECTOR_MAP = {
-    "HAL": "DEFENCE", "BEL": "DEFENCE", "BHEL": "DEFENCE", "MAZDOCK": "DEFENCE", "COCHINSHIP": "DEFENCE", "BDL": "DEFENCE", "DATAPATTNS": "DEFENCE",
-    "TRENT": "CONSUMPTION", "DMART": "CONSUMPTION", "VBL": "CONSUMPTION", "ZOMATO": "CONSUMPTION", "ABFRL": "CONSUMPTION", "DEVYANI": "CONSUMPTION",
-    "DIXON": "EMS_TECH", "KAYNES": "EMS_TECH", "SYRMA": "EMS_TECH", "PGEL": "EMS_TECH", "AMBER": "EMS_TECH",
-    "POLYCAB": "CAP_GOODS", "KEI": "CAP_GOODS", "HAVELLS": "CAP_GOODS", "VOLTAS": "CAP_GOODS", "BLUESTARCO": "CAP_GOODS", "CUMMINSIND": "CAP_GOODS",
-    "PERSISTENT": "MIDCAP_IT", "COFORGE": "MIDCAP_IT", "MPHASIS": "MIDCAP_IT", "KPITTECH": "MIDCAP_IT", "LTTS": "MIDCAP_IT", "TATAELXSI": "MIDCAP_IT",
-    "CHOLAFIN": "NBFC_FIN", "BAJFINANCE": "NBFC_FIN", "MUTHOOTFIN": "NBFC_FIN", "MANAPPURAM": "NBFC_FIN", "SHRIRAMFIN": "NBFC_FIN", "POONAWALLA": "NBFC_FIN",
-    "MCX": "EXCHANGE_INFRA", "BSE": "EXCHANGE_INFRA", "CDSL": "EXCHANGE_INFRA", "CAMS": "EXCHANGE_INFRA", "KFINTECH": "EXCHANGE_INFRA",
-    "PIIND": "AGRI_SPEC_CHEM", "DEEPAKNTR": "AGRI_SPEC_CHEM", "SRF": "AGRI_SPEC_CHEM", "AARTIIND": "AGRI_SPEC_CHEM", "NAVINFLUOR": "AGRI_SPEC_CHEM",
-    "TORNTPHARM": "PHARMA_HEALTH", "LUPIN": "PHARMA_HEALTH", "AUROPHARMA": "PHARMA_HEALTH", "GLENMARK": "PHARMA_HEALTH", "MANKIND": "PHARMA_HEALTH"
-}
+SECTOR_MAP = PredatorStrategy.SECTOR_MAP
 
 def fetch_url(url, headers=None, timeout=25):
     h = {"User-Agent": USER_AGENT}
@@ -102,14 +99,7 @@ def fetch_sec_list_whitelist():
             band = row[3].strip().replace('"', '')
             rem = row[4].strip().replace('"', '').upper()
             
-            # Series must be EQ
-            if srs != "EQ":
-                continue
-            # Band must be 20% or No Band (F&O dynamic)
-            if band not in ("20", "No Band", ""):
-                continue
-            # Must NOT be under surveillance (GSM, ESM, ASM)
-            if any(k in rem for k in ("GSM", "ESM", "ASM")):
+            if not PredatorStrategy.is_circuit_whitelisted(sym, srs, band, rem):
                 continue
                 
             whitelist.add(sym)
@@ -402,14 +392,10 @@ def screen_and_score_predator_candidates(records, whitelist, isin_map, ann_map, 
         # Clamp score to 98 max
         quant_score = min(98, quant_score)
         
-        # Calculate Microstructure Levels:
+        # Calculate Microstructure Levels via Core RiskGovernor:
         cmp = r["close"]
         daily_atr = round(cmp * 0.032, 2) # Typical 3.2% midcap ATR
-        stop_dist = max(daily_atr * 1.25, cmp * 0.035)
-        stop_pct = min(0.070, max(0.035, stop_dist / cmp))
-        stop_loss = round(cmp * (1.0 - stop_pct), 2)
-        risk_per_share = max(0.50, cmp - stop_loss)
-        target1 = round(cmp + (risk_per_share * 2.5), 2) # +2.5R Target
+        stop_loss, target1, target2, stop_pct = RiskGovernor.compute_swing_stop_and_targets(cmp, daily_atr, "LONG")
         reward_pct = round(((target1 - cmp) / cmp) * 100.0, 2)
         risk_pct = round(stop_pct * 100.0, 2)
         win_prob = round(0.65 + (quant_score - 70) * 0.0025, 2)

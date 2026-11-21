@@ -28,7 +28,10 @@ This document traces the complete architectural evolution of the **NSE ₹1,00,0
 | **v15.0** | 2026-11-07 | `OMNI-SOVEREIGN (FinMem & OFI)` | Built Evolutionary Self-Learning Memory (`Evolutionary_Rulebook_Memory`), Order Flow Imbalance (OFI), Volume Point of Control (POC), and dynamic parameter learning from closed trades. |
 | **v16.0** | 2026-11-08 | `OMNI-SOVEREIGN APEX (5 Bug Fixes)` | Forensic post-mortem remediating 5 execution bugs: post-staging watermarks (`STAGE_HIGH`/`STAGE_LOW`), rolling 5-bar burst slices, ATR-buffered 70% T1 shield, and ghost variable wiring. |
 | **v17.0** | 2026-11-09 | `OMNI-INSTITUTIONAL ACCELERATED` | Native Gemini 4 Argon Antigravity Interactions API integration, 10-model failover parachute cascade, 5-Pillar Accelerated architecture, fail-closed liquidity gates, gap-and-go margin rescaling, 5-year multi-regime simulation validation, and 4.2x fee hurdle. |
-| **v18.0** | 2026-11-20 | `SWING-FIRST SOVEREIGN` | **Current Production Sovereign Master:** Quantitative ledger audit overhaul. Shifted from 1m HFT noise to Daily Stage-2 MTF/CNC swings. Excised `CLOSED_ORL15M_BROKEN_MTF_ROTATION` (96% of losses) and `OFI_STALL_40PCT_BOOK`. Added Dynamic 1x CNC Cash Delivery (zero interest/brokerage), `range=1y` Daily Indicators (200-SMA, 52w High, 14-ATR), True Nifty 50-EMA Hysteresis (Cell M5), 15:05-15:22 MOC execution with 14:50 AI Event Veto, Day-0 EOD Trail Exemption, MEESHO clean stagnation exit (09:20-09:30 AM), Industry diversification filter, and frozen FinMem parameter self-mutation (< 50 trades). |
+| **v18.0** | 2026-11-20 | `SWING-FIRST SOVEREIGN` | Quantitative ledger audit overhaul: Daily Stage-2 MTF/CNC swings, Dynamic 1x CNC Cash Delivery, `range=1y` Daily Indicators, Nifty 50-EMA Hysteresis, 15:05-15:22 MOC execution with 14:50 AI Event Veto, and frozen FinMem parameter self-mutation. |
+| **v19.0** | 2026-11-21 | `CONSENSUS SOVEREIGN SMALL-CAP PREDATOR` | NSE CAS Window shift (15:03-15:14 IST), Layer 1 NSE Archives pipeline, Dual-Index Gate (Nifty + Midcap), True Net BE stop, and uncapped parabolic exits. |
+| **v19.0.1** | 2026-11-21 | `FORENSIC AUDIT REMEDIATION` | Cured activeSwingSyms ReferenceError, wired circuit whitelist, verified cache hit regime evaluation, and healed Day-1 premature stagnation exits. |
+| **v19.0.2** | 2026-11-22 | `SOVEREIGN 4-POINT ADDENDUM & PYTHON LAYER 1` | Fixed GFINANCE_DOM_RT rangePos=0 bug using TradingView intraday quotes; fixed Fail-Open AI_VETO_APPROVED_ bug using "VETOED_ALL"; guarded Intraday T1 logic (!isSwing) at strongContinuation & 70% ratchet; upgraded zero-cost telemetry (MFE_R/MAE_R & Veto Log); and modularized Python Layer 1 (Strategy, RiskGovernor, ZerodhaFriction) with 13-test pytest suite. |
 
 ---
 
@@ -310,3 +313,24 @@ This document traces the complete architectural evolution of the **NSE ₹1,00,0
   * Fixed Dual-Index Regime Gate execution: runs on both CacheService cache hits and fresh Yahoo fetches, preventing frozen regime telemetry.
   * Excised premature Day-1 20-EMA breakdown exit from `ACTIVE_LIVE` positions, strictly preserving systematic 2-day/7-day stagnation thresholds.
   * Closed CAS timing leaks: tightened `isMocOrSwing` boundary to 15:14 IST and order creation ceiling to 15:15 IST.
+
+* **4-Point Addendum & Python Layer 1 Modularization (v19.0.2 Patch):**
+  * **Fix GFINANCE_DOM_RT rangePos = 0 MOC Bug:**
+    * Injected `"open"`, `"high"`, `"low"` into `fetchTradingViewSwingScan_()` columns array and candidate builders.
+    * In Section 5D closing-strength verification, automatically switches to TradingView intraday quotes whenever Yahoo 1m falls back to `GFINANCE_DOM_RT` (where `high === low === cmp`), eliminating the fatal `rangePos = 0.00 < 0.75` rejection trap that silenced MOC entries.
+  * **Fix Fail-Open AI_VETO_APPROVED_ Bug:**
+    * When Wave 4 AI Event Veto intentionally returns `approvedTickers: []`, `ingestArgonJsonPacket` now stores `"VETOED_ALL"` in script property `AI_VETO_APPROVED_<todayStr>`.
+    * In Section 5D, aborts immediately when `approvedStr === "VETOED_ALL"`, ensuring intentional AI event vetoes are strictly respected and never overridden by blind TradingView fallback buys.
+  * **Guard Intraday T1 Logic from Swings in Section 5C:**
+    * Added `!isSwing` guard to `strongContinuation` (`0.85 * atr5m` stop) at Target 1, ensuring swing setups book 35% partial profit and preserve uncapped runners rather than choking on 5-minute stops.
+    * Added `!isSwing` guard to the 70% `FREE_RIDE_T1_PROGRESS` ratchet, protecting multi-day daily swings from being prematurely stopped out by 5-minute noise before reaching +2.5R.
+  * **Zero-Cost Telemetry Upgrade (MFE_R / MAE_R + Veto Log):**
+    * Updated `HIGH_WM_` and `LOW_WM_` tracking during `ACTIVE_LIVE` (not just `PARTIAL_T1_BOOKED`), enabling continuous trade lifecycle tracking.
+    * Calculated and logged normalized Maximum Favorable Excursion (`MFE_R`) and Maximum Adverse Excursion (`MAE_R`) in `logAuditedTrade_` and telemetry.
+    * Implemented `appendVetoedTickersLog_`, logging symbol, date, and CMP of vetoed tickers to rolling property `AI_EVENT_VETO_AUDIT_LOG` and dedicated sheet tab `AI_Veto_Audit_Log` to audit AI alpha over 30+ trades.
+  * **Python Layer 1 Modular Architecture (`scripts/core/`):**
+    * Built `scripts/core/strategy.py`: `PredatorStrategy` with Minervini Stage 2, Delivery Surge, Episodic Pivot (+5% to +14%), Sector Cluster Momentum, and closing strength verification.
+    * Built `scripts/core/risk_governor.py`: `RiskGovernor` with CAS/Wave 4 window timing, swing stop clamps [3.5%, 7.0%], True Net BE stop calculation, stagnation exit rules, and MFE/MAE computation.
+    * Built `scripts/core/zerodha_friction.py`: `ZerodhaFriction` model exactly mirroring 2026 statutory rules across CNC (1x), MTF (4x), and MIS (5x), including distinct sell day CDSL DP charges.
+    * Created 13-test pytest test suite in `tests/test_strategy.py`, `tests/test_risk_governor.py`, and `tests/test_zerodha_friction.py` with 100% pass rate.
+    * Modularized `scripts/nse_predator_eod.py` to import and utilize `scripts.core` for parity across GitHub Actions, CLI, and Google Colab 2019–2026 backtests.
