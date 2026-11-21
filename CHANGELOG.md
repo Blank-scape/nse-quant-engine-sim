@@ -221,3 +221,41 @@ This document traces the complete architectural evolution of the **NSE ₹1,00,0
   10. **System Stability & Storage Fixes:**
       * Excised `ScriptProperties` storage leak by ensuring `STAGE_INIT_` and `ARCH_META_` are deleted alongside watermark properties on trade exit.
       * Frozen `FinMem` parameter mutation (`updateAdaptiveMemoryParamsInSheet_`) until `auditedTrades >= 50` to prevent overfitting on micro trade samples.
+
+---
+
+### 11. Phase XI: Forensic Audit, Deterministic Hardening & Sovereign v18.3 (`v18.1` -> `v18.3`) — Nov 20–21, 2026
+
+* **v18.1 Hotfix (10 Critical Execution & Syntax Patches):**
+  * Restored `dailyAtrPct` reference in `buildDeterministicSetupCandidates_`.
+  * Resolved Temporal Dead Zone (TDZ) `ReferenceError: Cannot access 'props' before initialization` in `executeAiTacticalCommander_`.
+  * Fixed `estMargin` computation, TradingView `High.1M` index alignment, and MOC Event Veto candidate filtering.
+  * Paused Sleeve B MIS engine (`PAUSE_MIS_ENGINE = true`) for the 30-trade validation phase.
+
+* **v18.2 Hotfix (MOC Mutation, Daily ATR Propagation & Safe Clean Start):**
+  * Fixed `TypeError: Assignment to constant variable` on `totalActiveExp` in Section 5D MOC fill loop (`let totalActiveExp`).
+  * Propagated `cand.dailyAtr` explicitly into deterministic candidate records.
+  * Safeguarded `prepareMondayCleanStart()` to preserve active swing positions (`ACTIVE_LIVE` and `PARTIAL_T1_BOOKED`).
+  * Resolved IEEE 754 floating-point rounding trap (`1.999999999999995 < 2.0`) in fee hurdle evaluation.
+
+* **v18.3 Master Sovereign Release (Neon Red-Team Peer Audit Remediation):**
+  1. **Wave 4 Retry Logic (`runTacticalBrainAndWaveDispatcher`):**
+     * Sets `waveKey = "DONE"` only upon confirmed successful wave execution and ingestion. Prevents 429 quota exhaustion or transient network timeout from permanently disabling the 14:50 MOC Event Veto for the session.
+  2. **Section 5D MOC Direction, Segment & Sector Guard:**
+     * Enforces `cand.direction === "LONG"` and `isSwingSegment_(cand.segment)` in MOC fill loop to prevent auto-flipped short or MIS candidates from entering the swing book at 15:10 IST.
+     * Incorporates `activeMacroGroups` sector limits (max 2 positions per sector group) and stores `SECTOR_GRP_` property on staging.
+     * Implements deterministic Stage-2 fallback if Gemini API is unreachable throughout 14:45–15:04 IST.
+  3. **Legacy MEESHO Exit Guard:**
+     * Scoped 09:20–09:30 AM exit strictly to legacy Nov 12 position (`20261112`), ensuring future organic MEESHO swing trades are held to normal stop/target rules.
+  4. **NSE Weekday Holiday Detection:**
+     * In `fetchGlobalMacroAndFastWirePacket_`, after 09:22 IST on weekdays, if Nifty's latest bar date is older than `todayStr`, records `MARKET_HOLIDAY_<todayStr>`. `isNseMarketOpenNow_` cleanly sleeps on unscheduled NSE holidays.
+  5. **Partial T1 Booking on MIS Funded Loan:**
+     * Corrected `fundedLoan` calculation in Section 5C to strictly ₹0 for MIS trades (funded loan only exists for MTF positions).
+  6. **Sleeve A Cap Overrun Expansion (`PAUSE_MIS_ENGINE = true`):**
+     * Expands `maxMtfCap` to 100% of cash equity when MIS is paused, enabling 3 CNC cash delivery trades (~₹99,000 margin) to run without triggering `CANCELLED_CAP_OVERRUN`.
+  7. **Swing Segment Classification in AI Commander:**
+     * Replaced `indexOf("MTF") !== -1` with `isSwingSegment_(target.segment)` in `executeAiTacticalCommander_` for pending TTL and slot counts.
+  8. **Sheet Formatting & Stray Header Remediation:**
+     * Enforced `#,##0` number formatting on `Opportunity_Rotation_Matrix` Column J (`Hold_Days`), resolving `400.0%` visual quirk.
+     * Formatted `Evolutionary_Rulebook_Memory!B6:C6` to `1.50`, resolving `150.00%` display.
+     * Cleared stray duplicate header in `Portfolio_Dashboard!J14`.

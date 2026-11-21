@@ -1,6 +1,6 @@
 ﻿/**
  * ============================================================================
- * PRODUCTION v18.2 SWING-FIRST SOVEREIGN - STAGE-2 DAILY MTF/CNC QUANT ENGINE
+ * PRODUCTION v18.3 SWING-FIRST SOVEREIGN - STAGE-2 DAILY MTF/CNC QUANT ENGINE
  * Architected by Gemini 4 Argon | Stage-2 Swings + Dynamic 1x CNC / 4x MTF + True Nifty 50-EMA Hysteresis + EOD Execution
  * ============================================================================
  *
@@ -118,7 +118,7 @@ function isMisSegment_(seg) {
 
 function onOpen() {
   SpreadsheetApp.getUi()
-    .createMenu("NSE Quant v18.2 SWING-FIRST SOVEREIGN")
+    .createMenu("NSE Quant v18.3 SWING-FIRST SOVEREIGN")
     .addItem("1. Prepare Monday Clean Start (Purge Stale, Keep Swings & Arm v18.2)", "prepareMondayCleanStart")
     .addItem("2. Quick Upgrade to v18.2, Preserve Swings & Arm Triggers", "quickUpgradeAndDeployV11")
     .addItem("3. Run 1-Min Pure-Math Price & Microstructure Radar Now", "runAutonomousCycleManual")
@@ -164,7 +164,7 @@ function prepareMondayCleanStart() {
       const seg = String(rows[i][3] || "").trim();
       const st = String(rows[i][16] || "").trim();
 
-      // v18.2 Safeguard: Explicitly PRESERVE active swing positions (MTF / CNC) and MEESHO
+      // v18.3 Safeguard: Explicitly PRESERVE active swing positions (MTF / CNC) and MEESHO
       const isOpenSwing = (st === "ACTIVE_LIVE" || st === "PARTIAL_T1_BOOKED") && (isSwingSegment_(seg) || sym === "MEESHO");
       if (isOpenSwing) {
         continue;
@@ -456,6 +456,7 @@ function seedDynamicWatchlistFromLiveScanners_(ss, rotSheet) {
       rot.getRange(5, 1, rows.length, 12).setValues(rows).setFontSize(9);
       rot.getRange(5, 3, rows.length, 3).setNumberFormat("\u20B9#,##0.00");
       rot.getRange(5, 6, rows.length, 4).setNumberFormat("0.00%");
+      rot.getRange(5, 10, rows.length, 1).setNumberFormat("#,##0");
       rot.getRange(5, 11, rows.length, 1).setNumberFormat("0.000%");
     }
   } catch (e) {
@@ -996,7 +997,14 @@ function fetchGlobalMacroAndFastWirePacket_(bypassCache) {
   }
 
   if (indicators.NIFTY_50 && indicators.NIFTY_50.latestBarDate) {
-    PropertiesService.getScriptProperties().setProperty("NIFTY_LAST_BAR_DATE", indicators.NIFTY_50.latestBarDate);
+    const nowMacro = new Date();
+    const hhmmNow = Number(Utilities.formatDate(nowMacro, "Asia/Kolkata", "HHmm"));
+    const todayStrMacro = Utilities.formatDate(nowMacro, "Asia/Kolkata", "yyyy-MM-dd");
+    if (hhmmNow >= 922 && isDateNseTradingDay_(nowMacro) && indicators.NIFTY_50.latestBarDate < todayStrMacro) {
+      PropertiesService.getScriptProperties().setProperty("NIFTY_LAST_BAR_DATE", "MARKET_HOLIDAY_" + todayStrMacro);
+    } else {
+      PropertiesService.getScriptProperties().setProperty("NIFTY_LAST_BAR_DATE", indicators.NIFTY_50.latestBarDate);
+    }
   }
 
   if (!indicators.NIFTY_50 || !indicators.NIFTY_50.price) {
@@ -2380,7 +2388,7 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
     const rotRows = (rotSheet && rotSheet.getLastRow() >= 5) ? rotSheet.getRange(5, 1, Math.min(16, rotSheet.getLastRow() - 4), 12).getValues() : [];
 
     const currentEquity = dash ? Math.max(85000, Number(dash.getRange("B5").getValue()) || 100000) : 100000;
-    const maxMtfCap = Math.round(currentEquity * 0.75);
+    const maxMtfCap = Math.round(currentEquity * (PAUSE_MIS_ENGINE ? 1.00 : 0.75));
     const maxMisCap = Math.round(currentEquity * 0.25);
 
     let usedMtfMargin = 0, usedMisMargin = 0;
@@ -2449,7 +2457,9 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
       let status = String(data[i][16] || "").trim();
 
       // Catch #3b: MEESHO Clean Exit Window Monday Morning 09:20-09:30 IST (Books profit, avoids 09:15 spread noise)
-      if (symbol === "MEESHO" && (status === "ACTIVE_LIVE" || status === "PARTIAL_T1_BOOKED")) {
+      // Guarded strictly to legacy Nov 12 position to avoid prematurely dumping any future organic MEESHO swing
+      const isLegacyMeeshoTicket = (symbol === "MEESHO" && (tradeId.indexOf("20261112") !== -1 || String(data[i][1] || "").indexOf("2026-11-12") !== -1 || String(data[i][1] || "").indexOf("12-Nov-2026") !== -1));
+      if (isLegacyMeeshoTicket && (status === "ACTIVE_LIVE" || status === "PARTIAL_T1_BOOKED")) {
         const liveFeedMeesho = feedMap["MEESHO"];
         const meeshoCmp = (liveFeedMeesho && liveFeedMeesho.cmp > 0) ? liveFeedMeesho.cmp : (Number(data[i][7]) || 259.92);
         if (currentHhmm >= 920 && currentHhmm <= 930) {
@@ -2798,11 +2808,12 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
 
             if (remQty > 0) {
               const isCnc = segment.indexOf("CNC") !== -1;
-              const lev = isCnc ? 1 : (isSwingSegment_(segment) ? 4 : 5);
+              const isMtf = isSwingSegment_(segment) && !isCnc;
+              const lev = isCnc ? 1 : (isMtf ? 4 : 5);
               qty = remQty;
               exposure = Math.round(remQty * entryTrigger * 100) / 100;
               cashMargin = isCnc ? exposure : Math.round((exposure / lev) * 100) / 100;
-              fundedLoan = isCnc ? 0 : Math.round((exposure - cashMargin) * 100) / 100;
+              fundedLoan = isMtf ? Math.round((exposure - cashMargin) * 100) / 100 : 0;
               stopLoss = computeSafeProtectedStop_(entryTrigger, liveCmp, dir, stopLoss, segment, qty, fundedLoan, calendarHoldDays);
               const fallbackT2 = (dir === "LONG")
                 ? Math.round((target1 * 1.025) * 100) / 100
@@ -2977,11 +2988,22 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
         return (st === "ACTIVE_LIVE" || st === "PARTIAL_T1_BOOKED") && isSwingSegment_(seg);
       });
       const activeSwingSyms = activeSwings.map(row => String(row[2] || "").trim().toUpperCase());
+      const activeMacroGroups = activeSwings.map(row => {
+        const tId = String(row[0] || "").trim();
+        const sym = String(row[2] || "").trim().toUpperCase();
+        return props.getProperty("SECTOR_GRP_" + tId) || mapTvSectorToNseIndex_("", sym).macroGroup;
+      });
       let totalActiveExp = activeSwings.reduce((sum, row) => sum + (Number(row[12]) || 0), 0);
 
       if (activeSwings.length < 3 && totalActiveExp < currentEquity * BASE_GUARDRAILS.MAX_ACCOUNT_LEVERAGE) {
         const approvedStr = props.getProperty("AI_VETO_APPROVED_" + todayStr) || "";
-        const approvedSyms = approvedStr ? approvedStr.split(",").map(s => s.trim().toUpperCase()).filter(Boolean) : [];
+        let approvedSyms = approvedStr ? approvedStr.split(",").map(s => s.trim().toUpperCase()).filter(Boolean) : [];
+
+        // Deterministic Fallback: If 14:50 AI Event Veto was unreachable throughout 14:45-15:04, use top 5 Stage-2 swing scans
+        if (approvedSyms.length === 0) {
+          const tvSwingBackup = fetchTradingViewSwingScan_();
+          approvedSyms = tvSwingBackup.map(s => String(s.symbol || "").toUpperCase()).filter(Boolean).slice(0, 5);
+        }
 
         if (approvedSyms.length > 0) {
           // Fetch fresh quotes for all approved symbols to ensure accurate CMP, high, low and VWAP
@@ -2989,13 +3011,18 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
           for (let symK in freshMocFeed) feedMap[symK] = freshMocFeed[symK];
 
           const mocCandidates = buildDeterministicSetupCandidates_(
-            fetchTradingViewSwingScan_(), [], [], feedMap, macro, activeSwingSyms, [], memCfg
+            fetchTradingViewSwingScan_(), [], [], feedMap, macro, activeSwingSyms, activeMacroGroups, memCfg
           );
 
           for (let cIdx = 0; cIdx < mocCandidates.length; cIdx++) {
             if (activeSwings.length >= 3) break;
             const cand = mocCandidates[cIdx];
             if (!cand || approvedSyms.indexOf(cand.symbol) === -1 || activeSwingSyms.indexOf(cand.symbol) !== -1) continue;
+            if (!isSwingSegment_(cand.segment) || cand.direction !== "LONG") continue;
+
+            // Enforce max 2 positions per sector macro group
+            const candSecMap = mapTvSectorToNseIndex_(cand.sector, cand.symbol);
+            if (activeMacroGroups.filter(g => g === candSecMap.macroGroup).length >= 2) continue;
 
             const candFeed = feedMap[cand.symbol] || { cmp: cand.cmp, todayOpen: cand.cmp, vwap: cand.cmp, high: cand.cmp, low: cand.cmp };
             const candCmp = candFeed.cmp || cand.cmp;
@@ -3054,6 +3081,8 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
               props.setProperty("FILL_EPOCH_" + newTradeId, String(now.getTime()));
               props.setProperty("HIGH_WM_" + newTradeId, String(candCmp));
               props.setProperty("LOW_WM_" + newTradeId, String(candCmp));
+              props.setProperty("SECTOR_GRP_" + newTradeId, candSecMap.macroGroup);
+              activeMacroGroups.push(candSecMap.macroGroup);
 
               totalActiveExp += slotExp; // Increment total active exposure so next candidate sees updated leverage
               activeSwings.push(newRowVals);
@@ -3096,8 +3125,10 @@ function runTacticalBrainAndWaveDispatcher() {
     if (currentHhmm >= win.start && currentHhmm <= win.end) {
       const waveKey = "AUTO_WAVE_" + win.id + "_" + todayStr;
       if (props.getProperty(waveKey) !== "DONE") {
-        props.setProperty(waveKey, "DONE");
-        runBuiltInDeepSearchWave(win.id);
+        const waveSuccess = runBuiltInDeepSearchWave(win.id);
+        if (waveSuccess) {
+          props.setProperty(waveKey, "DONE");
+        }
         return;
       }
     }
@@ -3428,12 +3459,13 @@ function executeAiTacticalCommander_(ss, cachedFeedMap, hhmm, todayStr, anomalyC
             actionNotes.push("GUARD_HELD " + target.symbol);
           }
         } else if (act.action === "CANCEL_PENDING" && latestStatus === "PENDING_OPEN") {
-          const minTtl = (target.segment.indexOf("MTF") !== -1) ? 180 : BASE_GUARDRAILS.MIN_PENDING_TTL_MINS;
+          const isTargetSwing = isSwingSegment_(target.segment);
+          const minTtl = isTargetSwing ? 180 : BASE_GUARDRAILS.MIN_PENDING_TTL_MINS;
           if (target.minutesHeld >= minTtl) {
             clearTicketWatermarkProps_(target.tradeId);
             ticketSheet.getRange(target.rowNum, 17).setValue("CANCELLED_COUNCIL_SWAP");
             ticketSheet.getRange(target.rowNum, 18).setValue(0);
-            if (isMtf) { liveFreeMtf += target.cashMargin; curMtfSlots = Math.max(0, curMtfSlots - 1); }
+            if (isTargetSwing) { liveFreeMtf += target.cashMargin; curMtfSlots = Math.max(0, curMtfSlots - 1); }
             else { liveFreeMis += target.cashMargin; curMisSlots = Math.max(0, curMisSlots - 1); }
             actionNotes.push("CANCELLED " + target.symbol);
           }
@@ -3454,9 +3486,9 @@ function executeAiTacticalCommander_(ss, cachedFeedMap, hhmm, todayStr, anomalyC
           if (conv < minConvictionNow) return;
           const match = precomputedCandidates.find(c => c.symbol === String(app.symbol || "").toUpperCase());
           if (match && match.quantScore >= minScoreNow) {
-            const isMtfPick = match.segment.indexOf("MTF") !== -1;
-            if (isMtfPick && mtfPickedThisCycle >= 1) return;
-            if (!isMtfPick && misPickedThisCycle >= 1) return;
+            const isSwingPick = isSwingSegment_(match.segment);
+            if (isSwingPick && mtfPickedThisCycle >= 1) return;
+            if (!isSwingPick && misPickedThisCycle >= 1) return;
 
             const pickCopy = JSON.parse(JSON.stringify(match));
             let baseScale = (conv >= 86 || String(app.sizingTier || "") === "A_PLUS_100PCT") ? 1.0 : 0.85;
@@ -3468,7 +3500,7 @@ function executeAiTacticalCommander_(ss, cachedFeedMap, hhmm, todayStr, anomalyC
             pickCopy.convictionScale = baseScale;
             if (app.councilNote) pickCopy.catalyst = pickCopy.catalyst + " | Judge(" + conv + "): " + String(app.councilNote).trim();
             verifiedPicksToQueue.push(pickCopy);
-            if (isMtfPick) mtfPickedThisCycle++;
+            if (isSwingPick) mtfPickedThisCycle++;
             else misPickedThisCycle++;
           }
         });
@@ -3563,7 +3595,7 @@ function runBuiltInDeepSearchWave(waveLabel) {
       .filter(c => isSwingSegment_(c.segment) && c.direction === "LONG")
       .slice(0, 10);
 
-    prompt = "You are the v18.2 Chief Risk Officer & MOC Event Veto Officer (" + cleanWaveLabel + ").\n" +
+    prompt = "You are the v18.3 Chief Risk Officer & MOC Event Veto Officer (" + cleanWaveLabel + ").\n" +
       "Examine our Top Stage-2 MTF/CNC Swing Candidates, current open portfolio risk, today's sector trends, and 48h news/earnings risk.\n" +
       "Perform a strict binary approval for Market-On-Close (MOC 15:05-15:22 IST) entry.\n" +
       "VETO any stock with upcoming earnings within 48 hours, high negative sector divergence, or blowoff exhaustion.\n" +
@@ -3608,9 +3640,12 @@ function runBuiltInDeepSearchWave(waveLabel) {
 
   const raw = callGeminiDeepThink_(prompt);
   if (raw) {
-    ingestArgonJsonPacket(raw, cleanWaveLabel);
+    const ingestOk = ingestArgonJsonPacket(raw, cleanWaveLabel);
+    return ingestOk !== false;
   } else {
     seedDynamicWatchlistFromLiveScanners_(ss, rotSheet);
+    // For Wave 4 14:50 Event Veto, if AI call failed, return false so the 1-minute dispatcher retries!
+    return cleanWaveLabel !== "DEEP_WAVE4_1450_EVENT_VETO";
   }
 }
 
@@ -3688,7 +3723,7 @@ function doPost(e) {
 
 function ingestArgonJsonPacket(rawText, sourceTag) {
   const packet = extractAndParseJson_(rawText);
-  if (!packet) return;
+  if (!packet) return false;
 
   const todayStrNow = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd");
   const propsInst = PropertiesService.getScriptProperties();
@@ -3713,7 +3748,7 @@ function ingestArgonJsonPacket(rawText, sourceTag) {
   const liveFeed = fetchBatch1MinCandles_(allSyms, true);
 
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(10000)) return;
+  if (!lock.tryLock(10000)) return false;
 
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -3801,6 +3836,7 @@ function ingestArgonJsonPacket(rawText, sourceTag) {
         }
         rotSheet.getRange(5, 3, maxRows, 3).setNumberFormat("\u20B9#,##0.00");
         rotSheet.getRange(5, 6, maxRows, 4).setNumberFormat("0.00%");
+        rotSheet.getRange(5, 10, maxRows, 1).setNumberFormat("#,##0");
         rotSheet.getRange(5, 11, maxRows, 1).setNumberFormat("0.000%");
       }
 
@@ -3830,8 +3866,10 @@ function ingestArgonJsonPacket(rawText, sourceTag) {
     }
 
     logAiTelemetryToSheet_(sourceTag || "DEEP_WAVE", packet.marketRegime || "SYNCED", "Synced " + (packet.waveName || "Wave") + " into 16-row radar & FinMem.");
+    return true;
   } catch (err) {
     Logger.log("Bridge ingest note: " + err);
+    return false;
   } finally {
     lock.releaseLock();
   }
@@ -4196,7 +4234,7 @@ function purgeFalseTradesAndReconcileSheet_(ss) {
 function reconcileAndNormalizePortfolioCaps_(ss, ticketSheet, dash) {
   if (!ticketSheet || ticketSheet.getLastRow() < 6) return;
   const currentEquity = dash ? Math.max(85000, Number(dash.getRange("B5").getValue()) || 100000) : 100000;
-  const maxMtfCap = Math.round(currentEquity * 0.75);
+  const maxMtfCap = Math.round(currentEquity * (PAUSE_MIS_ENGINE ? 1.00 : 0.75));
   const maxMisCap = Math.round(currentEquity * 0.25);
 
   const lastR = ticketSheet.getLastRow();
@@ -4497,7 +4535,7 @@ function isNseMarketOpenNow_(ignoreTimeWindow) {
   if (hhmm >= 922) {
     const todayStr = Utilities.formatDate(now, "Asia/Kolkata", "yyyy-MM-dd");
     const lastNiftyDate = PropertiesService.getScriptProperties().getProperty("NIFTY_LAST_BAR_DATE") || "";
-    if (lastNiftyDate === "MARKET_HOLIDAY_" + todayStr) return false;
+    if (lastNiftyDate === "MARKET_HOLIDAY_" + todayStr || (lastNiftyDate !== "" && lastNiftyDate < todayStr)) return false;
   }
   return true;
 }
@@ -4764,14 +4802,14 @@ function patchOrBuildTelemetryPanel_(ss) {
 
     dash.getRange("I2").setValue(nowStamp).setBackground("#0F172A").setFontColor("#38BDF8").setFontWeight("bold").setFontSize(8).setHorizontalAlignment("center");
     dash.getRange("M1").setValue("Argon_Bridge_Status").setBackground("#1E293B").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(8);
-    dash.getRange("M2").setValue("v18.2 SWING-FIRST SOVEREIGN READY | OFI + POC + FINMEM + 16-ROW RADAR").setBackground("#DCFCE7").setFontColor("#166534").setFontWeight("bold").setFontSize(8);
+    dash.getRange("M2").setValue("v18.3 SWING-FIRST SOVEREIGN READY | OFI + POC + FINMEM + 16-ROW RADAR").setBackground("#DCFCE7").setFontColor("#166534").setFontWeight("bold").setFontSize(8);
     dash.getRange("M4").setValue("Market_Regime").setBackground("#334155").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(8);
     const props = PropertiesService.getScriptProperties();
     const savedRegime = props.getProperty("NIFTY_REGIME_STATE") || "RISK_ON_ACTIVE";
     const labelM5 = (savedRegime === "CASH_SHIELD_ACTIVE") ? "CASH_SHIELD_ACTIVE (NIFTY < 50-EMA)" : "RISK_ON (NIFTY > 50-EMA)";
     dash.getRange("M5").setValue(labelM5).setBackground(savedRegime === "CASH_SHIELD_ACTIVE" ? "#FEE2E2" : "#DCFCE7").setFontColor(savedRegime === "CASH_SHIELD_ACTIVE" ? "#991B1B" : "#166534").setFontWeight("bold").setFontSize(9);
 
-    dash.getRange("A23:I23").merge().setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v18.2)")
+    dash.getRange("A23:I23").merge().setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v18.3)")
       .setBackground("#0F172A").setFontColor("#38BDF8").setFontWeight("bold").setFontSize(9);
 
     dash.getRange("A24:I24").setValues([[
@@ -4789,6 +4827,9 @@ function patchOrBuildTelemetryPanel_(ss) {
       "Timestamp (IST)", "Engine Source", "Model & API Key", "Market Regime", "3-Role Adversarial Council Decision & Slot Rotation Summary", "", "", "", ""
     ]]).setBackground("#1E293B").setFontColor("#94A3B8").setFontWeight("bold").setFontSize(8);
     dash.getRange("E26:I26").merge();
+
+    // Clear stray header in J14 if present
+    dash.getRange("J14").clearContent();
   } catch (e) {}
 }
 
@@ -4809,7 +4850,7 @@ function patchAllTabHeadersV90_(ss) {
   try {
     const dash = ss.getSheetByName("Portfolio_Dashboard");
     if (dash) {
-      dash.getRange("A1").setValue("NSE ₹1,00,000 AGGRESSIVE QUANT MASTER LEDGER (v18.2 SWING-FIRST SOVEREIGN | OFI + POC + 3-ROLE AI COUNCIL)");
+      dash.getRange("A1").setValue("NSE ₹1,00,000 AGGRESSIVE QUANT MASTER LEDGER (v18.3 SWING-FIRST SOVEREIGN | OFI + POC + 3-ROLE AI COUNCIL)");
       dash.getRange("A2").setValue("08:30 Pre-Market + 09:08 IEP | Z-VWAP + Volume POC + Tick OFI | 2D Bayesian FinMem | ATR-Buffered 70% T1 Shield");
       dash.getRange("C9").setValue(0.75).setNumberFormat("0.00%");
       dash.getRange("C10").setValue(0.25).setNumberFormat("0.00%");
@@ -4817,20 +4858,20 @@ function patchAllTabHeadersV90_(ss) {
       dash.getRange("A13").setValue("2. ZERODHA 2026 STATUTORY FRICTION BREAKDOWN (VERIFIED STATUTORY FRICTION & 4.2x FEE HURDLE)");
       dash.getRange("B15").setValue("₹20 or 0.3% (MTF) / ₹0 (CNC) / ₹20 or 0.03% (MIS) + ₹35.40 Pledge + ₹15.93 DP | Min 4.2x Fee Hurdle");
       dash.getRange("B16").setValue("0.10% Buy+Sell (MTF/CNC) / 0.025% Sell Leg Only (MIS)");
-      dash.getRange("A23").setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v18.2)");
+      dash.getRange("A23").setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v18.3)");
     }
     const tck = ss.getSheetByName("Active_Trade_Tickets");
     if (tck) {
-      tck.getRange("A1").setValue("ACTIVE NSE TRADE TICKETS — TWO-WAY DETERMINISTIC QUANT & OMNI-SOVEREIGN APEX BOOK (v18.2)");
+      tck.getRange("A1").setValue("ACTIVE NSE TRADE TICKETS — TWO-WAY DETERMINISTIC QUANT & OMNI-SOVEREIGN APEX BOOK (v18.3)");
       tck.getRange("A2").setValue("Post-Staging Watermarks • Volume POC + Tick OFI • 40% Stall Scale-Out • Chandelier Runner Trail");
     }
     const aud = ss.getSheetByName("Audited_Ledger_and_Friction");
     if (aud) {
-      aud.getRange("A1").setValue("RUTHLESS POST-MARKET AUDITOR & ZERODHA 2026 STATUTORY FRICTION LEDGER (v18.2 SWING-FIRST SOVEREIGN)");
+      aud.getRange("A1").setValue("RUTHLESS POST-MARKET AUDITOR & ZERODHA 2026 STATUTORY FRICTION LEDGER (v18.3 SWING-FIRST SOVEREIGN)");
     }
     const rot = ss.getSheetByName("Opportunity_Rotation_Matrix");
     if (rot) {
-      rot.getRange("A1").setValue("OPPORTUNITY ROTATION & 16-ROW 4-BUCKET INSTITUTIONAL RADAR (v18.2 SWING-FIRST SOVEREIGN | LONG MTF + LONG/SHORT MIS + ARGON INBOX)");
+      rot.getRange("A1").setValue("OPPORTUNITY ROTATION & 16-ROW 4-BUCKET INSTITUTIONAL RADAR (v18.3 SWING-FIRST SOVEREIGN | LONG MTF + LONG/SHORT MIS + ARGON INBOX)");
     }
   } catch (e) {}
 }
