@@ -1054,7 +1054,58 @@ function fetchDailyIndicators_(symbols) {
     if (!result[s]) missing.push(s);
   }
 
-  if (missing.length === 0) return result;
+  function evaluateDualRegimeGate_(resMap) {
+    try {
+      const props = PropertiesService.getScriptProperties();
+      const niftyRes = resMap["^NSEI"];
+      const midcapRes = resMap["NIFTY_MIDCAP_100.NS"];
+
+      if (niftyRes && niftyRes.ema50 > 0 && midcapRes && midcapRes.ema50 > 0) {
+        const prevState = props.getProperty("NIFTY_REGIME_STATE") || "RISK_ON_ACTIVE";
+        let newState = prevState;
+        // Defensive Cash Shield: EITHER breaks down below 50-EMA * 0.995
+        if (niftyRes.dailyClose < niftyRes.ema50 * 0.995 || midcapRes.dailyClose < midcapRes.ema50 * 0.995) {
+          newState = "CASH_SHIELD_ACTIVE";
+        } else if (niftyRes.dailyClose > niftyRes.ema50 * 1.005 && niftyRes.dailyClose > niftyRes.ema20 &&
+                   midcapRes.dailyClose > midcapRes.ema50 * 1.005 && midcapRes.dailyClose > midcapRes.ema20) {
+          newState = "RISK_ON_ACTIVE";
+        }
+        props.setProperty("NIFTY_REGIME_STATE", newState);
+
+        try {
+          const ssNow = SpreadsheetApp.getActiveSpreadsheet();
+          const dashNow = ssNow ? ssNow.getSheetByName("Portfolio_Dashboard") : null;
+          if (dashNow) {
+            const label = (newState === "CASH_SHIELD_ACTIVE") ? "CASH_SHIELD_ACTIVE (DUAL-REGIME < 50-EMA)" : "RISK_ON (DUAL-REGIME > 50-EMA)";
+            dashNow.getRange("M5").setValue(label);
+          }
+        } catch (ign) {}
+      } else if (niftyRes && niftyRes.ema50 > 0) {
+        // Single index fallback if midcap network error
+        const prevState = props.getProperty("NIFTY_REGIME_STATE") || "RISK_ON_ACTIVE";
+        let newState = prevState;
+        if (niftyRes.dailyClose < niftyRes.ema50 * 0.995) {
+          newState = "CASH_SHIELD_ACTIVE";
+        } else if (niftyRes.dailyClose > niftyRes.ema50 * 1.005 && niftyRes.dailyClose > niftyRes.ema20) {
+          newState = "RISK_ON_ACTIVE";
+        }
+        props.setProperty("NIFTY_REGIME_STATE", newState);
+        try {
+          const ssNow = SpreadsheetApp.getActiveSpreadsheet();
+          const dashNow = ssNow ? ssNow.getSheetByName("Portfolio_Dashboard") : null;
+          if (dashNow) {
+            const label = (newState === "CASH_SHIELD_ACTIVE") ? "CASH_SHIELD_ACTIVE (NIFTY < 50-EMA)" : "RISK_ON (NIFTY > 50-EMA)";
+            dashNow.getRange("M5").setValue(label);
+          }
+        } catch (ign) {}
+      }
+    } catch (e) {}
+  }
+
+  if (missing.length === 0) {
+    evaluateDualRegimeGate_(result);
+    return result;
+  }
 
   const reqs = missing.map((s, idx) => {
     const ticker = (s === "^NSEI") ? "%5ENSEI" : (s.endsWith(".NS") ? encodeURIComponent(s) : encodeURIComponent(s + ".NS"));
@@ -1167,52 +1218,11 @@ function fetchDailyIndicators_(symbols) {
       }
     }
     // Dual-Index Regime Defense Gate (Nifty 50 AND Nifty Midcap 100 > 50-EMA)
-    const props = PropertiesService.getScriptProperties();
-    const niftyRes = result["^NSEI"];
-    const midcapRes = result["NIFTY_MIDCAP_100.NS"];
-
-    if (niftyRes && niftyRes.ema50 > 0 && midcapRes && midcapRes.ema50 > 0) {
-      const prevState = props.getProperty("NIFTY_REGIME_STATE") || "RISK_ON_ACTIVE";
-      let newState = prevState;
-      // Defensive Cash Shield: EITHER breaks down below 50-EMA * 0.995
-      if (niftyRes.dailyClose < niftyRes.ema50 * 0.995 || midcapRes.dailyClose < midcapRes.ema50 * 0.995) {
-        newState = "CASH_SHIELD_ACTIVE";
-      } else if (niftyRes.dailyClose > niftyRes.ema50 * 1.005 && niftyRes.dailyClose > niftyRes.ema20 &&
-                 midcapRes.dailyClose > midcapRes.ema50 * 1.005 && midcapRes.dailyClose > midcapRes.ema20) {
-        newState = "RISK_ON_ACTIVE";
-      }
-      props.setProperty("NIFTY_REGIME_STATE", newState);
-
-      try {
-        const ssNow = SpreadsheetApp.getActiveSpreadsheet();
-        const dashNow = ssNow ? ssNow.getSheetByName("Portfolio_Dashboard") : null;
-        if (dashNow) {
-          const label = (newState === "CASH_SHIELD_ACTIVE") ? "CASH_SHIELD_ACTIVE (DUAL-REGIME < 50-EMA)" : "RISK_ON (DUAL-REGIME > 50-EMA)";
-          dashNow.getRange("M5").setValue(label);
-        }
-      } catch (ign) {}
-    } else if (niftyRes && niftyRes.ema50 > 0) {
-      // Single index fallback if midcap network error
-      const prevState = props.getProperty("NIFTY_REGIME_STATE") || "RISK_ON_ACTIVE";
-      let newState = prevState;
-      if (niftyRes.dailyClose < niftyRes.ema50 * 0.995) {
-        newState = "CASH_SHIELD_ACTIVE";
-      } else if (niftyRes.dailyClose > niftyRes.ema50 * 1.005 && niftyRes.dailyClose > niftyRes.ema20) {
-        newState = "RISK_ON_ACTIVE";
-      }
-      props.setProperty("NIFTY_REGIME_STATE", newState);
-      try {
-        const ssNow = SpreadsheetApp.getActiveSpreadsheet();
-        const dashNow = ssNow ? ssNow.getSheetByName("Portfolio_Dashboard") : null;
-        if (dashNow) {
-          const label = (newState === "CASH_SHIELD_ACTIVE") ? "CASH_SHIELD_ACTIVE (NIFTY < 50-EMA)" : "RISK_ON (NIFTY > 50-EMA)";
-          dashNow.getRange("M5").setValue(label);
-        }
-      } catch (ign) {}
-    }
+    evaluateDualRegimeGate_(result);
   } catch (err) {
     Logger.log("fetchDailyIndicators_ note: " + err);
   }
+  evaluateDualRegimeGate_(result);
   return result;
 }
 
@@ -1223,6 +1233,13 @@ function fetchNseCircuitWhitelist_() {
     try {
       const cached = cache.get("NSE_SEC_LIST_WHITELIST");
       if (cached) return JSON.parse(cached);
+    } catch (e) {}
+  }
+  const props = PropertiesService.getScriptProperties();
+  if (props) {
+    try {
+      const propCached = props.getProperty("NSE_SEC_LIST_WHITELIST");
+      if (propCached) return JSON.parse(propCached);
     } catch (e) {}
   }
   const whitelist = [];
@@ -1247,8 +1264,13 @@ function fetchNseCircuitWhitelist_() {
           }
         }
       }
-      if (whitelist.length > 0 && cache) {
-        try { cache.put("NSE_SEC_LIST_WHITELIST", JSON.stringify(whitelist.slice(0, 1500)), 21600); } catch (e) {}
+      if (whitelist.length > 0) {
+        if (cache) {
+          try { cache.put("NSE_SEC_LIST_WHITELIST", JSON.stringify(whitelist.slice(0, 1500)), 21600); } catch (e) {}
+        }
+        if (props) {
+          try { props.setProperty("NSE_SEC_LIST_WHITELIST", JSON.stringify(whitelist.slice(0, 500))); } catch (e) {}
+        }
       }
     }
   } catch (err) {
@@ -1976,6 +1998,13 @@ function buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, fee
   const seenIndustries = {};
   const scriptProps = PropertiesService.getScriptProperties();
   const niftyRegimeState = scriptProps.getProperty("NIFTY_REGIME_STATE") || "RISK_ON_ACTIVE";
+  const now = new Date();
+  const todayStr = Utilities.formatDate(now, "Asia/Kolkata", "yyyy-MM-dd");
+  const currentHhmm = Number(Utilities.formatDate(now, "Asia/Kolkata", "HHmm"));
+  const nseWhitelist = fetchNseCircuitWhitelist_();
+  const hasWhitelist = Array.isArray(nseWhitelist) && nseWhitelist.length > 0;
+  const approvedVetoStr = scriptProps.getProperty("AI_VETO_APPROVED_" + todayStr) || "";
+  const approvedVetoList = approvedVetoStr ? approvedVetoStr.split(",").map(s => s.trim().toUpperCase()).filter(Boolean) : [];
   const memCfg = memCfgInput || {
     atrMultiplier: 1.65,
     minRelVol: 1.3,
@@ -1989,7 +2018,6 @@ function buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, fee
   const nifty30m = niftyInd.chg30mPct || 0;
   const intradayRegime = (macroPacket && macroPacket.intradayRegime) ? macroPacket.intradayRegime : "TRENDING_BULL";
   if (memCfg) memCfg.activeRegime = intradayRegime;
-  const currentHhmm = Number(Utilities.formatDate(new Date(), "Asia/Kolkata", "HHmm"));
 
   const isWindow1OpeningSniper = currentHhmm >= 915 && currentHhmm < 925;
   const isWindow2TrapAndSpring = currentHhmm >= 925 && currentHhmm <= 1015;
@@ -2084,9 +2112,15 @@ function buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, fee
     const mcapCr = Number(item.mcapCr || (isSeedSymbol ? 25000 : 0));
     const turnoverCr = Number(item.turnoverCr || (isSeedSymbol ? 100 : 0));
 
+    // Catch 2: Circuit Band & Surveillance Protection (sec_list.csv)
+    // TradingView scan lacks circuit bands; whitelist guarantees EQ + 20%/No Band and zero ASM/GSM/ESM traps
+    if (hasWhitelist && !isSeedSymbol && nseWhitelist.indexOf(sym) === -1) {
+      continue;
+    }
+
     // Catch 2: Standalone TradingView scan requires >= ₹5,000 Cr & >= ₹20 Cr ADV
-    // Unlocks ₹1,500 Cr & ₹5.0 Cr tier strictly for Layer 1 verified or whitelist approved symbols
-    const isLayer1Item = (Array.isArray(activeSwingSyms) && activeSwingSyms.indexOf(sym) !== -1) || isSeedSymbol;
+    // Unlocks ₹1,500 Cr & ₹5.0 Cr tier strictly for Layer 1 verified, whitelisted, or seed symbols
+    const isLayer1Item = isSeedSymbol || (hasWhitelist && nseWhitelist.indexOf(sym) !== -1) || (approvedVetoList.indexOf(sym) !== -1);
     const minMcapFloor = isLayer1Item ? BASE_GUARDRAILS.LAYER1_MIN_MARKET_CAP_CR : BASE_GUARDRAILS.MIN_MARKET_CAP_CR;
     const minTurnoverFloor = isLayer1Item ? BASE_GUARDRAILS.LAYER1_MIN_TURNOVER_CR : BASE_GUARDRAILS.MIN_TURNOVER_CR;
     if (mcapCr < minMcapFloor || turnoverCr < minTurnoverFloor) continue;
@@ -2106,7 +2140,7 @@ function buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, fee
     }
 
     if (prefDir === "LONG") {
-      const isMocOrSwing = isSwingScanItem || (currentHhmm >= 1500 && currentHhmm <= 1520);
+      const isMocOrSwing = isSwingScanItem || (currentHhmm >= 1500 && currentHhmm <= 1514);
       const atrExtensionRatio = chgPct / Math.max(1.5, dailyAtrPct);
 
       // Episodic Pivot Allowance: Up to +14.0% for volume-backed breakouts (rvol >= 2.5), capped at 17.0%
@@ -2929,7 +2963,7 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
           // Winners run uninterrupted to clean +2.0R T1 target.
         }
 
-        // EOD 15:03-15:14 Stagnation & 20-EMA Breakdown Exits for ACTIVE_LIVE Swings
+        // EOD 15:03-15:14 Stagnation Exits for ACTIVE_LIVE Swings
         if (isSwing && calendarHoldDays >= 1 && currentHhmm >= 1503 && currentHhmm <= 1514) {
           const dailyIndMap = fetchDailyIndicators_([symbol]);
           const symDaily = dailyIndMap[symbol] || {};
@@ -2949,14 +2983,6 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
             clearTicketWatermarkProps_(tradeId);
             ticketSheet.getRange(r, 8).setValue(liveCmp);
             ticketSheet.getRange(r, 17).setValue("CLOSED_SWING_STAGNATION_7D");
-            ticketSheet.getRange(r, 18).setValue(0);
-            continue;
-          }
-          if (ema20 > 0 && liveCmp < ema20) {
-            logAuditedTrade_(auditSheet, data[i], qty, entryTrigger, liveCmp, calendarHoldDays, "CLOSED_SWING_20EMA_EOD_BREAK", 0);
-            clearTicketWatermarkProps_(tradeId);
-            ticketSheet.getRange(r, 8).setValue(liveCmp);
-            ticketSheet.getRange(r, 17).setValue("CLOSED_SWING_20EMA_EOD_BREAK");
             ticketSheet.getRange(r, 18).setValue(0);
             continue;
           }
@@ -4068,7 +4094,7 @@ function appendParsedTickets_(ticketSheet, picks, dateStr, tag, freeMisCash, fre
 
   const now = new Date();
   const currentHhmm = Number(Utilities.formatDate(now, "Asia/Kolkata", "HHmm"));
-  if (currentHhmm >= 1525 || (isIntradayCreation && currentHhmm < 915)) return addedSymbols;
+  if (currentHhmm >= 1515 || (isIntradayCreation && currentHhmm < 915)) return addedSymbols;
 
   try {
     const eq = Number(currentEquity) || 100000;
@@ -4426,7 +4452,7 @@ function calculateZerodhaFriction_(segment, buyTurnover, sellTurnover, fundedLoa
     const gst = 0.18 * (brk + nseFee + sebiFee);
     const slip = totalTurnover * 0.0005; // 5 bps execution slippage
     const total = brk + dp + stt + nseFee + sebiFee + stamp + gst + slip;
-    return { brk: dp, stt: stt, nse: nseFee, gst: gst, stamp: stamp + sebiFee, mtfInt: 0, slip: slip, total: total };
+    return { brk: dp, cdslDp: dp, stt: stt, nse: nseFee, gst: gst, stamp: stamp + sebiFee, mtfInt: 0, slip: slip, total: total };
   } else if (segStr.indexOf("MIS") !== -1) {
     // 5x MIS Intraday: 0.03% capped at ₹20, STT 0.025% on sell only, ₹0 DP/Pledge
     const brk = Math.min(buyBrkCap, buyTurnover * 0.0003) + Math.min(20, sellTurnover * 0.0003);
@@ -4435,7 +4461,7 @@ function calculateZerodhaFriction_(segment, buyTurnover, sellTurnover, fundedLoa
     const gst = 0.18 * (brk + nseFee + sebiFee);
     const slip = totalTurnover * 0.0005;
     const total = brk + stt + nseFee + sebiFee + stamp + gst + slip;
-    return { brk: brk, stt: stt, nse: nseFee, gst: gst, stamp: stamp + sebiFee, mtfInt: 0, slip: slip, total: total };
+    return { brk: brk, cdslDp: 0, stt: stt, nse: nseFee, gst: gst, stamp: stamp + sebiFee, mtfInt: 0, slip: slip, total: total };
   } else {
     // 4x MTF Swing: 0.3% capped at ₹20 (Fixed schedule), ₹35.40 Pledge, ₹15.93 DP on each distinct sell day, 0.04%/day interest
     const orderBrk = Math.min(buyBrkCap, buyTurnover * 0.003) + Math.min(20, sellTurnover * 0.003);
@@ -4449,7 +4475,7 @@ function calculateZerodhaFriction_(segment, buyTurnover, sellTurnover, fundedLoa
     const mtfInt = calendarHoldDays <= 0 ? 0 : (fundedLoan * 0.0004 * calendarHoldDays);
     const slip = totalTurnover * 0.0005;
     const total = brkTotal + stt + nseFee + sebiFee + stamp + gst + mtfInt + slip;
-    return { brk: brkTotal, stt: stt, nse: nseFee, gst: gst, stamp: stamp + sebiFee, mtfInt: mtfInt, slip: slip, total: total };
+    return { brk: brkTotal, cdslDp: dp, stt: stt, nse: nseFee, gst: gst, stamp: stamp + sebiFee, mtfInt: mtfInt, slip: slip, total: total };
   }
 }
 

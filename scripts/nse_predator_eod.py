@@ -309,6 +309,10 @@ def screen_and_score_predator_candidates(records, whitelist, isin_map, ann_map, 
     for r in records:
         sym = r["symbol"]
         
+        # Filter out ETFs, Index funds, and liquid units
+        if any(sym.endswith(x) for x in ("BEES", "ETF", "LIQUID")) or "NIFTY" in sym or any(sym.startswith(x) for x in ("NETF", "SETF", "BBETF")):
+            continue
+
         # Check NSE Circuit Whitelist
         if whitelist and sym not in whitelist:
             continue
@@ -374,12 +378,12 @@ def screen_and_score_predator_candidates(records, whitelist, isin_map, ann_map, 
             quant_score += 6
             catalyst_tags.append(f"STAGE2_BREAKOUT_+{r['change_pct']}%")
             
-        # Sector Cluster Momentum Bonus (+15 pts if >= 3 peers in the same sector advance)
+        # Sector Cluster Momentum Bonus (+15 pts if >= 3 peers in the same known sector advance)
         peer_count = cluster_counts.get(sec, 0)
-        if peer_count >= 3:
+        if sec != "GENERAL_MIDCAP" and peer_count >= 3:
             quant_score += 15
             catalyst_tags.append(f"SECTOR_CLUSTER_{sec}_({peer_count}_PEERS)")
-        elif peer_count >= 2:
+        elif sec != "GENERAL_MIDCAP" and peer_count >= 2:
             quant_score += 6
             
         # BSE Announcement Catalyst Check
@@ -436,33 +440,34 @@ def format_rotation_matrix_rows(candidates):
     Formats top candidates into the exact 12-column Opportunity_Rotation_Matrix format:
     Col A: Radar_Bucket_Slot
     Col B: Symbol
-    Col C: Verified_CMP
-    Col D: Target_1
-    Col E: Stop_Loss
-    Col F: Reward_%
-    Col G: Risk_%
-    Col H: Win_Prob
-    Col I: Friction_%
-    Col J: Hold_Days
-    Col K: Kelly_Daily_Edge
+    Col C: Verified_CMP (Numeric)
+    Col D: Target_1 (Numeric)
+    Col E: Stop_Loss (Numeric)
+    Col F: Reward_% (Formula: =(D{r}-C{r})/C{r})
+    Col G: Risk_% (Formula: =(C{r}-E{r})/C{r})
+    Col H: Win_Prob (Numeric: 0.72)
+    Col I: Friction_% (Numeric: 0.0035)
+    Col J: Hold_Days (Numeric: 4)
+    Col K: Kelly_Daily_Edge (Formula: =((H{r}*F{r})-((1-H{r})*G{r})-I{r})/J{r})
     Col L: Deterministic_Microstructure_Thesis
     """
     rows = []
     for idx, c in enumerate(candidates):
+        r_num = 5 + idx
         slot_label = f"LONG_MTF #{idx + 1}"
         thesis = f"[MOC_FILL] [STAGE2_DAILY_SWING] [Time-Lock: 15:03 IST] [QuantScore: {c['quant_score']}/100 | Deliv: {c['deliv_pct']}% | ADV: ₹{c['turnover_cr']}Cr] {c['catalyst']}"
         row = [
             slot_label,
             c["symbol"],
-            f"₹{c['cmp']:,.2f}",
-            f"₹{c['target1']:,.2f}",
-            f"₹{c['stop_loss']:,.2f}",
-            f"{c['reward_pct']:.2f}%",
-            f"{c['risk_pct']:.2f}%",
-            f"{c['win_prob'] * 100.0:.2f}%",
-            "0.35%",
+            round(c["cmp"], 2),
+            round(c["target1"], 2),
+            round(c["stop_loss"], 2),
+            f"=(D{r_num}-C{r_num})/C{r_num}",
+            f"=(C{r_num}-E{r_num})/C{r_num}",
+            round(c["win_prob"], 4),
+            0.0035,
             4,
-            "1.250%",
+            f"=((H{r_num}*F{r_num})-((1-H{r_num})*G{r_num})-I{r_num})/J{r_num}",
             thesis
         ]
         rows.append(row)

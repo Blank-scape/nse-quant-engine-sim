@@ -301,4 +301,12 @@ This document traces the complete architectural evolution of the **NSE ₹1,00,0
   * Downloads UDiFF Bhavcopy zip to join official ISINs for BSE announcement mapping.
   * Defends against Silent Holiday Duplicate Trap by verifying `DATE1 == requested_date`.
   * Pulls official index closes from `ind_close_all_<DDMMYYYY>.csv`.
-  * Screens Minervini Stage 2 + VCP + Delivery Surge + Sector Cluster Momentum and generates Top-12 rotation matrix.
+  * Screens Minervini Stage 2 + VCP + Delivery Surge + Sector Cluster Momentum and generates Top-16 rotation matrix.
+  * Pushes clean numeric values and dynamic spreadsheet formulas to Google Sheet, filters out ETF tracker tokens (`SBINIFTY50`), and constrains sector cluster momentum bonus strictly to verified industry groups.
+
+* **Forensic Audit & Reliability Remediation (v19.0.1 Patch):**
+  * Cured `ReferenceError: activeSwingSyms is not defined` at line 2089 of `buildDeterministicSetupCandidates_`.
+  * Actively wired `fetchNseCircuitWhitelist_()` into candidate building, blocking all non-whitelisted fixed-circuit/surveillance symbols.
+  * Fixed Dual-Index Regime Gate execution: runs on both CacheService cache hits and fresh Yahoo fetches, preventing frozen regime telemetry.
+  * Excised premature Day-1 20-EMA breakdown exit from `ACTIVE_LIVE` positions, strictly preserving systematic 2-day/7-day stagnation thresholds.
+  * Closed CAS timing leaks: tightened `isMocOrSwing` boundary to 15:14 IST and order creation ceiling to 15:15 IST.
