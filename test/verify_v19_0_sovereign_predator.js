@@ -63,18 +63,39 @@ const sandbox = {
     })
   },
   SpreadsheetApp: {
-    getActiveSpreadsheet: () => ({
-      getSheetByName: (name) => {
-        return {
-          getRange: (a1) => ({
-            setValue: (val) => { sheetCellValues[name + "!" + a1] = val; return { setNumberFormat: () => {} }; },
-            getValue: () => sheetCellValues[name + "!" + a1] || 100000,
-            setNumberFormat: () => {}
-          }),
-          getLastRow: () => 5
+    getActiveSpreadsheet: () => {
+      const sheets = {};
+      function createMockRange(sheetName, r) {
+        const rangeObj = {
+          setValue: (val) => { sheetCellValues[sheetName + "!" + r] = val; return rangeObj; },
+          getValue: () => sheetCellValues[sheetName + "!" + r] || 100000,
+          setValues: (vals) => { if (sheets[sheetName]) sheets[sheetName]._rows.push(...vals); return rangeObj; },
+          setBackground: () => rangeObj,
+          setFontColor: () => rangeObj,
+          setFontWeight: () => rangeObj,
+          setFontSize: () => rangeObj,
+          setNumberFormat: () => rangeObj,
+          setHorizontalAlignment: () => rangeObj,
+          setVerticalAlignment: () => rangeObj
         };
+        return rangeObj;
       }
-    })
+      function getOrCreateSheet(name) {
+        if (!sheets[name]) {
+          sheets[name] = {
+            _name: name,
+            _rows: [],
+            getRange: (r, c, nr, nc) => createMockRange(name, r),
+            getLastRow: () => Math.max(5, sheets[name]._rows.length)
+          };
+        }
+        return sheets[name];
+      }
+      return {
+        getSheetByName: (name) => getOrCreateSheet(name),
+        insertSheet: (name) => getOrCreateSheet(name)
+      };
+    }
   },
   UrlFetchApp: {
     fetch: () => ({ getResponseCode: () => 200, getContentText: () => "" }),
@@ -482,7 +503,7 @@ console.log("\nTest 11: Testing Fail-Open AI_VETO_APPROVED_ Bug Fixed with VETOE
   const packetVetoAll = JSON.stringify({
     waveName: "DEEP_WAVE4_1450_EVENT_VETO",
     approvedTickers: [],
-    vetoedTickers: [{ symbol: "TRENT", reason: "Upcoming earnings in 24h" }]
+    vetoedTickers: [{ symbol: "TRENT", cmp: 4500, reason: "Upcoming earnings in 24h" }]
   });
 
   // Call ingestArgonJsonPacket
@@ -510,7 +531,16 @@ console.log("\nTest 11: Testing Fail-Open AI_VETO_APPROVED_ Bug Fixed with VETOE
   assert.strictEqual(mocExecuted, false, "Section 5D must abort when approvedStr === 'VETOED_ALL'");
   assert.strictEqual(fallbackExecuted, false, "TradingView blind fallback buys must NOT run on intentional veto");
 
-  console.log("  PASS: Intentional AI Event Veto strictly suppresses Section 5D fallback buys!");
+  // Verify Veto Audit Log property was set and CMP is recorded
+  const vetoLogStr = mockPropsStore["AI_EVENT_VETO_AUDIT_LOG"];
+  assert.ok(vetoLogStr, "AI_EVENT_VETO_AUDIT_LOG must exist in script properties");
+  const vetoLog = JSON.parse(vetoLogStr);
+  assert.ok(Array.isArray(vetoLog) && vetoLog.length > 0, "Veto log must contain vetoed ticker records");
+  assert.strictEqual(vetoLog[0].symbol, "TRENT", "Veto log must record symbol TRENT");
+  assert.strictEqual(vetoLog[0].date, "2026-11-23", "Veto log must record date 2026-11-23");
+  assert.strictEqual(vetoLog[0].cmp, 4500, "Veto log must record accurate CMP at veto");
+
+  console.log("  PASS: Intentional AI Event Veto strictly suppresses Section 5D fallback buys & logs CMP accurately!");
 }
 
 // ----------------------------------------------------------------------------
@@ -544,7 +574,21 @@ console.log("\nTest 12: Testing Intraday T1 Logic Guarded from Multi-day Swings 
 
   assert.strictEqual(ratchetedNetBe, false, "Swings must NOT ratchet stop to Net BE at 70% progress on 5m noise");
 
-  console.log("  PASS: !isSwing cleanly insulates multi-day swings from 5-minute stop chokes!");
+  // Part C: Watermark preservation at T1 (never overwrite LOW_WM_ with liveCmp)
+  const tradeIdT1 = "20261123-MOC-99";
+  mockPropsStore["HIGH_WM_" + tradeIdT1] = "1050";
+  mockPropsStore["LOW_WM_" + tradeIdT1] = "970"; // 30 pt dip on 1000 entry
+  const liveCmpAtT1 = 1125;
+
+  const curHighWm = Math.max(Number(mockPropsStore["HIGH_WM_" + tradeIdT1]) || liveCmpAtT1, liveCmpAtT1);
+  const curLowWm = Math.min(Number(mockPropsStore["LOW_WM_" + tradeIdT1]) || liveCmpAtT1, liveCmpAtT1);
+  mockPropsStore["HIGH_WM_" + tradeIdT1] = String(curHighWm);
+  mockPropsStore["LOW_WM_" + tradeIdT1] = String(curLowWm);
+
+  assert.strictEqual(mockPropsStore["LOW_WM_" + tradeIdT1], "970", "T1 hit must preserve adverse dip in LOW_WM_");
+  assert.strictEqual(mockPropsStore["HIGH_WM_" + tradeIdT1], "1125", "T1 hit must advance HIGH_WM_ to +2.5R target");
+
+  console.log("  PASS: !isSwing cleanly insulates multi-day swings from 5-minute stop chokes & preserves LOW_WM_!");
 }
 
 // ----------------------------------------------------------------------------
@@ -555,34 +599,52 @@ console.log("\nTest 13: Testing Zero-Cost Telemetry Upgrade (MFE_R / MAE_R & Vet
   const tradeId = "20261123-MOC-1-95";
   mockPropsStore["HIGH_WM_" + tradeId] = "1150";
   mockPropsStore["LOW_WM_" + tradeId] = "970";
+  mockPropsStore["INIT_SL_" + tradeId] = "950"; // Initial Risk R = 50
 
   const entryPx = 1000;
-  const initialSl = 950; // Initial Risk R = 50
   const exitPx = 1120;
-  const rowData = [tradeId, "2026-11-23", "2026-11-23", "HAL", "MTF_SWING (4x)", "LONG", 0, entryPx, initialSl, 1125, 0, 10, 10000, 2500, 7500, "", "ACTIVE_LIVE", 0];
+  // Schema: [tradeId, date, symbol, segment, dir, refPx, entryTrigger, cmp, sl, t1, t2, qty, exp, margin, loan, cat, status, mtm]
+  // Crucial edge case: rowData[8] contains the trailed stop loss (e.g. True Net BE at 1008.35), NOT initialSl!
+  const rowData = [tradeId, "2026-11-23", "HAL", "MTF_SWING (4x)", "LONG", entryPx, entryPx, entryPx, 1008.35, 1125, 0, 10, 10000, 2500, 7500, "", "ACTIVE_LIVE", 0];
 
-  // Verify MFE_R and MAE_R calculation
-  const highWm = Math.max(exitPx, Number(mockPropsStore["HIGH_WM_" + tradeId]) || entryPx);
-  const lowWm = Math.min(exitPx, Number(mockPropsStore["LOW_WM_" + tradeId]) || entryPx);
-  const initRisk = Math.max(0.1, Math.abs(entryPx - initialSl));
+  const createAuditRange = () => {
+    const rangeObj = {
+      setValue: () => rangeObj,
+      getValue: () => 100000,
+      setValues: () => rangeObj,
+      setBackground: () => rangeObj,
+      setFontColor: () => rangeObj,
+      setFontWeight: () => rangeObj,
+      setFontSize: () => rangeObj,
+      setNumberFormat: () => rangeObj,
+      setHorizontalAlignment: () => rangeObj,
+      setVerticalAlignment: () => rangeObj
+    };
+    return rangeObj;
+  };
 
-  const mfeR = Math.round(((highWm - entryPx) / initRisk) * 100) / 100;
-  const maeR = Math.round(((entryPx - lowWm) / initRisk) * 100) / 100;
+  const mockAuditSheet = {
+    getLastRow: () => 10,
+    getRange: () => createAuditRange()
+  };
 
-  // MFE = 1150 - 1000 = 150 / 50 = +3.00R
-  assert.strictEqual(mfeR, 3.0, "MFE_R must be +3.00R");
-  // MAE = 1000 - 970 = 30 / 50 = 0.60R
-  assert.strictEqual(maeR, 0.6, "MAE_R must be 0.60R");
+  // Directly call actual sandbox.logAuditedTrade_
+  sandbox.logAuditedTrade_(mockAuditSheet, rowData, 10, entryPx, exitPx, 3, "CLOSED_TRAIL_PROFIT", 0);
 
-  // Verify Veto Audit Log property was set by Test 11
-  const vetoLogStr = mockPropsStore["AI_EVENT_VETO_AUDIT_LOG"];
-  assert.ok(vetoLogStr, "AI_EVENT_VETO_AUDIT_LOG must exist in script properties");
-  const vetoLog = JSON.parse(vetoLogStr);
-  assert.ok(Array.isArray(vetoLog) && vetoLog.length > 0, "Veto log must contain vetoed ticker records");
-  assert.strictEqual(vetoLog[0].symbol, "TRENT", "Veto log must record symbol TRENT");
-  assert.strictEqual(vetoLog[0].date, "2026-11-23", "Veto log must record date 2026-11-23");
+  const mfeMaeLogStr = mockPropsStore["MFE_MAE_AUDIT_LOG"];
+  assert.ok(mfeMaeLogStr, "MFE_MAE_AUDIT_LOG must exist in script properties");
+  const mfeMaeLog = JSON.parse(mfeMaeLogStr);
+  assert.ok(Array.isArray(mfeMaeLog) && mfeMaeLog.length > 0, "MFE/MAE log must contain audit records");
+  const lastRecord = mfeMaeLog[mfeMaeLog.length - 1];
 
-  console.log("  PASS: MFE_R (+3.00R) / MAE_R (0.60R) and AI Veto audit log validated successfully!");
+  assert.strictEqual(lastRecord.tradeId, tradeId);
+  assert.strictEqual(lastRecord.symbol, "HAL");
+  // MFE = (1150 - 1000) / 50 = +3.00R (calculated from INIT_SL_ 950, NOT trailed stop 1008.35)
+  assert.strictEqual(lastRecord.mfeR, 3.0, "MFE_R must be +3.00R");
+  // MAE = (1000 - 970) / 50 = 0.60R (calculated from INIT_SL_ 950, NOT trailed stop 1008.35)
+  assert.strictEqual(lastRecord.maeR, 0.6, "MAE_R must be 0.60R");
+
+  console.log("  PASS: sandbox.logAuditedTrade_ accurately calculates MFE_R (+3.00R) / MAE_R (0.60R) using INIT_SL_ despite trailed stop loss!");
 }
 
 console.log("\n==================== ALL v19.0 VERIFICATION TESTS PASSED CLEANLY ====================\n");

@@ -326,8 +326,9 @@ This document traces the complete architectural evolution of the **NSE ₹1,00,0
     * Added `!isSwing` guard to the 70% `FREE_RIDE_T1_PROGRESS` ratchet, protecting multi-day daily swings from being prematurely stopped out by 5-minute noise before reaching +2.5R.
   * **Zero-Cost Telemetry Upgrade (MFE_R / MAE_R + Veto Log):**
     * Updated `HIGH_WM_` and `LOW_WM_` tracking during `ACTIVE_LIVE` (not just `PARTIAL_T1_BOOKED`), enabling continuous trade lifecycle tracking.
-    * Calculated and logged normalized Maximum Favorable Excursion (`MFE_R`) and Maximum Adverse Excursion (`MAE_R`) in `logAuditedTrade_` and telemetry.
-    * Implemented `appendVetoedTickersLog_`, logging symbol, date, and CMP of vetoed tickers to rolling property `AI_EVENT_VETO_AUDIT_LOG` and dedicated sheet tab `AI_Veto_Audit_Log` to audit AI alpha over 30+ trades.
+    * Fixed watermark erasure at T1: preserved `LOW_WM_` adverse excursion across T1 partial booking instead of overwriting with `liveCmp`.
+    * Implemented `INIT_SL_<tradeId>` property tracking across staging and fills, preventing trailed stops (True Net BE / 20-EMA) from distorting `initRisk` calculation in MFE_R / MAE_R.
+    * Implemented `appendVetoedTickersLog_` with real live CMP retrieval (expanded `allSyms` in `ingestArgonJsonPacket` to include vetoed/approved tickers), logging symbol, date, and live CMP to rolling property `AI_EVENT_VETO_AUDIT_LOG` and dedicated sheet tab `AI_Veto_Audit_Log` to audit AI alpha over 30+ trades.
   * **Python Layer 1 Modular Architecture (`scripts/core/`):**
     * Built `scripts/core/strategy.py`: `PredatorStrategy` with Minervini Stage 2, Delivery Surge, Episodic Pivot (+5% to +14%), Sector Cluster Momentum, and closing strength verification.
     * Built `scripts/core/risk_governor.py`: `RiskGovernor` with CAS/Wave 4 window timing, swing stop clamps [3.5%, 7.0%], True Net BE stop calculation, stagnation exit rules, and MFE/MAE computation.

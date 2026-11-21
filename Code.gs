@@ -2814,6 +2814,9 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
           props.setProperty("FILL_EPOCH_" + tradeId, String(now.getTime()));
           props.setProperty("HIGH_WM_" + tradeId, String(liveCmp));
           props.setProperty("LOW_WM_" + tradeId, String(liveCmp));
+          if (!props.getProperty("INIT_SL_" + tradeId)) {
+            props.setProperty("INIT_SL_" + tradeId, String(stopLoss));
+          }
           ticketSheet.getRange(r, 7).setValue(entryTrigger);
           ticketSheet.getRange(r, 12).setValue(qty);
           ticketSheet.getRange(r, 13).setValue(exposure);
@@ -2907,8 +2910,10 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
             }
             target1 = target2;
             status = "PARTIAL_T1_BOOKED";
-            props.setProperty("HIGH_WM_" + tradeId, String(liveCmp));
-            props.setProperty("LOW_WM_" + tradeId, String(liveCmp));
+            const curHighWm = Math.max(Number(props.getProperty("HIGH_WM_" + tradeId)) || liveCmp, liveCmp);
+            const curLowWm = Math.min(Number(props.getProperty("LOW_WM_" + tradeId)) || liveCmp, liveCmp);
+            props.setProperty("HIGH_WM_" + tradeId, String(curHighWm));
+            props.setProperty("LOW_WM_" + tradeId, String(curLowWm));
             ticketSheet.getRange(r, 10).setValue(target1);
             ticketSheet.getRange(r, 11).setValue(target2);
             ticketSheet.getRange(r, 17).setValue(status);
@@ -2936,8 +2941,10 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
               target1 = nextRunnerTarget;
               target2 = nextRunnerTarget;
               status = "PARTIAL_T1_BOOKED";
-              props.setProperty("HIGH_WM_" + tradeId, String(liveCmp));
-              props.setProperty("LOW_WM_" + tradeId, String(liveCmp));
+              const curHighWm = Math.max(Number(props.getProperty("HIGH_WM_" + tradeId)) || liveCmp, liveCmp);
+              const curLowWm = Math.min(Number(props.getProperty("LOW_WM_" + tradeId)) || liveCmp, liveCmp);
+              props.setProperty("HIGH_WM_" + tradeId, String(curHighWm));
+              props.setProperty("LOW_WM_" + tradeId, String(curLowWm));
 
               ticketSheet.getRange(r, 9).setValue(stopLoss);
               ticketSheet.getRange(r, 10).setValue(target1);
@@ -3215,11 +3222,13 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
               const openPx = (isGfDomFallback && cand.open) ? cand.open : (candFeed.todayOpen || candCmp);
               const highPx = (isGfDomFallback && cand.high && cand.high > cand.low) ? cand.high : (candFeed.high || candCmp);
               const lowPx = (isGfDomFallback && cand.low && cand.high > cand.low) ? cand.low : (candFeed.low || candCmp);
-              const vwapPx = (isGfDomFallback && candFeed.source === "GFINANCE_DOM_RT") ? candCmp : (candFeed.vwap || candCmp);
+              const vwapPx = isGfDomFallback ? candCmp : (candFeed.vwap || candCmp);
 
               // Confirm closing strength: green on day, above VWAP, AND closing in the top 25% of the day's range
-              const dayRange = Math.max(0.05, highPx - lowPx);
-              const rangePos = (candCmp - lowPx) / dayRange;
+              const effectiveHigh = Math.max(candCmp, highPx);
+              const effectiveLow = Math.min(candCmp, lowPx);
+              const dayRange = Math.max(0.05, effectiveHigh - effectiveLow);
+              const rangePos = (candCmp - effectiveLow) / dayRange;
               if (candCmp < openPx || candCmp < vwapPx || rangePos < 0.75) continue;
 
             // Compute realistic entry and recompute stop/targets directly from actual fill price
@@ -3271,6 +3280,7 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
               props.setProperty("FILL_EPOCH_" + newTradeId, String(now.getTime()));
               props.setProperty("HIGH_WM_" + newTradeId, String(candCmp));
               props.setProperty("LOW_WM_" + newTradeId, String(candCmp));
+              props.setProperty("INIT_SL_" + newTradeId, String(mocStopLoss));
               props.setProperty("SECTOR_GRP_" + newTradeId, candSecMap.macroGroup);
               activeMacroGroups.push(candSecMap.macroGroup);
 
@@ -3943,6 +3953,18 @@ function ingestArgonJsonPacket(rawText, sourceTag) {
       if (s && allSyms.indexOf(s) === -1) allSyms.push(s);
     });
   }
+  if (Array.isArray(packet.approvedTickers)) {
+    packet.approvedTickers.forEach(w => {
+      const s = (typeof w === "string" ? w : (w.symbol || w.ticker || "")).trim().toUpperCase();
+      if (s && allSyms.indexOf(s) === -1) allSyms.push(s);
+    });
+  }
+  if (Array.isArray(packet.vetoedTickers)) {
+    packet.vetoedTickers.forEach(w => {
+      const s = (typeof w === "string" ? w : (w.symbol || w.ticker || "")).trim().toUpperCase();
+      if (s && allSyms.indexOf(s) === -1) allSyms.push(s);
+    });
+  }
   const liveFeed = fetchBatch1MinCandles_(allSyms, true);
 
   const lock = LockService.getScriptLock();
@@ -4265,6 +4287,7 @@ function appendParsedTickets_(ticketSheet, picks, dateStr, tag, freeMisCash, fre
       props.setProperty("STAGE_HIGH_" + id, String(liveCmp));
       props.setProperty("STAGE_LOW_" + id, String(liveCmp));
       props.setProperty("CONV_SCALE_" + id, String(convScale));
+      props.setProperty("INIT_SL_" + id, String(sl));
       props.setProperty("ARCH_META_" + id, String(p.setupArchetype || "TREND_EMA9_PULLBACK") + "__" + String((memCfg && memCfg.activeRegime) || "TRENDING_BULL"));
       props.setProperty("SECTOR_GRP_" + id, String(bucketGroup));
 
@@ -4569,16 +4592,17 @@ function logAuditedTrade_(auditSheet, rowData, exitQty, entryPrice, exitPrice, c
   const props = PropertiesService.getScriptProperties();
   const highWm = Math.max(exitPrice, Number(props.getProperty("HIGH_WM_" + tradeId)) || entryPrice);
   const lowWm = Math.min(exitPrice, Number(props.getProperty("LOW_WM_" + tradeId)) || entryPrice);
-  const initSl = Number(rowData[8]) || (dir === "SHORT" ? entryPrice * 1.04 : entryPrice * 0.96);
+  const storedInitSl = Number(props.getProperty("INIT_SL_" + tradeId));
+  const initSl = (storedInitSl > 0) ? storedInitSl : (Number(rowData[8]) || (dir === "SHORT" ? entryPrice * 1.04 : entryPrice * 0.96));
   const initRisk = Math.max(0.1, Math.abs(entryPrice - initSl));
 
   const mfeR = dir === "SHORT"
-    ? Math.round(((entryPrice - lowWm) / initRisk) * 100) / 100
-    : Math.round(((highWm - entryPrice) / initRisk) * 100) / 100;
+    ? Math.max(0, Math.round(((entryPrice - lowWm) / initRisk) * 100) / 100)
+    : Math.max(0, Math.round(((highWm - entryPrice) / initRisk) * 100) / 100);
 
   const maeR = dir === "SHORT"
-    ? Math.round(((highWm - entryPrice) / initRisk) * 100) / 100
-    : Math.round(((entryPrice - lowWm) / initRisk) * 100) / 100;
+    ? Math.max(0, Math.round(((highWm - entryPrice) / initRisk) * 100) / 100)
+    : Math.max(0, Math.round(((entryPrice - lowWm) / initRisk) * 100) / 100);
 
   logAiTelemetryToSheet_("AUDIT_EXIT", finalStatus, symbol + " [" + dir + "] exit @ ₹" + exitPrice + " | Net: ₹" + Math.round(netPnL) + " | MFE: +" + mfeR + "R, MAE: -" + maeR + "R");
   appendExitMfeMaeLog_(tradeId, symbol, dir, mfeR, maeR, finalStatus, netPnL);
@@ -4619,7 +4643,17 @@ function appendVetoedTickersLog_(vetoedList, todayStr, liveFeed, ss) {
       const sym = (typeof item === "string" ? item : (item.symbol || item.ticker || "")).trim().toUpperCase();
       if (!sym) return;
       const reason = (typeof item === "object" && item.reason) ? item.reason : "AI Event Risk Veto";
-      const liveCmp = (liveFeed && liveFeed[sym] && liveFeed[sym].cmp) ? liveFeed[sym].cmp : 0;
+      const itemCmp = Number(typeof item === "object" ? (item.cmp || item.price || 0) : 0);
+      let liveCmp = (liveFeed && liveFeed[sym] && liveFeed[sym].cmp) ? liveFeed[sym].cmp : itemCmp;
+      if (!liveCmp || liveCmp <= 0) {
+        try {
+          const singleFeed = fetchBatch1MinCandles_([sym], true);
+          if (singleFeed && singleFeed[sym] && singleFeed[sym].cmp > 0) {
+            liveCmp = singleFeed[sym].cmp;
+          }
+        } catch (e) {}
+      }
+      liveCmp = Math.round(Number(liveCmp || 0) * 100) / 100;
 
       list.push({
         symbol: sym,
@@ -4634,10 +4668,11 @@ function appendVetoedTickersLog_(vetoedList, todayStr, liveFeed, ss) {
     if (list.length > 50) list = list.slice(-50);
     props.setProperty("AI_EVENT_VETO_AUDIT_LOG", JSON.stringify(list));
 
-    if (ss && newEntries.length > 0) {
-      let vetoSheet = ss.getSheetByName("AI_Veto_Audit_Log");
+    const targetSs = ss || SpreadsheetApp.getActiveSpreadsheet();
+    if (targetSs && newEntries.length > 0) {
+      let vetoSheet = targetSs.getSheetByName("AI_Veto_Audit_Log");
       if (!vetoSheet) {
-        vetoSheet = ss.insertSheet("AI_Veto_Audit_Log");
+        vetoSheet = targetSs.insertSheet("AI_Veto_Audit_Log");
         vetoSheet.getRange("A1:F1").setValues([["Timestamp", "Date", "Symbol", "CMP_At_Veto", "Veto_Reason", "Outcome"]])
           .setBackground("#1E293B").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(9);
       }
@@ -4663,7 +4698,7 @@ function clearTicketWatermarkProps_(tradeId) {
   if (!tradeId) return;
   try {
     const props = PropertiesService.getScriptProperties();
-    ["STAGE_INIT_", "ARCH_META_", "STAGE_HIGH_", "STAGE_LOW_", "CONV_SCALE_", "HIGH_WM_", "LOW_WM_", "STALL_SCALED_", "TIME_DECAY_75M_", "FILL_EPOCH_", "CREATE_EPOCH_", "SECTOR_GRP_", "PARABOLIC_TRAIL_"].forEach(prefix => {
+    ["STAGE_INIT_", "ARCH_META_", "STAGE_HIGH_", "STAGE_LOW_", "CONV_SCALE_", "HIGH_WM_", "LOW_WM_", "INIT_SL_", "STALL_SCALED_", "TIME_DECAY_75M_", "FILL_EPOCH_", "CREATE_EPOCH_", "SECTOR_GRP_", "PARABOLIC_TRAIL_"].forEach(prefix => {
       props.deleteProperty(prefix + tradeId);
     });
   } catch (e) {}
