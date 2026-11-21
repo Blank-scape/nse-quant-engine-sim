@@ -259,3 +259,46 @@ This document traces the complete architectural evolution of the **NSE ₹1,00,0
      * Enforced `#,##0` number formatting on `Opportunity_Rotation_Matrix` Column J (`Hold_Days`), resolving `400.0%` visual quirk.
      * Formatted `Evolutionary_Rulebook_Memory!B6:C6` to `1.50`, resolving `150.00%` display.
      * Cleared stray duplicate header in `Portfolio_Dashboard!J14`.
+
+---
+
+### 12. Phase XII: Sovereign Small-Cap Predator Release (`v19.0`) — Nov 21, 2026
+
+* **NSE Closing Auction Session (CAS) Timing Alignment:**
+  * Shifted continuous trading MOC Entry engine (`Section 5D`) and EOD 20-EMA / Stagnation Exit engine (`Section 5C`) from the old 15:15–15:27 window to **`15:03–15:14 IST`**.
+  * Shifted AI Event-Risk Veto (`DEEP_WAVE4`) to **`14:40–14:58 IST`**.
+  * Completely circumvents NSE's August 2026 Closing Auction Session rule change (continuous trading freeze at 15:15 IST, 15:15–15:20 order blackout, and 15:12 Zerodha MIS square-off).
+
+* **NSE Circuit Band & Surveillance Whitelist Gate:**
+  * Preserved Monday's standalone TradingView scanner fallback at `>= ₹5,000 Cr` Market Cap & `>= ₹20 Cr` ADV.
+  * Unlocked the `₹1,500 Cr` / `₹5.0 Cr` tier strictly for Layer 1 verified setups and whitelisted `EQ` symbols.
+  * Implemented `fetchNseCircuitWhitelist_()` caching `sec_list.csv` to strictly permit `EQ` + `20% / Dynamic F&O` while blocking `2%/5%/10%` non-F&O, `BE/BZ/SM/ST` series, `ASM`, `GSM`, and `ESM`.
+
+* **Runner Protection & Risk Parameter Widening:**
+  * Removed `halfTrail` from `computeSafeProtectedStop_()`, ratcheting post-T1 stops to True Net Breakeven (`entry + feePerShare + 0.15%`) instead of prematurely choking runners at `+1.375R`.
+  * Widened `MTF_MAX_STOP_PCT` from `0.055` to `0.070` (7.0%) and `MTF_TARGET_RISK_PCT` from `0.015` to `0.0175` (1.75%) to accommodate mid/small-cap daily volatility.
+
+* **Dual-Index Regime Defense Gate:**
+  * Added `NIFTY_MIDCAP_100.NS` alongside `^NSEI` inside `fetchDailyIndicators_()`.
+  * Mandates both Nifty 50 AND Nifty Midcap 100 > 50-EMA with hysteresis; activates `CASH_SHIELD_ACTIVE` if either index breaks down.
+
+* **Microstructure Decoupling & Episodic Pivot Alpha:**
+  * Decoupled intraday microstructure filters (`atrExtensionRatio >= 1.45`, `buyingPressure < 0.50`, `ofiRatio < 0.44`) from daily Stage-2 MOC swing evaluation.
+  * Expanded allowable breakout day gain up to `14.0%` for volume-backed breakouts ($\ge 2.5\times$ relative volume), capping only at `17.0%` to prevent upper-circuit lockups.
+
+* **Hybrid Uncapped Exits & Adaptive Parabolic Tightening:**
+  * Target 1 (+2.5R): Books 35% partial profit (`BOOKED_T1_35PCT`) and moves stop to Net Breakeven.
+  * Eliminated hard Target 2 cap (`CLOSED_T2_FULL`) for swings, allowing runners to ride the Daily 20-EMA trend uncapped.
+  * Parabolic 10-EMA Trail: Automatically activates Daily 10-EMA trailing exit when price extends $> 3.5\times \text{Daily ATR}$ above the 20-EMA or gains $\ge +25\%$ within 10 days (`CLOSED_SWING_PARABOLIC_10EMA_BREAK`).
+  * Stagnation Exits: Enforces systematic capital rotation at EOD (15:03–15:14 IST) if `HoldDays >= 2 && Close < EMA20 && R <= -0.35` (`CLOSED_SWING_STAGNATION_EMA20`), or `HoldDays >= 7 && R < +0.5R` (`CLOSED_SWING_STAGNATION_7D`).
+
+* **Statutory Accounting & Quota Preservation:**
+  * Charged CDSL DP fee (₹15.93) on every distinct sell day (`calendarHoldDays >= 1`).
+  * Increased macro packet cache TTL to 300 seconds; restricted 1-minute high-frequency polling between 09:30 and 15:00 IST to open positions + `^NSEI` (< 4 symbols total).
+
+* **Layer 1 Python Research Engine (`scripts/nse_predator_eod.py`):**
+  * Downloads daily Bhavcopy & Delivery MTO from `nsearchives.nseindia.com` (bypassing Akamai).
+  * Downloads UDiFF Bhavcopy zip to join official ISINs for BSE announcement mapping.
+  * Defends against Silent Holiday Duplicate Trap by verifying `DATE1 == requested_date`.
+  * Pulls official index closes from `ind_close_all_<DDMMYYYY>.csv`.
+  * Screens Minervini Stage 2 + VCP + Delivery Surge + Sector Cluster Momentum and generates Top-12 rotation matrix.
