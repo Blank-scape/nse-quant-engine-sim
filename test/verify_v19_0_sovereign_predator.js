@@ -306,9 +306,11 @@ console.log("\nTest 5: Testing Dual-Index Regime Gate in fetchDailyIndicators_ o
 {
   // 1. Setup healthy bull market indicators in cache
   const healthyNifty = { symbol: "^NSEI", dailyClose: 25800, ema50: 25000, ema20: 25400, ema10: 25600, dailyAtr: 200, barsCount: 200 };
-  const healthyMidcap = { symbol: "NIFTY_MIDCAP_100.NS", dailyClose: 62000, ema50: 60000, ema20: 61000, ema10: 61500, dailyAtr: 500, barsCount: 200 };
+  const healthyMidcap = { symbol: "^NSEMDCP50", dailyClose: 62000, ema50: 60000, ema20: 61000, ema10: 61500, dailyAtr: 500, barsCount: 200 };
 
   mockCacheStore["DAILY_IND_1Y__NSEI"] = JSON.stringify(healthyNifty);
+  mockCacheStore["DAILY_IND_1Y__NSEMDCP50"] = JSON.stringify(healthyMidcap);
+  mockCacheStore["DAILY_IND_1Y_MID150BEES_NS"] = JSON.stringify(healthyMidcap);
   mockCacheStore["DAILY_IND_1Y_NIFTY_MIDCAP_100_NS"] = JSON.stringify(healthyMidcap);
 
   // Call fetchDailyIndicators_ with empty array -> triggers cache hit branch!
@@ -317,7 +319,9 @@ console.log("\nTest 5: Testing Dual-Index Regime Gate in fetchDailyIndicators_ o
   assert.strictEqual(sheetCellValues["Portfolio_Dashboard!M5"], "RISK_ON (DUAL-REGIME > 50-EMA)", "Cell M5 must update on cache hit!");
 
   // 2. Setup Midcap breakdown while Nifty remains green
-  const brokenMidcap = { symbol: "NIFTY_MIDCAP_100.NS", dailyClose: 59000, ema50: 60000, ema20: 59500, ema10: 59200, dailyAtr: 500, barsCount: 200 };
+  const brokenMidcap = { symbol: "^NSEMDCP50", dailyClose: 59000, ema50: 60000, ema20: 59500, ema10: 59200, dailyAtr: 500, barsCount: 200 };
+  mockCacheStore["DAILY_IND_1Y__NSEMDCP50"] = JSON.stringify(brokenMidcap);
+  mockCacheStore["DAILY_IND_1Y_MID150BEES_NS"] = JSON.stringify(brokenMidcap);
   mockCacheStore["DAILY_IND_1Y_NIFTY_MIDCAP_100_NS"] = JSON.stringify(brokenMidcap);
 
   const res2 = sandbox.fetchDailyIndicators_([]);

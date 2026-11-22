@@ -465,8 +465,8 @@ function quickUpgradeAndDeployV11() {
   patchAllTabHeadersV90_(ss);
   installCleanUnifiedTriggers();
 
-  // Always initialize Dual-Index Regime Gate (Nifty 50 + Midcap 100 50-EMAs)
-  fetchDailyIndicators_(["^NSEI", "NIFTY_MIDCAP_100.NS"]);
+  // Always initialize Dual-Index Regime Gate (Nifty 50 + Midcap 50-EMAs)
+  fetchDailyIndicators_(["^NSEI", "^NSEMDCP50", "MID150BEES.NS"]);
 
   const isCurrentlyClosed = !isNseMarketOpenNow_(false);
   if (!isCurrentlyClosed) {
@@ -894,7 +894,15 @@ function mapTvSectorToNseIndex_(tvSector, symbol) {
 
 function fetchGlobalMacroAndFastWirePacket_(bypassCache) {
   const cache = CacheService.getScriptCache();
-  if (!bypassCache && cache) {
+  const nowMacroCheck = new Date();
+  const hhmmMacroCheck = Number(Utilities.formatDate(nowMacroCheck, "Asia/Kolkata", "HHmm"));
+  const todayStrMacroCheck = Utilities.formatDate(nowMacroCheck, "Asia/Kolkata", "yyyy-MM-dd");
+  const lastNiftyDate = PropertiesService.getScriptProperties().getProperty("NIFTY_LAST_BAR_DATE") || "";
+
+  // Bypass 300s cache at market open (09:15-09:30) if Nifty bar date has not caught up to today
+  const isMorningBarCatchup = hhmmMacroCheck >= 915 && hhmmMacroCheck <= 930 && isDateNseTradingDay_(nowMacroCheck) && (lastNiftyDate < todayStrMacroCheck);
+
+  if (!bypassCache && !isMorningBarCatchup && cache) {
     try {
       const cached = cache.get("CACHE_MACRO_PACKET_V160");
       if (cached) return JSON.parse(cached);
@@ -983,7 +991,7 @@ function fetchGlobalMacroAndFastWirePacket_(bypassCache) {
     const nowMacro = new Date();
     const hhmmNow = Number(Utilities.formatDate(nowMacro, "Asia/Kolkata", "HHmm"));
     const todayStrMacro = Utilities.formatDate(nowMacro, "Asia/Kolkata", "yyyy-MM-dd");
-    if (hhmmNow >= 922 && isDateNseTradingDay_(nowMacro) && indicators.NIFTY_50.latestBarDate < todayStrMacro) {
+    if (hhmmNow >= 930 && isDateNseTradingDay_(nowMacro) && indicators.NIFTY_50.latestBarDate < todayStrMacro) {
       PropertiesService.getScriptProperties().setProperty("NIFTY_LAST_BAR_DATE", "MARKET_HOLIDAY_" + todayStrMacro);
     } else {
       PropertiesService.getScriptProperties().setProperty("NIFTY_LAST_BAR_DATE", indicators.NIFTY_50.latestBarDate);
@@ -1046,7 +1054,8 @@ function fetchGlobalMacroAndFastWirePacket_(bypassCache) {
 function fetchDailyIndicators_(symbols) {
   const symList = Array.isArray(symbols) ? symbols.map(s => String(s || "").trim().toUpperCase()).filter(Boolean) : [];
   if (symList.indexOf("^NSEI") === -1) symList.push("^NSEI");
-  if (symList.indexOf("NIFTY_MIDCAP_100.NS") === -1) symList.push("NIFTY_MIDCAP_100.NS");
+  if (symList.indexOf("^NSEMDCP50") === -1) symList.push("^NSEMDCP50");
+  if (symList.indexOf("MID150BEES.NS") === -1) symList.push("MID150BEES.NS");
   const cache = CacheService.getScriptCache();
   const result = {};
   const missing = [];
@@ -1066,7 +1075,7 @@ function fetchDailyIndicators_(symbols) {
     try {
       const props = PropertiesService.getScriptProperties();
       const niftyRes = resMap["^NSEI"];
-      const midcapRes = resMap["NIFTY_MIDCAP_100.NS"];
+      const midcapRes = resMap["^NSEMDCP50"] || resMap["MID150BEES.NS"] || resMap["NIFTY_MIDCAP_100.NS"];
 
       if (niftyRes && niftyRes.ema50 > 0 && midcapRes && midcapRes.ema50 > 0) {
         const prevState = props.getProperty("NIFTY_REGIME_STATE") || "RISK_ON_ACTIVE";
@@ -1116,7 +1125,7 @@ function fetchDailyIndicators_(symbols) {
   }
 
   const reqs = missing.map((s, idx) => {
-    const ticker = (s === "^NSEI") ? "%5ENSEI" : (s.endsWith(".NS") ? encodeURIComponent(s) : encodeURIComponent(s + ".NS"));
+    const ticker = s.startsWith("^") ? encodeURIComponent(s) : (s.endsWith(".NS") ? encodeURIComponent(s) : encodeURIComponent(s + ".NS"));
     return {
       url: "https://" + (idx % 2 === 0 ? "query1" : "query2") + ".finance.yahoo.com/v8/finance/chart/" + ticker + "?interval=1d&range=1y",
       headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" },
@@ -4852,10 +4861,10 @@ function isNseMarketOpenNow_(ignoreTimeWindow) {
   const hhmm = Number(Utilities.formatDate(now, "Asia/Kolkata", "HHmm"));
   if (hhmm < 915 || hhmm > 1530) return false;
 
-  if (hhmm >= 922) {
+  if (hhmm >= 930) {
     const todayStr = Utilities.formatDate(now, "Asia/Kolkata", "yyyy-MM-dd");
     const lastNiftyDate = PropertiesService.getScriptProperties().getProperty("NIFTY_LAST_BAR_DATE") || "";
-    if (lastNiftyDate === "MARKET_HOLIDAY_" + todayStr || (lastNiftyDate !== "" && lastNiftyDate < todayStr)) return false;
+    if (lastNiftyDate === "MARKET_HOLIDAY_" + todayStr) return false;
   }
   return true;
 }
