@@ -245,10 +245,14 @@ class RiskGovernor:
         if is_swing:
             if current_active_exposure < equity:
                 rem_cash = max(0.0, equity - current_active_exposure)
-                if exposure > rem_cash and rem_cash >= entry_price:
+                if exposure > rem_cash:
+                    if rem_cash < entry_price:
+                        return PositionSizingResult(0, 0.0, 0.0, 0.0, "CNC_CASH (1x)")
                     qty = int(rem_cash // entry_price)
                     exposure = round(qty * entry_price, 2)
                     total_proj_exp = current_active_exposure + exposure
+                if qty < 1:
+                    return PositionSizingResult(0, 0.0, 0.0, 0.0, "CNC_CASH (1x)")
                 return PositionSizingResult(
                     qty=qty,
                     exposure=exposure,

@@ -121,3 +121,22 @@ class TestRiskGovernor:
         assert s3.segment == "CNC_CASH (1x)"
         assert s3.funded_loan == 0.0
         assert s1.exposure + s2.exposure + s3.exposure <= equity
+
+    def test_rem_cash_less_than_entry_price_edge_case(self):
+        """When remaining cash < entry price, sizing returns qty 0 without overspending."""
+        equity = 100000.0
+        entry = 2500.0
+        stop = 2380.0
+
+        # Scenario A: Remaining cash is ₹1,000 (< entry ₹2,500)
+        res_a = RiskGovernor.compute_bounded_volatility_parity_size(equity, entry, stop, current_active_exposure=99000.0)
+        assert res_a.qty == 0
+        assert res_a.exposure == 0.0
+        assert res_a.cash_margin == 0.0
+
+        # Scenario B: Remaining cash is ₹25,000 (>= entry ₹2,500) -> clamps to 10 shares
+        res_b = RiskGovernor.compute_bounded_volatility_parity_size(equity, entry, stop, current_active_exposure=75000.0)
+        assert res_b.qty == 10
+        assert res_b.exposure == 25000.0
+        assert res_b.segment == "CNC_CASH (1x)"
+        assert res_b.funded_loan == 0.0

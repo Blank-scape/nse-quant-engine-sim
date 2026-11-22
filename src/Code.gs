@@ -17,20 +17,18 @@
  * ============================================================================
  */
 
+const FRONTIER_REASONING_MODELS = [
+  "gemini-4-hydrogen",
+  "gemini-4-argon"
+];
+
 const FULL_FLASH_MODELS = [
   "gemini-3.8-flash",
-  "gemini-3.6-flash",
-  "gemini-2.5-flash",
-  "gemini-2.0-flash",
-  "gemini-1.5-flash"
+  "gemini-3.6-flash"
 ];
 
 const FLASH_LITE_MODELS = [
-  "gemini-3.5-flash-lite",
-  "gemini-3.1-flash-lite",
-  "gemini-2.5-flash-lite",
-  "gemini-2.0-flash-lite",
-  "gemini-1.5-flash-8b"
+  "gemini-3.5-flash-lite"
 ];
 
 const DEFAULT_BOOT_SEEDS = [
@@ -600,63 +598,71 @@ function callGeminiArgonInteractions_(promptText) {
   const prevIdx = Number(props.getProperty("LAST_KEY_ROTATION_IDX") || 0);
   const startKey = (prevIdx + 1) % apiKeys.length;
 
-  for (let k = 0; k < apiKeys.length; k++) {
-    const keyIdx = (startKey + k) % apiKeys.length;
-    const key = apiKeys[keyIdx];
+  for (let m = 0; m < FRONTIER_REASONING_MODELS.length; m++) {
+    const frontierModel = FRONTIER_REASONING_MODELS[m];
+    if (cache && cache.get("SKIP_404_" + frontierModel) === "TRUE") continue;
 
-    if (cache && cache.get("COOL_ARGON_K" + keyIdx) === "TRUE") continue;
+    for (let k = 0; k < apiKeys.length; k++) {
+      const keyIdx = (startKey + k) % apiKeys.length;
+      const key = apiKeys[keyIdx];
 
-    const url = "https://generativelanguage.googleapis.com/v1beta/interactions?key=" + key;
-    const reqBody = {
-      agent: "antigravity-preview-09-2026",
-      input: promptText,
-      environment: "remote",
-      agent_config: {
-        type: "antigravity",
-        model: "gemini-4-argon"
-      }
-    };
+      if (cache && cache.get("COOL_" + frontierModel + "_K" + keyIdx) === "TRUE") continue;
 
-    try {
-      const res = UrlFetchApp.fetch(url, {
-        method: "post",
-        contentType: "application/json",
-        payload: JSON.stringify(reqBody),
-        muteHttpExceptions: true
-      });
-
-      const code = res.getResponseCode();
-      if (code === 200) {
-        const body = JSON.parse(res.getContentText());
-        if (body.status === "completed" && body.steps && Array.isArray(body.steps)) {
-          const modelSteps = body.steps.filter(s => s.type === "model_output" || s.content);
-          const out = modelSteps.map(s => {
-            if (s.content && typeof s.content === "object" && s.content.text) return s.content.text;
-            if (typeof s.content === "string") return s.content;
-            return "";
-          }).filter(Boolean).join("\n");
-
-          if (out && out.trim().length > 5) {
-            props.setProperty("LAST_KEY_ROTATION_IDX", String(keyIdx));
-            const totalDayKey = "AI_TOTAL_CALLS_" + todayStr;
-            props.setProperty(totalDayKey, String((Number(props.getProperty(totalDayKey)) || 0) + 1));
-            props.setProperty("LAST_MODEL_USED", "gemini-4-argon (Key #" + (keyIdx + 1) + ")");
-            logAiTelemetryToSheet_("GEMINI_4_ARGON", "SUCCESS", "Key #" + (keyIdx + 1) + " | Tokens: " + (body.usage ? body.usage.total_tokens : "N/A"));
-            return out;
-          }
+      const url = "https://generativelanguage.googleapis.com/v1beta/interactions?key=" + key;
+      const reqBody = {
+        agent: "antigravity-preview-09-2026",
+        input: promptText,
+        environment: "remote",
+        agent_config: {
+          type: "antigravity",
+          model: frontierModel
         }
-      } else if (code === 429) {
-        if (cache) cache.put("COOL_ARGON_K" + keyIdx, "TRUE", 120);
-        continue;
-      } else if (code === 401 || code === 403) {
-        if (cache) cache.put("COOL_ARGON_K" + keyIdx, "TRUE", 3600);
-        continue;
-      } else if (code === 404 || code === 400) {
-        if (cache) cache.put("COOL_ARGON_K" + keyIdx, "TRUE", 600);
-        continue;
+      };
+
+      try {
+        const res = UrlFetchApp.fetch(url, {
+          method: "post",
+          contentType: "application/json",
+          payload: JSON.stringify(reqBody),
+          muteHttpExceptions: true
+        });
+
+        const code = res.getResponseCode();
+        if (code === 200) {
+          const body = JSON.parse(res.getContentText());
+          if (body.status === "completed" && body.steps && Array.isArray(body.steps)) {
+            const modelSteps = body.steps.filter(s => s.type === "model_output" || s.content);
+            const out = modelSteps.map(s => {
+              if (s.content && typeof s.content === "object" && s.content.text) return s.content.text;
+              if (typeof s.content === "string") return s.content;
+              return "";
+            }).filter(Boolean).join("\n");
+
+            if (out && out.trim().length > 5) {
+              props.setProperty("LAST_KEY_ROTATION_IDX", String(keyIdx));
+              const totalDayKey = "AI_TOTAL_CALLS_" + todayStr;
+              props.setProperty(totalDayKey, String((Number(props.getProperty(totalDayKey)) || 0) + 1));
+              props.setProperty("LAST_MODEL_USED", frontierModel + " (Key #" + (keyIdx + 1) + ")");
+              logAiTelemetryToSheet_("FRONTIER_AI", "SUCCESS", frontierModel + " Key #" + (keyIdx + 1) + " | Tokens: " + (body.usage ? body.usage.total_tokens : "N/A"));
+              return out;
+            }
+          }
+        } else if (code === 429) {
+          if (cache) cache.put("COOL_" + frontierModel + "_K" + keyIdx, "TRUE", 120);
+          continue;
+        } else if (code === 401 || code === 403) {
+          if (cache) cache.put("COOL_" + frontierModel + "_K" + keyIdx, "TRUE", 3600);
+          continue;
+        } else if (code === 404) {
+          if (cache) cache.put("SKIP_404_" + frontierModel, "TRUE", 21600);
+          break;
+        } else if (code === 400) {
+          if (cache) cache.put("COOL_" + frontierModel + "_K" + keyIdx, "TRUE", 600);
+          continue;
+        }
+      } catch (e) {
+        Logger.log(frontierModel + " interaction attempt error: " + e.message);
       }
-    } catch (e) {
-      Logger.log("Argon interaction attempt error: " + e.message);
     }
   }
   return "";
@@ -1251,9 +1257,9 @@ function fetchNseCircuitWhitelist_() {
         if (parts && parts.length >= 4) {
           const sym = String(parts[0] || "").replace(/"/g, "").trim().toUpperCase();
           const srs = String(parts[1] || "").replace(/"/g, "").trim().toUpperCase();
-          const band = String(parts[3] || "").replace(/"/g, "").trim();
+          const band = String(parts[3] || "").replace(/"/g, "").trim().toUpperCase();
           const rem = String(parts[4] || "").replace(/"/g, "").trim().toUpperCase();
-          if (srs === "EQ" && (band === "20" || band === "No Band" || band === "") && rem.indexOf("GSM") === -1 && rem.indexOf("ESM") === -1 && rem.indexOf("ASM") === -1) {
+          if (srs === "EQ" && (band === "20" || band === "NO BAND" || band === "") && rem.indexOf("GSM") === -1 && rem.indexOf("ESM") === -1 && rem.indexOf("ASM") === -1) {
             whitelist.push(sym);
           }
         }
@@ -3254,8 +3260,8 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
               props.setProperty("HIGH_WM_" + newTradeId, String(candCmp));
               props.setProperty("LOW_WM_" + newTradeId, String(candCmp));
               props.setProperty("INIT_SL_" + newTradeId, String(mocStopLoss));
-              props.setProperty("SECTOR_GRP_" + newTradeId, candSecMap.macroGroup);
-              activeMacroGroups.push(candSecMap.macroGroup);
+              props.setProperty("SECTOR_GRP_" + newTradeId, candMacroGroup);
+              activeMacroGroups.push(candMacroGroup);
 
               totalActiveExp += slotExp; // Increment total active exposure so next candidate sees updated leverage
               activeSwings.push(newRowVals);
@@ -4111,11 +4117,15 @@ function computeBoundedVolatilityParitySize_(equity, availSleeveMargin, isSwing,
       // 1x CNC Cash Delivery Mode: 3 base slots deploy 100% CNC with zero MTF debt
       // Clamp slot to remaining free cash if slight overshoot to prevent accidental MTF cliff
       const remCash = Math.max(0, equity - activeExp);
-      if (exposure > remCash && remCash >= entryPx) {
+      if (exposure > remCash) {
+        if (remCash < entryPx) {
+          return { qty: 0, exposure: 0, cashMargin: 0, fundedLoan: 0, segment: "CNC_CASH (1x)" };
+        }
         qty = Math.floor(remCash / entryPx);
         exposure = Math.round(qty * entryPx * 100) / 100;
         totalProjectedExposure = activeExp + exposure;
       }
+      if (qty < 1) return { qty: 0, exposure: 0, cashMargin: 0, fundedLoan: 0, segment: "CNC_CASH (1x)" };
       segment = "CNC_CASH (1x)";
       lev = 1;
       cashMargin = exposure;

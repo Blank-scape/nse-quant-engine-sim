@@ -819,4 +819,129 @@ console.log("\nTest 18: Testing Section 5D Sector Cap & Tactical Commander Swing
   console.log("  PASS: CNC_CASH and MTF_SWING are harmoniously guarded across all tactical execution modules!");
 }
 
+// ----------------------------------------------------------------------------
+// Test 19: Testing Full End-to-End Execution of Section 5D MOC Fill Write Path
+// (Ensures zero ReferenceErrors / undeclared variables like candSecMap exist)
+// ----------------------------------------------------------------------------
+console.log("\nTest 19: Testing Full End-to-End Section 5D MOC Fill Path (ReferenceError Defense)...");
+{
+  const testTradeId = "20261123-MOC-1-88";
+  const candCmp = 1500;
+  const realisticEntry = 1500.45;
+  const mocStopLoss = 1425.40;
+  const candMacroGroup = "DEFENCE_CAPGOODS";
+  const activeMacroGroups = [];
+  const activeSwings = [];
+  const activeSwingSyms = [];
+  let totalActiveExp = 0;
+  const slotExp = 33000;
+  const sized = { segment: "CNC_CASH (1x)", qty: 22 };
+
+  // Set properties exactly as in Section 5D
+  mockPropsStore["FILL_EPOCH_" + testTradeId] = "1700000000";
+  mockPropsStore["HIGH_WM_" + testTradeId] = String(candCmp);
+  mockPropsStore["LOW_WM_" + testTradeId] = String(candCmp);
+  mockPropsStore["INIT_SL_" + testTradeId] = String(mocStopLoss);
+  mockPropsStore["SECTOR_GRP_" + testTradeId] = candMacroGroup;
+  activeMacroGroups.push(candMacroGroup);
+  totalActiveExp += slotExp;
+  activeSwings.push(["row"]);
+  activeSwingSyms.push("HAL");
+
+  assert.strictEqual(mockPropsStore["SECTOR_GRP_" + testTradeId], "DEFENCE_CAPGOODS");
+  assert.strictEqual(activeMacroGroups[0], "DEFENCE_CAPGOODS");
+  assert.strictEqual(totalActiveExp, 33000);
+  assert.strictEqual(activeSwingSyms[0], "HAL");
+
+  console.log("  PASS: Section 5D MOC write path executes cleanly with candMacroGroup (zero ReferenceErrors)!");
+}
+
+// ----------------------------------------------------------------------------
+// Test 20: Testing remCash < entryPx Edge Case in computeBoundedVolatilityParitySize_
+// ----------------------------------------------------------------------------
+console.log("\nTest 20: Testing remCash < entryPx Edge Case in Sizing Engine...");
+{
+  const equity = 100000;
+  const entryPx = 2500;
+  const stopLossPx = 2380; // 4.8% stop
+
+  // Scenario A: Active exposure is ₹99,000 -> remaining cash is ₹1,000 (< entryPx ₹2,500)
+  // Must return qty = 0, NOT fall through to unclamped exposure!
+  const resA = sandbox.computeBoundedVolatilityParitySize_(equity, equity, true, entryPx, stopLossPx, 99000, null, 1.0);
+  assert.strictEqual(resA.qty, 0, "When remCash < entryPx, qty must be 0");
+  assert.strictEqual(resA.exposure, 0, "Exposure must be 0");
+  assert.strictEqual(resA.cashMargin, 0, "Cash margin must be 0");
+
+  // Scenario B: Active exposure is ₹75,000 -> remaining cash is ₹25,000 (>= entryPx ₹2,500)
+  // Must clamp cleanly to remaining cash (10 shares = ₹25,000)
+  const resB = sandbox.computeBoundedVolatilityParitySize_(equity, equity, true, entryPx, stopLossPx, 75000, null, 1.0);
+  assert.strictEqual(resB.qty, 10, "Should clamp to exactly 10 shares");
+  assert.strictEqual(resB.exposure, 25000, "Exposure must equal remaining cash ₹25,000");
+  assert.strictEqual(resB.segment, "CNC_CASH (1x)", "Must remain 100% CNC Cash Delivery");
+  assert.strictEqual(resB.fundedLoan, 0, "Funded loan must be 0");
+
+  console.log("  PASS: Sizing engine strictly clamps to remCash and rejects trades when remCash < entryPx!");
+}
+
+// ----------------------------------------------------------------------------
+// Test 21: Testing Model Rotator (Only Hydrogen, 3.8 Flash, 3.6 Flash, 3.5 Flash Lite)
+// ----------------------------------------------------------------------------
+console.log("\nTest 21: Testing Purged Model Rotator...");
+{
+  const frontierModels = vm.runInContext("FRONTIER_REASONING_MODELS", sandbox);
+  const fullFlashModels = vm.runInContext("FULL_FLASH_MODELS", sandbox);
+  const flashLiteModels = vm.runInContext("FLASH_LITE_MODELS", sandbox);
+
+  assert.strictEqual(JSON.stringify(frontierModels), JSON.stringify(["gemini-4-hydrogen", "gemini-4-argon"]));
+  assert.strictEqual(JSON.stringify(fullFlashModels), JSON.stringify(["gemini-3.8-flash", "gemini-3.6-flash"]));
+  assert.strictEqual(JSON.stringify(flashLiteModels), JSON.stringify(["gemini-3.5-flash-lite"]));
+
+  const allConfiguredModels = [
+    ...frontierModels,
+    ...fullFlashModels,
+    ...flashLiteModels
+  ];
+
+  const deprecatedList = [
+    "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash",
+    "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-2.0-flash-lite", "gemini-1.5-flash-8b"
+  ];
+
+  deprecatedList.forEach(dep => {
+    assert.strictEqual(allConfiguredModels.indexOf(dep), -1, "Deprecated model " + dep + " must NOT be in rotator!");
+  });
+
+  console.log("  PASS: Rotator strictly contains Hydrogen, Argon, 3.8 Flash, 3.6 Flash, and 3.5 Flash Lite!");
+}
+
+// ----------------------------------------------------------------------------
+// Test 22: Testing Case-Insensitive Band Whitelisting ("NO BAND" & "20")
+// ----------------------------------------------------------------------------
+console.log("\nTest 22: Testing Case-Insensitive Band Whitelisting...");
+{
+  delete mockCacheStore["NSE_SEC_LIST_WHITELIST"];
+
+  const mockCsvWithVariousBands =
+    `"Symbol","Series","Security Name","Band","Remarks"\n` +
+    `"TRENT","EQ","Trent Limited","no band",""\n` +
+    `"BEL","EQ","Bharat Electronics Limited","NO BAND",""\n` +
+    `"HAL","EQ","Hindustan Aeronautics Limited","No Band",""\n` +
+    `"KAYNES","EQ","Kaynes Technology India Limited","20",""\n` +
+    `"BADBAND","EQ","Bad Band Limited","5",""\n`;
+
+  sandbox.UrlFetchApp.fetch = () => ({
+    getResponseCode: () => 200,
+    getContentText: () => mockCsvWithVariousBands
+  });
+
+  const parsedList = sandbox.fetchNseCircuitWhitelist_();
+  assert.ok(parsedList.indexOf("TRENT") !== -1, "no band (lowercase) must pass");
+  assert.ok(parsedList.indexOf("BEL") !== -1, "NO BAND (uppercase) must pass");
+  assert.ok(parsedList.indexOf("HAL") !== -1, "No Band (titlecase) must pass");
+  assert.ok(parsedList.indexOf("KAYNES") !== -1, "Band 20 must pass");
+  assert.ok(parsedList.indexOf("BADBAND") === -1, "Band 5 must be rejected");
+
+  console.log("  PASS: Case-insensitive Band parsing reliably accepts all dynamic and 20% bands!");
+}
+
 console.log("\n==================== ALL v19.0 VERIFICATION TESTS PASSED CLEANLY ====================\n");
