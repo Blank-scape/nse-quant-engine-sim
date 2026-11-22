@@ -93,7 +93,7 @@ function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu("NSE Quant v18.3 SWING-FIRST SOVEREIGN")
     .addItem("1. Prepare Monday Clean Start (Purge Stale, Keep Swings & Arm v18.2)", "prepareMondayCleanStart")
-    .addItem("2. Quick Upgrade to v18.2, Preserve Swings & Arm Triggers", "quickUpgradeAndDeployV11")
+    .addItem("2. Quick Upgrade to v19.0.5, Preserve Swings & Arm Triggers", "quickUpgradeAndDeployV11")
     .addItem("3. Run 1-Min Pure-Math Price & Microstructure Radar Now", "runAutonomousCycleManual")
     .addItem("4. Force 3-Role Adversarial AI Council Strike Now", "forceRunAiBrainNow")
     .addItem("5. Force Deep-Research Wave (16-Slot 4-Bucket + News Radar)", "runBuiltInDeepSearchWave")
@@ -452,7 +452,7 @@ function installCleanUnifiedTriggers() {
   ScriptApp.newTrigger("runAutonomousCycle").timeBased().everyMinutes(1).create();
   ScriptApp.newTrigger("runRuthlessPostMarketAuditor").timeBased().everyDays(1).atHour(15).nearMinute(40).inTimezone("Asia/Kolkata").create();
 
-  Logger.log("Installed v18.0 SWING-FIRST SOVEREIGN Unified Triggers (1m runAutonomousCycle + 3:40 PM Auditor; zero 5m collision).");
+  Logger.log("Installed v19.0.5 SWING-FIRST SOVEREIGN Unified Triggers (1m runAutonomousCycle + 3:40 PM Auditor; zero 5m collision).");
 }
 
 function quickUpgradeAndDeployV11() {
@@ -465,15 +465,17 @@ function quickUpgradeAndDeployV11() {
   patchAllTabHeadersV90_(ss);
   installCleanUnifiedTriggers();
 
-  const isCurrentlyClosed = !isNseMarketOpenNow_(false);
-  runFastPriceAndTriggerRadar(isCurrentlyClosed);
-  seedDynamicWatchlistFromLiveScanners_(ss);
+  // Always initialize Dual-Index Regime Gate (Nifty 50 + Midcap 100 50-EMAs)
+  fetchDailyIndicators_(["^NSEI", "NIFTY_MIDCAP_100.NS"]);
 
+  const isCurrentlyClosed = !isNseMarketOpenNow_(false);
   if (!isCurrentlyClosed) {
+    runFastPriceAndTriggerRadar(false);
+    seedDynamicWatchlistFromLiveScanners_(ss);
     forceRunAiBrainNow();
   }
 
-  Logger.log("v18.0 SWING-FIRST SOVEREIGN Deployed: Lingering MIS Swept, 16-Row Two-Way Radar Synced & Unified Triggers Armed!");
+  Logger.log("v19.0.5 SWING-FIRST SOVEREIGN Deployed: Tab Headers Formatted, Triggers Armed, and Dual-Index Regime Gate Initialized!");
 }
 
 /**
@@ -4844,9 +4846,9 @@ function isDateNseTradingDay_(dateObj) {
 }
 
 function isNseMarketOpenNow_(ignoreTimeWindow) {
-  if (ignoreTimeWindow === true) return true;
   const now = new Date();
   if (!isDateNseTradingDay_(now)) return false;
+  if (ignoreTimeWindow === true) return true;
   const hhmm = Number(Utilities.formatDate(now, "Asia/Kolkata", "HHmm"));
   if (hhmm < 915 || hhmm > 1530) return false;
 
