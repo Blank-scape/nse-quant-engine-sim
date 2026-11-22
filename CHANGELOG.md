@@ -32,6 +32,9 @@ This document traces the complete architectural evolution of the **NSE ₹1,00,0
 | **v19.0** | 2026-11-21 | `CONSENSUS SOVEREIGN SMALL-CAP PREDATOR` | NSE CAS Window shift (15:03-15:14 IST), Layer 1 NSE Archives pipeline, Dual-Index Gate (Nifty + Midcap), True Net BE stop, and uncapped parabolic exits. |
 | **v19.0.1** | 2026-11-21 | `FORENSIC AUDIT REMEDIATION` | Cured activeSwingSyms ReferenceError, wired circuit whitelist, verified cache hit regime evaluation, and healed Day-1 premature stagnation exits. |
 | **v19.0.2** | 2026-11-22 | `SOVEREIGN 4-POINT ADDENDUM & PYTHON LAYER 1` | Fixed GFINANCE_DOM_RT rangePos=0 bug using TradingView intraday quotes; fixed Fail-Open AI_VETO_APPROVED_ bug using "VETOED_ALL"; guarded Intraday T1 logic (!isSwing) at strongContinuation & 70% ratchet; upgraded zero-cost telemetry (MFE_R/MAE_R & Veto Log); and modularized Python Layer 1 (Strategy, RiskGovernor, ZerodhaFriction) with 13-test pytest suite. |
+| **v19.0.3** | 2026-11-22 | `TELEMETRY AUDIT REMEDIATION` | Preserved `LOW_WM_` across T1 partial bookings, tracked persistent `INIT_SL_` to prevent trailed stops from distorting initial risk in MFE_R / MAE_R, fetched real-time CMP for AI Event Veto audit log, and bounded CAS high/low evaluation. |
+| **v19.0.4** | 2026-11-22 | `SURGICAL AUDIT REMEDIATION` | Fixed `fetchNseCircuitWhitelist_()` A–E truncation (removed `ScriptProperties` permanent poisoning, cached full ~2,200 symbols in `CacheService`, switched parser to `Utilities.parseCsv`), guarded 13:30 wave from erroneously writing `VETOED_ALL`, protected `+5%` to `+14%` Stage-2 swing breakouts from climax auto-flip (`!isSwingScanItem`), enforced 100% CNC base sizing (`0.333` cap), wired `cand.macroGroup`, removed stagnation exits from `PARTIAL_T1_BOOKED`, and wired `item.ema20/50`. |
+| **v19.0.5** | 2026-11-22 | `CONSENSUS SOVEREIGN SMALL-CAP PREDATOR` | Fixed Section 5D `candMacroGroup` `ReferenceError` on ticket write, added strict `remCash < entryPx` sizing rejection guard, enforced case-insensitive `NO BAND` circuit band matching, and purged all deprecated/unavailable models keeping strictly Hydrogen, Argon, 3.8 Flash, 3.6 Flash, and 3.5 Flash Lite across a 22-test JS suite and 15-test Python pytest suite. |
 
 ---
 
@@ -335,3 +338,44 @@ This document traces the complete architectural evolution of the **NSE ₹1,00,0
     * Built `scripts/core/zerodha_friction.py`: `ZerodhaFriction` model exactly mirroring 2026 statutory rules across CNC (1x), MTF (4x), and MIS (5x), including distinct sell day CDSL DP charges.
     * Created 13-test pytest test suite in `tests/test_strategy.py`, `tests/test_risk_governor.py`, and `tests/test_zerodha_friction.py` with 100% pass rate.
     * Modularized `scripts/nse_predator_eod.py` to import and utilize `scripts.core` for parity across GitHub Actions, CLI, and Google Colab 2019–2026 backtests.
+
+* **Telemetry Audit Remediation (v19.0.3 Patch):**
+  * **Watermark Preservation Across T1:** Corrected low watermark logic in T1 partial execution to `Math.min(existingLow, liveCmp)`, permanently preserving historical adverse excursions rather than overwriting with `liveCmp`.
+  * **Persistent Initial Risk (`INIT_SL_<tradeId>`):** Stored immutable initial stop loss at ticket staging and MOC fills, insulating MFE_R / MAE_R calculations from distortion caused by trailed Net-BE or 20-EMA stops.
+  * **Real CMP AI Veto Audit Log:** Aggregated vetoed and approved tickers into quote fetch arrays in `ingestArgonJsonPacket` so `appendVetoedTickersLog_` records real-time CMP values rather than ₹0.00 fallback placeholders.
+  * **CAS Surge Boundary:** Bounded `effectiveHigh = Math.max(candCmp, highPx)` and `effectiveLow = Math.min(candCmp, lowPx)` during DOM quote fallback to accurately capture afternoon breakout momentum.
+
+* **Surgical Audit Remediation (v19.0.4 Patch):**
+  * **Showstopper Whitelist Fix (`fetchNseCircuitWhitelist_`):**
+    * Removed `.slice(0, 1500)` from CacheService; all ~2,200 symbols serialize to ~26 KB (well within CacheService's 100 KB limit).
+    * Deleted `ScriptProperties` read/write fallback completely, preventing the 500-symbol alphabetical slice (letters A to D/E) from permanently poisoning the whitelist after the 6-hour cache expiry.
+    * Switched parser to native `Utilities.parseCsv(rawText)` to correctly parse quoted company names containing commas without column shifting.
+  * **Guarded 13:30 Wave from Erroneously Writing `VETOED_ALL`:**
+    * Narrowed condition from `.indexOf("WAVE4")` to `String(sourceTag || "").indexOf("EVENT_VETO") !== -1`, ensuring only the dedicated 14:50 Event Veto wave can trigger `"VETOED_ALL"`.
+  * **Protected Stage-2 Swing Breakouts from Climax Auto-Flip:**
+    * Added `!isSwingScanItem` to the climax auto-flip condition in `buildDeterministicSetupCandidates_()`, ensuring volume-backed +5% to +14% Episodic Pivots are never converted to intraday MIS shorts.
+  * **100% CNC Base Sizing & MTF Cliff Elimination:**
+    * Reduced `MAX_SLOT_EXPOSURE_PCT` to `0.333` (33.3% cap) in `BASE_GUARDRAILS` and Python `RiskGovernor`.
+    * Clamped slot exposure to remaining free cash (`equity - currentActiveExposure`), ensuring 3 base slots deploy 100% CNC Cash Delivery with ₹0 MTF loan and zero interest drag.
+  * **Completed Cross-Module Wires:**
+    * Section 5D Sector Cap: Fixed candidate sector mapping by reading `cand.macroGroup` directly (`cand.sector` was undefined).
+    * Removed stagnation exit block from `PARTIAL_T1_BOOKED`: Proven winners that achieved +2.5R exit solely via EOD 20-EMA / 10-EMA breakdown or Chandelier/Net BE stop.
+    * Wired newly fetched `item.ema20` and `item.ema50` into `isMtfCandidate`, and guarded tactical commander exits with `!isSwingSegment_(target.segment)`.
+
+* **Consensus Sovereign Small-Cap Predator (v19.0.5 Release):**
+  * **Cured Section 5D `ReferenceError: candSecMap is not defined`:**
+    * Replaced residual `candSecMap.macroGroup` references with `candMacroGroup` on ticket writing lines, preventing runtime crashes on MOC trade fills.
+    * Expanded JavaScript verification suite to 22 tests, adding full end-to-end execution of the Section 5D MOC ticket-writing path.
+  * **Sizing Engine `remCash < entryPx` Fallthrough Guard:**
+    * Added strict rejection when `activeExp < equity` but `remCash < entryPx` (e.g., ₹1,000 cash remaining for a ₹2,500 stock during drawdown), preventing accidental unclamped CNC cash over-spending.
+  * **Complete Model Rotator Purge:**
+    * Removed all deprecated/unavailable models (`gemini-2.5-flash`, `gemini-2.0-flash`, `gemini-1.5-flash`, `gemini-3.1-flash-lite`, `gemini-2.5-flash-lite`, `gemini-2.0-flash-lite`, `gemini-1.5-flash-8b`).
+    * Configured active rotator:
+      * **Tier 0 Frontier Reasoning:** `"gemini-4-hydrogen"` with automatic fallback to `"gemini-4-argon"` via Antigravity Interactions API with 404/429 caching.
+      * **Tier 1 Full Flash:** `"gemini-3.8-flash"`, `"gemini-3.6-flash"`.
+      * **Tier 2 Flash Lite:** `"gemini-3.5-flash-lite"`.
+  * **Case-Insensitive Band Parsing:**
+    * Converted circuit band comparison in `fetchNseCircuitWhitelist_()` to `.toUpperCase() === "NO BAND"` to match all capitalizations (`"No Band"`, `"no band"`, `"NO BAND"`).
+  * **Comprehensive Verification:**
+    * 22/22 JavaScript unit tests passing in `test/verify_v19_0_sovereign_predator.js`.
+    * 15/15 Python unit tests passing in `tests/` in 0.12s.
