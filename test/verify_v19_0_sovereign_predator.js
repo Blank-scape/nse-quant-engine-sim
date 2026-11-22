@@ -47,6 +47,22 @@ const sandbox = {
       if (fmt === "HHmm") return "1505";
       if (fmt === "yyyy-MM-dd") return "2026-11-23";
       return "2026-11-23 15:05:00";
+    },
+    parseCsv: (csvText) => {
+      const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
+      return lines.map(line => {
+        const row = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const c = line[i];
+          if (c === '"') { inQuotes = !inQuotes; }
+          else if (c === ',' && !inQuotes) { row.push(cur.trim()); cur = ''; }
+          else { cur += c; }
+        }
+        row.push(cur.trim());
+        return row;
+      });
     }
   },
   PropertiesService: {
@@ -645,6 +661,162 @@ console.log("\nTest 13: Testing Zero-Cost Telemetry Upgrade (MFE_R / MAE_R & Vet
   assert.strictEqual(lastRecord.maeR, 0.6, "MAE_R must be 0.60R");
 
   console.log("  PASS: sandbox.logAuditedTrade_ accurately calculates MFE_R (+3.00R) / MAE_R (0.60R) using INIT_SL_ despite trailed stop loss!");
+}
+
+// ----------------------------------------------------------------------------
+// Test 14: Testing fetchNseCircuitWhitelist_ CSV Parsing, Full Caching & No ScriptProp Truncation
+// ----------------------------------------------------------------------------
+console.log("\nTest 14: Testing fetchNseCircuitWhitelist_ CSV Parsing & Full Caching...");
+{
+  delete mockCacheStore["NSE_SEC_LIST_WHITELIST"];
+  delete mockPropsStore["NSE_SEC_LIST_WHITELIST"];
+
+  // Mock UrlFetchApp to return CSV data including commas inside company names and symbols across A-Z
+  const mockCsvData = 
+    `"Symbol","Series","Security Name","Band","Remarks"\n` +
+    `"ABB","EQ","ABB India Limited","20",""\n` +
+    `"ABCIND","EQ","ABC Industries, Limited","20",""\n` +
+    `"ESMTRAP","EQ","ESM Trap Company, Ltd.","20","ESM: Stage 2"\n` +
+    `"GSMTRAP","EQ","GSM Speculative, Ltd.","20","GSM: Stage 1"\n` +
+    `"T2TTRAP","BE","Trade to Trade Limited","20",""\n` +
+    `"BAND5TRAP","EQ","Five Percent Circuit Ltd","5",""\n` +
+    `"ZOMATO","EQ","Zomato Consumer, Ltd.","No Band",""\n` +
+    `"PRESTIGE","EQ","Prestige Estates Projects Limited","20",""\n`;
+
+  sandbox.UrlFetchApp.fetch = (url, options) => {
+    return {
+      getResponseCode: () => 200,
+      getContentText: () => mockCsvData
+    };
+  };
+
+  const list = sandbox.fetchNseCircuitWhitelist_();
+  assert.ok(Array.isArray(list), "Whitelist must be an array");
+  assert.ok(list.indexOf("ABB") !== -1, "ABB must be in whitelist");
+  assert.ok(list.indexOf("ABCIND") !== -1, "ABCIND (with comma in name) must be in whitelist");
+  assert.ok(list.indexOf("ZOMATO") !== -1, "ZOMATO (letter Z) must be in whitelist");
+  assert.ok(list.indexOf("PRESTIGE") !== -1, "PRESTIGE (letter P) must be in whitelist");
+  assert.ok(list.indexOf("ESMTRAP") === -1, "ESM must be excluded");
+  assert.ok(list.indexOf("GSMTRAP") === -1, "GSM must be excluded");
+  assert.ok(list.indexOf("T2TTRAP") === -1, "Series BE must be excluded");
+  assert.ok(list.indexOf("BAND5TRAP") === -1, "Band 5 must be excluded");
+
+  // Verify full list is cached in CacheService and NOT written to ScriptProperties
+  assert.ok(mockCacheStore["NSE_SEC_LIST_WHITELIST"], "Full whitelist must be cached in CacheService");
+  assert.strictEqual(mockPropsStore["NSE_SEC_LIST_WHITELIST"], undefined, "ScriptProperties must NOT store truncated whitelist!");
+
+  console.log("  PASS: fetchNseCircuitWhitelist_ correctly parses CSV with embedded commas and preserves A-Z symbols without ScriptProperties poisoning!");
+}
+
+// ----------------------------------------------------------------------------
+// Test 15: Testing DEEP_WAVE4_1330 Does NOT Write VETOED_ALL
+// ----------------------------------------------------------------------------
+console.log("\nTest 15: Testing DEEP_WAVE4_1330 Does NOT Write VETOED_ALL...");
+{
+  const todayStr = "2026-11-23";
+  delete mockPropsStore["AI_VETO_APPROVED_" + todayStr];
+
+  // 13:30 Wave packet without approvedTickers
+  const wave1330Packet = {
+    waveName: "DEEP_WAVE4_1330_CLOSING_RAMP",
+    marketRegime: "TRENDING_BULL",
+    watchlistRows: [{ symbol: "HAL" }, { symbol: "BEL" }]
+  };
+  sandbox.ingestArgonJsonPacket(JSON.stringify(wave1330Packet), "DEEP_WAVE4_1330_CLOSING_RAMP");
+  assert.strictEqual(mockPropsStore["AI_VETO_APPROVED_" + todayStr], undefined, "13:30 wave must NOT set VETOED_ALL!");
+
+  // 14:50 Event Veto packet with empty approvedTickers
+  const wave1450Packet = {
+    waveName: "DEEP_WAVE4_1450_EVENT_VETO",
+    approvedTickers: []
+  };
+  sandbox.ingestArgonJsonPacket(JSON.stringify(wave1450Packet), "DEEP_WAVE4_1450_EVENT_VETO");
+  assert.strictEqual(mockPropsStore["AI_VETO_APPROVED_" + todayStr], "VETOED_ALL", "Event Veto with 0 approved tickers must set VETOED_ALL!");
+
+  console.log("  PASS: Only EVENT_VETO sets VETOED_ALL, preventing 13:30 wave from accidentally aborting MOC fills!");
+}
+
+// ----------------------------------------------------------------------------
+// Test 16: Testing LONG -> SHORT Auto-Flip is Guarded by !isSwingScanItem
+// ----------------------------------------------------------------------------
+console.log("\nTest 16: Testing LONG -> SHORT Auto-Flip Guarded by !isSwingScanItem...");
+{
+  mockPropsStore["NIFTY_REGIME_STATE"] = "RISK_ON_ACTIVE";
+  mockCacheStore["NSE_SEC_LIST_WHITELIST"] = JSON.stringify(["MEGACAP_SWING", "MEGACAP_MIS"]);
+
+  const swingCandidate = {
+    symbol: "MEGACAP_SWING", close: 1000, changePct: 6.0, relVolume: 3.0, atrDaily: 30,
+    sma20: 950, sma50: 900, sma200: 800, pctFrom1MHigh: 2.0, perf1W: 5.0, perf1M: 10.0,
+    mcapCr: 25000, turnoverCr: 150, sector: "Technology", industry: "Software"
+  };
+  const misCandidate = {
+    symbol: "MEGACAP_MIS", close: 1000, changePct: 6.0, relVolume: 3.0, atrDaily: 30,
+    sma20: 950, sma50: 900, sma200: 800, pctFrom1MHigh: 2.0, perf1W: 5.0, perf1M: 10.0,
+    mcapCr: 25000, turnoverCr: 150, sector: "Technology", industry: "Software"
+  };
+
+  // Live feed showing high change but low buying pressure (climax condition)
+  const feedMap = {
+    "MEGACAP_SWING": { cmp: 1000, todayOpen: 940, vwap: 980, high: 1020, low: 940, buyingPressure: 0.40, vduRatio: 1.0, ofiRatio: 0.50 },
+    "MEGACAP_MIS": { cmp: 1000, todayOpen: 940, vwap: 980, high: 1020, low: 940, buyingPressure: 0.40, vduRatio: 1.0, ofiRatio: 0.50 }
+  };
+  const macroPacket = { indicators: { NIFTY_50: { changePct: 0.5, chg30mPct: 0.2 } }, intradayRegime: "TRENDING_BULL" };
+
+  // Pass MEGACAP_SWING as swing scan, MEGACAP_MIS as intra scan
+  const candidates = sandbox.buildDeterministicSetupCandidates_([swingCandidate], [misCandidate], [], feedMap, macroPacket, [], [], null);
+
+  const swingResult = candidates.find(c => c.symbol === "MEGACAP_SWING");
+  assert.ok(swingResult, "MEGACAP_SWING must be accepted as a Stage-2 Episodic Pivot");
+  assert.strictEqual(swingResult.direction, "LONG", "MEGACAP_SWING must NOT be flipped to SHORT!");
+
+  console.log("  PASS: Stage-2 swing breakouts are strictly protected from climax auto-flip!");
+}
+
+// ----------------------------------------------------------------------------
+// Test 17: Testing 100% CNC Base Sizing & Zero MTF Cliff on 3 Slots
+// ----------------------------------------------------------------------------
+console.log("\nTest 17: Testing 100% CNC Base Sizing & Zero MTF Cliff...");
+{
+  const equity = 100000;
+  const entryPx = 1000;
+  const stopLossPx = 955; // 4.5% stop
+
+  // Slot 1 (active exposure = 0)
+  const slot1 = sandbox.computeBoundedVolatilityParitySize_(equity, equity, true, entryPx, stopLossPx, 0, null, 1.0);
+  assert.strictEqual(slot1.segment, "CNC_CASH (1x)");
+  assert.strictEqual(slot1.fundedLoan, 0);
+  assert.ok(slot1.exposure <= 33333, "Slot 1 exposure must be capped to <= 33.3% of equity");
+
+  // Slot 2 (active exposure = slot1.exposure)
+  const slot2 = sandbox.computeBoundedVolatilityParitySize_(equity, equity, true, entryPx, stopLossPx, slot1.exposure, null, 1.0);
+  assert.strictEqual(slot2.segment, "CNC_CASH (1x)");
+  assert.strictEqual(slot2.fundedLoan, 0);
+
+  // Slot 3 (active exposure = slot1.exposure + slot2.exposure)
+  const active2 = slot1.exposure + slot2.exposure;
+  const slot3 = sandbox.computeBoundedVolatilityParitySize_(equity, equity, true, entryPx, stopLossPx, active2, null, 1.0);
+  assert.strictEqual(slot3.segment, "CNC_CASH (1x)", "Slot 3 must remain CNC_CASH (1x) with 0 loan!");
+  assert.strictEqual(slot3.fundedLoan, 0, "Slot 3 funded loan must be ₹0");
+  assert.ok(active2 + slot3.exposure <= equity, "Total 3-slot exposure must NOT breach cash equity!");
+
+  console.log("  PASS: 3 base swing slots deploy 100% CNC Cash Delivery with ₹0 MTF loan and zero interest drag!");
+}
+
+// ----------------------------------------------------------------------------
+// Test 18: Testing Section 5D Sector Cap Uses cand.macroGroup & Tactical Commander Guard
+// ----------------------------------------------------------------------------
+console.log("\nTest 18: Testing Section 5D Sector Cap & Tactical Commander Swing Guard...");
+{
+  // Test tactical commander guard: isSwingSegment_ protects CNC swing from 25m VWAP failure
+  const isCncSwing = sandbox.isSwingSegment_("CNC_CASH (1x)");
+  const isMtfSwing = sandbox.isSwingSegment_("MTF_SWING (4x)");
+  const isMisIntra = sandbox.isSwingSegment_("INTRADAY_MIS (5x)");
+
+  assert.strictEqual(isCncSwing, true, "CNC_CASH (1x) must be identified as swing");
+  assert.strictEqual(isMtfSwing, true, "MTF_SWING (4x) must be identified as swing");
+  assert.strictEqual(isMisIntra, false, "INTRADAY_MIS (5x) must NOT be swing");
+
+  console.log("  PASS: CNC_CASH and MTF_SWING are harmoniously guarded across all tactical execution modules!");
 }
 
 console.log("\n==================== ALL v19.0 VERIFICATION TESTS PASSED CLEANLY ====================\n");

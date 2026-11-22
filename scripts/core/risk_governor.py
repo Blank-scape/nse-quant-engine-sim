@@ -37,6 +37,7 @@ class RiskGovernor:
     MAX_ACTIVE_SWINGS = 3
     MAX_PER_SECTOR_GROUP = 2
     MAX_ACCOUNT_LEVERAGE = 1.0     # 1x account equity maximum total margin deployment
+    MAX_SLOT_EXPOSURE_PCT = 0.333  # 33.3% maximum equity exposure per trade slot (3 base slots = 100% CNC)
     MAX_PORTFOLIO_RISK_PER_TRADE = 0.0175  # 1.75% equity risk per swing setup
 
     # Stop Loss & Target Multiples
@@ -205,3 +206,74 @@ class RiskGovernor:
             mae_r = round((entry_price - low_wm) / init_risk, 2)
 
         return max(0.0, mfe_r), max(0.0, mae_r)
+
+    @classmethod
+    def compute_bounded_volatility_parity_size(
+        cls,
+        equity: float,
+        entry_price: float,
+        stop_loss_price: float,
+        current_active_exposure: float = 0.0,
+        is_swing: bool = True,
+        conviction_scale: float = 1.0
+    ) -> PositionSizingResult:
+        """
+        Computes volatility-parity position size capped to MAX_SLOT_EXPOSURE_PCT (33.3%).
+        Enforces 100% CNC Base sizing when current_active_exposure < equity with zero MTF debt.
+        """
+        if entry_price > 3500.0:
+            return PositionSizingResult(0, 0.0, 0.0, 0.0, "CNC_CASH (1x)")
+
+        conv_mult = min(1.12, max(0.75, conviction_scale))
+        target_risk = equity * (cls.MAX_PORTFOLIO_RISK_PER_TRADE if is_swing else 0.0075) * conv_mult
+        risk_per_share = max(entry_price * 0.005, abs(entry_price - stop_loss_price))
+
+        qty = int(target_risk // risk_per_share)
+        if qty < 1:
+            return PositionSizingResult(0, 0.0, 0.0, 0.0, "CNC_CASH (1x)")
+
+        max_slot_exp = equity * cls.MAX_SLOT_EXPOSURE_PCT
+        if qty * entry_price > max_slot_exp:
+            qty = int(max_slot_exp // entry_price)
+
+        if qty < 1:
+            return PositionSizingResult(0, 0.0, 0.0, 0.0, "CNC_CASH (1x)")
+
+        exposure = round(qty * entry_price, 2)
+        total_proj_exp = current_active_exposure + exposure
+
+        if is_swing:
+            if current_active_exposure < equity:
+                rem_cash = max(0.0, equity - current_active_exposure)
+                if exposure > rem_cash and rem_cash >= entry_price:
+                    qty = int(rem_cash // entry_price)
+                    exposure = round(qty * entry_price, 2)
+                    total_proj_exp = current_active_exposure + exposure
+                return PositionSizingResult(
+                    qty=qty,
+                    exposure=exposure,
+                    cash_margin=exposure,
+                    funded_loan=0.0,
+                    segment="CNC_CASH (1x)"
+                )
+            elif total_proj_exp <= equity * 2.0:
+                cash_margin = round(exposure / 4.0, 2)
+                funded_loan = round(exposure - cash_margin, 2)
+                return PositionSizingResult(
+                    qty=qty,
+                    exposure=exposure,
+                    cash_margin=cash_margin,
+                    funded_loan=funded_loan,
+                    segment="MTF_SWING (4x)"
+                )
+            else:
+                return PositionSizingResult(0, 0.0, 0.0, 0.0, "CNC_CASH (1x)")
+        else:
+            cash_margin = round(exposure / 5.0, 2)
+            return PositionSizingResult(
+                qty=qty,
+                exposure=exposure,
+                cash_margin=cash_margin,
+                funded_loan=0.0,
+                segment="INTRADAY_MIS (5x)"
+            )

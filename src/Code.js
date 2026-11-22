@@ -64,7 +64,7 @@ const BASE_GUARDRAILS = {
   MTF_MAX_STOP_PCT: 0.070,               // 7.00% maximum stop distance on Swing (Mid/smallcap calibrated)
   MTF_MIN_RR: 2.50,                      // >= 2.50:1 minimum Risk:Reward on Swing (T1 = +2.5R)
   MTF_TARGET_RISK_PCT: 0.0175,           // 1.75% of equity target risk per Swing trade (Strict Volatility Parity)
-  MAX_SLOT_EXPOSURE_PCT: 0.35,           // 35.0% maximum equity exposure per trade slot
+  MAX_SLOT_EXPOSURE_PCT: 0.333,          // 33.3% maximum equity exposure per trade slot (3 base slots = 100% CNC)
   MAX_ACCOUNT_LEVERAGE: 2.0,             // 2.0x maximum aggregate account leverage
   MAX_STOCK_PRICE: 3500,                 // Maximum CMP ₹3,500 (Prevents single-share over-risk)
   MIS_MIN_STOP_PCT: 0.006,               // 0.60% minimum stop distance on MIS Intraday
@@ -1235,13 +1235,6 @@ function fetchNseCircuitWhitelist_() {
       if (cached) return JSON.parse(cached);
     } catch (e) {}
   }
-  const props = PropertiesService.getScriptProperties();
-  if (props) {
-    try {
-      const propCached = props.getProperty("NSE_SEC_LIST_WHITELIST");
-      if (propCached) return JSON.parse(propCached);
-    } catch (e) {}
-  }
   const whitelist = [];
   try {
     const res = UrlFetchApp.fetch("https://nsearchives.nseindia.com/content/equities/sec_list.csv", {
@@ -1249,28 +1242,24 @@ function fetchNseCircuitWhitelist_() {
       muteHttpExceptions: true
     });
     if (res.getResponseCode() === 200) {
-      const lines = res.getContentText().split(/\r?\n/);
-      for (let i = 1; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line) continue;
-        const parts = line.split(",");
-        if (parts.length >= 4) {
-          const sym = parts[0].replace(/"/g, "").trim().toUpperCase();
-          const srs = parts[1].replace(/"/g, "").trim().toUpperCase();
-          const band = parts[3].replace(/"/g, "").trim();
-          const rem = (parts[4] || "").replace(/"/g, "").trim().toUpperCase();
+      const rawText = res.getContentText();
+      const rows = (typeof Utilities !== "undefined" && typeof Utilities.parseCsv === "function")
+        ? Utilities.parseCsv(rawText)
+        : rawText.split(/\r?\n/).map(l => l.split(","));
+      for (let i = 1; i < rows.length; i++) {
+        const parts = rows[i];
+        if (parts && parts.length >= 4) {
+          const sym = String(parts[0] || "").replace(/"/g, "").trim().toUpperCase();
+          const srs = String(parts[1] || "").replace(/"/g, "").trim().toUpperCase();
+          const band = String(parts[3] || "").replace(/"/g, "").trim();
+          const rem = String(parts[4] || "").replace(/"/g, "").trim().toUpperCase();
           if (srs === "EQ" && (band === "20" || band === "No Band" || band === "") && rem.indexOf("GSM") === -1 && rem.indexOf("ESM") === -1 && rem.indexOf("ASM") === -1) {
             whitelist.push(sym);
           }
         }
       }
-      if (whitelist.length > 0) {
-        if (cache) {
-          try { cache.put("NSE_SEC_LIST_WHITELIST", JSON.stringify(whitelist.slice(0, 1500)), 21600); } catch (e) {}
-        }
-        if (props) {
-          try { props.setProperty("NSE_SEC_LIST_WHITELIST", JSON.stringify(whitelist.slice(0, 500))); } catch (e) {}
-        }
+      if (whitelist.length > 0 && cache) {
+        try { cache.put("NSE_SEC_LIST_WHITELIST", JSON.stringify(whitelist), 21600); } catch (e) {}
       }
     }
   } catch (err) {
@@ -2134,7 +2123,8 @@ function buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, fee
     if (mcapCr < minMcapFloor || turnoverCr < minTurnoverFloor) continue;
 
     // Fix #4: Expanded LONG -> SHORT Auto-Flip (Exhaustion Gap, Failed ORB Trap, Climax Top, & VWAP/POC Breakdown on >=10,000 Cr Mcap)
-    if (prefDir === "LONG" && mcapCr >= BASE_GUARDRAILS.SHORT_MIN_MARKET_CAP_CR && turnoverCr >= BASE_GUARDRAILS.SHORT_MIN_TURNOVER_CR) {
+    // Guarded with !isSwingScanItem so multi-day Stage-2 swing breakouts (+5% to +14%) are never converted to MIS shorts
+    if (!isSwingScanItem && prefDir === "LONG" && mcapCr >= BASE_GUARDRAILS.SHORT_MIN_MARKET_CAP_CR && turnoverCr >= BASE_GUARDRAILS.SHORT_MIN_TURNOVER_CR) {
       const isExhaustionGap = isWindow1OpeningSniper && openGapPct > 3.2 && buyingPressure <= 0.34 && openToCmpPct < -0.25;
       const isFailedOrbTrap = isWindow2TrapAndSpring && dayHigh >= Math.min(pdh, orh15m) * 0.999 && cmp < orh15m && buyingPressure <= 0.38 && rs30m < 0;
       // Institutional Climax Exhaustion Law (fixes SAILIFE +7% trap: never require negative RS on an overextended blowoff top)
@@ -2164,9 +2154,12 @@ function buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, fee
         if (currentHhmm >= 935 && tapeStructure === "LOWER_HIGHS_BEARISH" && cmp < pocPrice && vwapZ < 0) continue;
       }
 
-      // Fix #8: Multi-Week Stage-2 MTF Gate (`sma20 >= sma50`, `cmp >= sma200 * 0.98`, `pctFrom1MHigh <= 5.5%`)
+      // Multi-Week Stage-2 MTF Gate (`ema20 >= ema50`, `cmp >= ema20 * 0.99`, `cmp >= sma200 * 0.98`, `pctFrom1MHigh <= 5.5%`)
+      const ema20Val = Number(item.ema20 || item.sma20 || cmp);
+      const ema50Val = Number(item.ema50 || item.sma50 || ema20Val);
       const isMtfCandidate = isSwingSegment_(mergedPool[i].prefSeg) &&
-        (sma20 >= sma50 * 0.995) &&
+        (cmp >= ema20Val * 0.99) &&
+        (ema20Val >= ema50Val * 0.995) &&
         (cmp >= sma200 * 0.98) &&
         (pctFrom1MHigh <= 5.5) &&
         perf1M >= -1.0;
@@ -3074,33 +3067,13 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
               const currentR = (dir === "SHORT") ? ((entryTrigger - liveCmp) / riskPerShare) : ((liveCmp - entryTrigger) / riskPerShare);
 
               // 1. EOD Active EMA Breakdown Exit
+              // 1. EOD Active EMA Breakdown Exit (10-EMA if parabolic, otherwise 20-EMA)
               if (activeTrailEma > 0 && liveCmp < activeTrailEma) {
                 const exitTag = isParabolic ? "CLOSED_SWING_PARABOLIC_10EMA_BREAK" : "CLOSED_SWING_20EMA_EOD_BREAK";
                 logAuditedTrade_(auditSheet, data[i], qty, entryTrigger, liveCmp, calendarHoldDays, exitTag, 0);
                 clearTicketWatermarkProps_(tradeId);
                 ticketSheet.getRange(r, 8).setValue(liveCmp);
                 ticketSheet.getRange(r, 17).setValue(exitTag);
-                ticketSheet.getRange(r, 18).setValue(0);
-                continue;
-              }
-
-              // 2. Stagnation Exits
-              // HoldDays >= 2 && Close < EMA20 && R <= -0.35
-              if (calendarHoldDays >= 2 && ema20 > 0 && liveCmp < ema20 && currentR <= -0.35) {
-                logAuditedTrade_(auditSheet, data[i], qty, entryTrigger, liveCmp, calendarHoldDays, "CLOSED_SWING_STAGNATION_EMA20", 0);
-                clearTicketWatermarkProps_(tradeId);
-                ticketSheet.getRange(r, 8).setValue(liveCmp);
-                ticketSheet.getRange(r, 17).setValue("CLOSED_SWING_STAGNATION_EMA20");
-                ticketSheet.getRange(r, 18).setValue(0);
-                continue;
-              }
-
-              // HoldDays >= 7 && R < +0.5R
-              if (calendarHoldDays >= 7 && currentR < 0.50) {
-                logAuditedTrade_(auditSheet, data[i], qty, entryTrigger, liveCmp, calendarHoldDays, "CLOSED_SWING_STAGNATION_7D", 0);
-                clearTicketWatermarkProps_(tradeId);
-                ticketSheet.getRange(r, 8).setValue(liveCmp);
-                ticketSheet.getRange(r, 17).setValue("CLOSED_SWING_STAGNATION_7D");
                 ticketSheet.getRange(r, 18).setValue(0);
                 continue;
               }
@@ -3211,8 +3184,8 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
               if (!isSwingSegment_(cand.segment) || cand.direction !== "LONG") continue;
 
               // Enforce max 2 positions per sector macro group
-              const candSecMap = mapTvSectorToNseIndex_(cand.sector, cand.symbol);
-              if (activeMacroGroups.filter(g => g === candSecMap.macroGroup).length >= 2) continue;
+              const candMacroGroup = cand.macroGroup || mapTvSectorToNseIndex_(cand.sector || "", cand.symbol).macroGroup;
+              if (activeMacroGroups.filter(g => g === candMacroGroup).length >= 2) continue;
 
               const candFeed = feedMap[cand.symbol] || { cmp: cand.cmp, todayOpen: cand.cmp, vwap: cand.cmp, high: cand.cmp, low: cand.cmp };
               const candCmp = candFeed.cmp || cand.cmp;
@@ -3639,7 +3612,7 @@ function executeAiTacticalCommander_(ss, cachedFeedMap, hhmm, todayStr, anomalyC
 
         const f = liveFeed[target.symbol] || cachedFeedMap[target.symbol];
         const livePx = (f && f.cmp > 0) ? f.cmp : target.liveCmp;
-        const isMtf = target.segment.indexOf("MTF") !== -1;
+        const isTargetSwing = isSwingSegment_(target.segment);
 
         if (act.action === "EXIT_AT_CMP" && (latestStatus === "ACTIVE_LIVE" || latestStatus === "PARTIAL_T1_BOOKED")) {
           const riskPerShare = Math.max(0.1, Math.abs(target.entryTrigger - target.stopLoss));
@@ -3647,7 +3620,7 @@ function executeAiTacticalCommander_(ss, cachedFeedMap, hhmm, todayStr, anomalyC
           const vwapNow = (f && f.vwap > 0) ? f.vwap : livePx;
           const unfavorVwap = (target.direction === "SHORT") ? (livePx > vwapNow) : (livePx < vwapNow);
 
-          if (!isMtf && target.minutesHeld >= 25 && unfavorVwap && grossR <= -0.65) {
+          if (!isTargetSwing && target.minutesHeld >= 25 && unfavorVwap && grossR <= -0.65) {
             logAuditedTrade_(auditSheet, target.rawRow, target.qty, target.entryTrigger, livePx, target.daysHeld, "CLOSED_COUNCIL_VWAP_FAILURE", 0);
             clearTicketWatermarkProps_(target.tradeId);
             ticketSheet.getRange(target.rowNum, 8).setValue(livePx);
@@ -3942,7 +3915,7 @@ function ingestArgonJsonPacket(rawText, sourceTag) {
     if (approvedSymsList.length > 0) {
       propsInst.setProperty("AI_VETO_APPROVED_" + todayStrNow, approvedSymsList.join(","));
     }
-  } else if (String(sourceTag || "").indexOf("WAVE4") !== -1 || String(packet.waveName || "").indexOf("WAVE4") !== -1) {
+  } else if (String(sourceTag || "").indexOf("EVENT_VETO") !== -1 || String(packet.waveName || "").indexOf("EVENT_VETO") !== -1) {
     propsInst.setProperty("AI_VETO_APPROVED_" + todayStrNow, "VETOED_ALL");
   }
 
@@ -4117,15 +4090,15 @@ function computeBoundedVolatilityParitySize_(equity, availSleeveMargin, isSwing,
   let qty = Math.floor(targetRupeeRisk / riskPerShare);
   if (qty < 1) return { qty: 0, exposure: 0, cashMargin: 0, fundedLoan: 0, segment: "CNC_CASH (1x)" };
 
-  // Cap individual slot exposure to <= 35% of cash equity
+  // Cap individual slot exposure to <= 33.3% of cash equity
   const maxSlotExposure = equity * BASE_GUARDRAILS.MAX_SLOT_EXPOSURE_PCT;
   if (qty * entryPx > maxSlotExposure) {
     qty = Math.floor(maxSlotExposure / entryPx);
   }
   if (qty < 1) return { qty: 0, exposure: 0, cashMargin: 0, fundedLoan: 0, segment: "CNC_CASH (1x)" };
 
-  const exposure = Math.round(qty * entryPx * 100) / 100;
-  const totalProjectedExposure = (Number(currentActiveExposure) || 0) + exposure;
+  let exposure = Math.round(qty * entryPx * 100) / 100;
+  let totalProjectedExposure = (Number(currentActiveExposure) || 0) + exposure;
 
   let segment = "CNC_CASH (1x)";
   let lev = 1;
@@ -4133,14 +4106,22 @@ function computeBoundedVolatilityParitySize_(equity, availSleeveMargin, isSwing,
   let fundedLoan = 0;
 
   if (isSwing) {
-    if (totalProjectedExposure <= equity) {
-      // 1x CNC Cash Delivery Mode (Zero MTF interest, zero brokerage, zero pledge)
+    const activeExp = Number(currentActiveExposure) || 0;
+    if (activeExp < equity) {
+      // 1x CNC Cash Delivery Mode: 3 base slots deploy 100% CNC with zero MTF debt
+      // Clamp slot to remaining free cash if slight overshoot to prevent accidental MTF cliff
+      const remCash = Math.max(0, equity - activeExp);
+      if (exposure > remCash && remCash >= entryPx) {
+        qty = Math.floor(remCash / entryPx);
+        exposure = Math.round(qty * entryPx * 100) / 100;
+        totalProjectedExposure = activeExp + exposure;
+      }
       segment = "CNC_CASH (1x)";
       lev = 1;
       cashMargin = exposure;
       fundedLoan = 0;
     } else if (totalProjectedExposure <= equity * BASE_GUARDRAILS.MAX_ACCOUNT_LEVERAGE) {
-      // 4x MTF Swing Mode
+      // 4x MTF Swing Mode (Only when base cash is fully deployed and additional margin is authorized)
       segment = "MTF_SWING (4x)";
       lev = 4;
       cashMargin = Math.round((exposure / lev) * 100) / 100;

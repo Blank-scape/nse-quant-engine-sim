@@ -98,3 +98,26 @@ class TestRiskGovernor:
 
         assert mfe_r == pytest.approx(3.0, 0.01)
         assert mae_r == pytest.approx(0.8, 0.01)
+
+    def test_bounded_volatility_parity_sizing_cnc_base(self):
+        """Verifies 3 base slots deploy 100% CNC without accidental MTF loans or interest drag."""
+        equity = 100000.0
+        entry = 1000.0
+        stop = 955.0 # 4.5% stop
+
+        # Slot 1
+        s1 = RiskGovernor.compute_bounded_volatility_parity_size(equity, entry, stop, current_active_exposure=0.0)
+        assert s1.segment == "CNC_CASH (1x)"
+        assert s1.funded_loan == 0.0
+        assert s1.exposure <= 33333.0
+
+        # Slot 2
+        s2 = RiskGovernor.compute_bounded_volatility_parity_size(equity, entry, stop, current_active_exposure=s1.exposure)
+        assert s2.segment == "CNC_CASH (1x)"
+        assert s2.funded_loan == 0.0
+
+        # Slot 3
+        s3 = RiskGovernor.compute_bounded_volatility_parity_size(equity, entry, stop, current_active_exposure=s1.exposure + s2.exposure)
+        assert s3.segment == "CNC_CASH (1x)"
+        assert s3.funded_loan == 0.0
+        assert s1.exposure + s2.exposure + s3.exposure <= equity
