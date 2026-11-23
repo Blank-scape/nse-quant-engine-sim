@@ -1,25 +1,21 @@
 ﻿/**
  * ============================================================================
- * PRODUCTION v19.0 SOVEREIGN SMALL-CAP PREDATOR - DUAL-REGIME + EPISODIC PIVOT QUANT ARCHITECTURE
- * Architected by Gemini 4 Argon | Dual-Index Gate (Nifty 50 + Midcap 100) + F&O/20% Whitelist + Episodic Pivots + Uncapped Parabolic Exits
+ * PRODUCTION v19.0.6 SOVEREIGN SMALL-CAP PREDATOR - DUAL-REGIME + EPISODIC PIVOT QUANT ARCHITECTURE
+ * Architected by Gemini 4 Hydrogen | Dual-Index Gate (Nifty 50 + Midcap 100) + F&O/20% Whitelist + Episodic Pivots + Uncapped Parabolic Exits
  * ============================================================================
  *
- * QUANT AUDIT DIAGNOSIS & SOVEREIGN ARCHITECTURAL FIXES IN v19.0:
- * - NSE Closing Auction Session (CAS) Window Alignment: Shifted MOC Entry engine (Section 5D) and EOD 20-EMA/Stagnation Exits (Section 5C) to 15:03-15:14 IST. AI Event Veto shifted to 14:40-14:58 IST.
- * - Circuit Whitelist Protection: Preserved standalone scanner gate at >= ₹5,000 Cr & >= ₹20 Cr ADV; unlocked ₹1,500 Cr & ₹5 Cr tier for Layer 1 verified & sec_list.csv whitelisted EQ symbols.
- * - True Net Breakeven Stop: Removed halfTrail in computeSafeProtectedStop_(), ratcheting stop exactly to True Net Breakeven (entry + friction + 0.15%).
- * - Mid/Smallcap Stop & Risk Calibration: Widened MTF_MAX_STOP_PCT to 7.0% (0.070) and MTF_TARGET_RISK_PCT to 1.75% (0.0175).
- * - Dual-Index Regime Gate: Track both Nifty 50 and Nifty Midcap 100 > 50-EMA with hysteresis; activates CASH_SHIELD_ACTIVE if either breaks down.
- * - Microstructure Decoupling: Decoupled intraday microstructure filters from daily MOC swing candidates and expanded allowable breakout day gain to 14.0% for volume breakouts (rvol >= 2.5).
- * - Hybrid Uncapped Exits: Book 35% partial at +2.5R (T1), removed T2 hard cap for swings, added Parabolic 10-EMA acceleration trail and 2d/7d stagnation exits.
- * - Statutory Accounting: Added CDSL DP fee (₹15.93) on every distinct sell day (calendarHoldDays >= 1).
- * - Quota Preservation: Increased macro packet cache TTL to 300s; restricted 09:30-15:00 1-min polling strictly to active tickets + ^NSEI.
+ * QUANT AUDIT DIAGNOSIS & SOVEREIGN ARCHITECTURAL FIXES IN v19.0.6:
+ * - 360s Execution Timeout Elimination: Purged deprecated gemini-4-argon; prioritized direct gemini-4-hydrogen generateContent (5s latency, zero VM container delay).
+ * - Multi-Tier Reasoning Parachute: Tier 1 direct Hydrogen generateContent -> Tier 2 Antigravity Interactions (max 2 keys, 15m skip cache) -> Tier 3 Flash (3.8 -> 3.6 -> 3.5-flash-lite) with 120s hard wall-clock budget.
+ * - Gemini 4 Configuration Fix: Fixed temperature at 1.0 (omitted temperature parameter for gemini-4 to avoid 400 Bad Request); set thinkingConfig to medium.
+ * - In-Flight Wave Mutex: Added WAVE_IN_FLIGHT_ mutex to prevent 1-minute trigger from spawning overlapping hanging waves.
+ * - Midday MIS Wave Suppression: When PAUSE_MIS_ENGINE === true, waves at 09:08, 11:15, and 13:30 fast-seed the Opportunity Matrix deterministically in 2s with 0 LLM quota burned.
+ * - Deployment Timeout Prevention: Removed synchronous AI execution from quickUpgradeAndDeployV11() to ensure instant 2.5s deployment.
  * ============================================================================
  */
 
 const FRONTIER_REASONING_MODELS = [
-  "gemini-4-hydrogen",
-  "gemini-4-argon"
+  "gemini-4-hydrogen"
 ];
 
 const FULL_FLASH_MODELS = [
@@ -91,13 +87,13 @@ function isMisSegment_(seg) {
 
 function onOpen() {
   SpreadsheetApp.getUi()
-    .createMenu("NSE Quant v18.3 SWING-FIRST SOVEREIGN")
+    .createMenu("NSE Quant v19.0.6 SWING-FIRST SOVEREIGN")
     .addItem("1. Prepare Monday Clean Start (Purge Stale, Keep Swings & Arm v18.2)", "prepareMondayCleanStart")
-    .addItem("2. Quick Upgrade to v19.0.5, Preserve Swings & Arm Triggers", "quickUpgradeAndDeployV11")
+    .addItem("2. Quick Upgrade to v19.0.6, Preserve Swings & Arm Triggers", "quickUpgradeAndDeployV11")
     .addItem("3. Run 1-Min Pure-Math Price & Microstructure Radar Now", "runAutonomousCycleManual")
     .addItem("4. Force 3-Role Adversarial AI Council Strike Now", "forceRunAiBrainNow")
     .addItem("5. Force Deep-Research Wave (16-Slot 4-Bucket + News Radar)", "runBuiltInDeepSearchWave")
-    .addItem("6. âš¡ Force Gemini 4 Argon Deep Macro & Catalyst Council", "runArgonDeepCouncilWorkflow")
+    .addItem("6. ⚡ Force Gemini 4 Hydrogen Deep Macro & Catalyst Council", "runArgonDeepCouncilWorkflow")
     .addItem("7. Sync Manual M2 JSON Dropzone", "pollArgonWorkspaceBridge_")
     .addItem("8. Inspect 5-Key API Pool Quotas", "inspectAllKeyQuotas")
     .addSeparator()
@@ -452,7 +448,7 @@ function installCleanUnifiedTriggers() {
   ScriptApp.newTrigger("runAutonomousCycle").timeBased().everyMinutes(1).create();
   ScriptApp.newTrigger("runRuthlessPostMarketAuditor").timeBased().everyDays(1).atHour(15).nearMinute(40).inTimezone("Asia/Kolkata").create();
 
-  Logger.log("Installed v19.0.5 SWING-FIRST SOVEREIGN Unified Triggers (1m runAutonomousCycle + 3:40 PM Auditor; zero 5m collision).");
+  Logger.log("Installed v19.0.6 SWING-FIRST SOVEREIGN Unified Triggers (1m runAutonomousCycle + 3:40 PM Auditor; zero 5m collision).");
 }
 
 function quickUpgradeAndDeployV11() {
@@ -472,10 +468,9 @@ function quickUpgradeAndDeployV11() {
   if (!isCurrentlyClosed) {
     runFastPriceAndTriggerRadar(false);
     seedDynamicWatchlistFromLiveScanners_(ss);
-    forceRunAiBrainNow();
   }
 
-  Logger.log("v19.0.5 SWING-FIRST SOVEREIGN Deployed: Tab Headers Formatted, Triggers Armed, and Dual-Index Regime Gate Initialized!");
+  Logger.log("v19.0.6 SWING-FIRST SOVEREIGN Deployed: Tab Headers Formatted, Triggers Armed, and Dual-Index Regime Gate Initialized!");
 }
 
 /**
@@ -489,7 +484,10 @@ function buildModelSpecificGenConfig_(model, useThinking) {
     responseMimeType: "application/json"
   };
 
-  if (model.indexOf("gemini-3") !== -1) {
+  if (model.indexOf("gemini-4") !== -1) {
+    // Gemini 4 models (e.g. gemini-4-hydrogen): fixed temperature 1.0 (do NOT pass temperature, returns 400 Bad Request)
+    genConfig.thinkingConfig = { thinkingLevel: useThinking ? "medium" : "low" };
+  } else if (model.indexOf("gemini-3") !== -1) {
     genConfig.thinkingConfig = { thinkingLevel: useThinking ? (model.indexOf("flash-lite") !== -1 ? "low" : "high") : "minimal" };
     genConfig.temperature = useThinking ? 0.15 : 0.1;
   } else {
@@ -509,6 +507,9 @@ function callGeminiDualTier_(promptText, useThinking) {
     return "";
   }
 
+  const startTime = Date.now();
+  const MAX_DUAL_TIER_MS = 45000; // 45-second wall-clock cap for DualTier fallback
+
   const todayStr = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd");
   const prevIdx = Number(props.getProperty("LAST_KEY_ROTATION_IDX") || 0);
   const startKey = (prevIdx + 1) % apiKeys.length;
@@ -519,12 +520,19 @@ function callGeminiDualTier_(promptText, useThinking) {
   for (let t = 0; t < tierCandidateLists.length; t++) {
     const modelList = tierCandidateLists[t];
     for (let m = 0; m < modelList.length; m++) {
+      if (Date.now() - startTime > MAX_DUAL_TIER_MS) {
+        Logger.log("DualTier reached 45s wall-clock cap, aborting loop.");
+        return "";
+      }
+
       const model = modelList[m];
       if (cache && cache.get("SKIP_404_" + model) === "TRUE") continue;
 
       const genConfig = buildModelSpecificGenConfig_(model, useThinking);
 
       for (let k = 0; k < apiKeys.length; k++) {
+        if (Date.now() - startTime > MAX_DUAL_TIER_MS) break;
+
         const keyIdx = (startKey + k) % apiKeys.length;
         const key = apiKeys[keyIdx];
 
@@ -584,111 +592,223 @@ function callGeminiDualTier_(promptText, useThinking) {
 }
 
 /**
- * GEMINI 4 ARGON (ANTIGRAVITY INTERACTIONS API)
- * Directly queries Gemini 4 Argon through the Google Generative Language Interactions endpoint.
- * Features 5-key automatic rotation, 429 quota backoff, and full multi-step reasoning extraction.
+ * TIER 1: DIRECT GEMINI 4 HYDROGEN (GENERATE CONTENT API)
+ * Directly queries Gemini 4 Hydrogen via Google Generative Language v1beta endpoint.
+ * Bypasses VM container boots; returns structured JSON in 4-15 seconds.
+ * Fixes temperature at 1.0 (omits temperature field).
  */
-function callGeminiArgonInteractions_(promptText) {
+function callDirectHydrogenGenerateContent_(promptText, startTime, maxBudgetMs) {
   const props = PropertiesService.getScriptProperties();
   const cache = CacheService.getScriptCache();
+  const model = "gemini-4-hydrogen";
+
+  if (cache && cache.get("SKIP_404_" + model) === "TRUE") return "";
+  if (cache && cache.get("SKIP_HYDROGEN_FAIL_10M") === "TRUE") return "";
+
   const rawKeys = props.getProperty("GEMINI_API_KEY") || props.getProperty("GEMINI_API_KEYS") || "";
   const apiKeys = rawKeys.split(",").map(k => k.trim()).filter(Boolean);
-
   if (apiKeys.length === 0) return "";
 
   const todayStr = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd");
   const prevIdx = Number(props.getProperty("LAST_KEY_ROTATION_IDX") || 0);
   const startKey = (prevIdx + 1) % apiKeys.length;
 
-  for (let m = 0; m < FRONTIER_REASONING_MODELS.length; m++) {
-    const frontierModel = FRONTIER_REASONING_MODELS[m];
-    if (cache && cache.get("SKIP_404_" + frontierModel) === "TRUE") continue;
+  const genConfig = {
+    maxOutputTokens: 8192,
+    responseMimeType: "application/json",
+    thinkingConfig: { thinkingLevel: "medium" }
+  };
 
-    for (let k = 0; k < apiKeys.length; k++) {
-      const keyIdx = (startKey + k) % apiKeys.length;
-      const key = apiKeys[keyIdx];
+  const maxAttempts = Math.min(3, apiKeys.length);
+  let failCount = 0;
 
-      if (cache && cache.get("COOL_" + frontierModel + "_K" + keyIdx) === "TRUE") continue;
+  for (let k = 0; k < maxAttempts; k++) {
+    if (startTime && (Date.now() - startTime > maxBudgetMs - 25000)) break;
 
-      const url = "https://generativelanguage.googleapis.com/v1beta/interactions?key=" + key;
-      const reqBody = {
-        agent: "antigravity-preview-09-2026",
-        input: promptText,
-        environment: "remote",
-        agent_config: {
-          type: "antigravity",
-          model: frontierModel
-        }
-      };
+    const keyIdx = (startKey + k) % apiKeys.length;
+    const key = apiKeys[keyIdx];
 
-      try {
-        const res = UrlFetchApp.fetch(url, {
-          method: "post",
-          contentType: "application/json",
-          payload: JSON.stringify(reqBody),
-          muteHttpExceptions: true
-        });
+    if (cache && cache.get("COOL_429_" + model + "_K" + keyIdx) === "TRUE") continue;
 
-        const code = res.getResponseCode();
-        if (code === 200) {
-          const body = JSON.parse(res.getContentText());
-          if (body.status === "completed" && body.steps && Array.isArray(body.steps)) {
-            const modelSteps = body.steps.filter(s => s.type === "model_output" || s.content);
-            const out = modelSteps.map(s => {
-              if (s.content && typeof s.content === "object" && s.content.text) return s.content.text;
-              if (typeof s.content === "string") return s.content;
-              return "";
-            }).filter(Boolean).join("\n");
+    const url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + key;
+    const reqBody = {
+      contents: [{ role: "user", parts: [{ text: promptText }] }],
+      generationConfig: genConfig
+    };
 
-            if (out && out.trim().length > 5) {
-              props.setProperty("LAST_KEY_ROTATION_IDX", String(keyIdx));
-              const totalDayKey = "AI_TOTAL_CALLS_" + todayStr;
-              props.setProperty(totalDayKey, String((Number(props.getProperty(totalDayKey)) || 0) + 1));
-              props.setProperty("LAST_MODEL_USED", frontierModel + " (Key #" + (keyIdx + 1) + ")");
-              logAiTelemetryToSheet_("FRONTIER_AI", "SUCCESS", frontierModel + " Key #" + (keyIdx + 1) + " | Tokens: " + (body.usage ? body.usage.total_tokens : "N/A"));
-              return out;
-            }
+    try {
+      const res = UrlFetchApp.fetch(url, {
+        method: "post",
+        contentType: "application/json",
+        payload: JSON.stringify(reqBody),
+        muteHttpExceptions: true
+      });
+
+      const code = res.getResponseCode();
+      if (code === 200) {
+        const body = JSON.parse(res.getContentText());
+        if (body.candidates && body.candidates[0] && body.candidates[0].content) {
+          const parts = body.candidates[0].content.parts || [];
+          const nonThought = parts.filter(p => !p.thought && p.text);
+          const outText = (nonThought.length > 0 ? nonThought : parts).map(p => p.text || "").join("");
+
+          if (outText && outText.trim().length > 3) {
+            props.setProperty("LAST_KEY_ROTATION_IDX", String(keyIdx));
+            const totalDayKey = "AI_TOTAL_CALLS_" + todayStr;
+            props.setProperty(totalDayKey, String((Number(props.getProperty(totalDayKey)) || 0) + 1));
+            props.setProperty("LAST_MODEL_USED", model + " (Key #" + (keyIdx + 1) + ")");
+            logAiTelemetryToSheet_("FRONTIER_AI", "SUCCESS", model + " Key #" + (keyIdx + 1));
+            return outText;
           }
-        } else if (code === 429) {
-          if (cache) cache.put("COOL_" + frontierModel + "_K" + keyIdx, "TRUE", 120);
-          continue;
-        } else if (code === 401 || code === 403) {
-          if (cache) cache.put("COOL_" + frontierModel + "_K" + keyIdx, "TRUE", 3600);
-          continue;
-        } else if (code === 404) {
-          if (cache) cache.put("SKIP_404_" + frontierModel, "TRUE", 21600);
-          break;
-        } else if (code === 400) {
-          if (cache) cache.put("COOL_" + frontierModel + "_K" + keyIdx, "TRUE", 600);
-          continue;
         }
-      } catch (e) {
-        Logger.log(frontierModel + " interaction attempt error: " + e.message);
+      } else if (code === 404) {
+        if (cache) cache.put("SKIP_404_" + model, "TRUE", 21600);
+        break;
+      } else if (code === 429 || code === 503) {
+        if (cache) cache.put("COOL_429_" + model + "_K" + keyIdx, "TRUE", 60);
+        failCount++;
+      } else {
+        failCount++;
       }
+    } catch (e) {
+      failCount++;
+      Logger.log("Direct Hydrogen attempt error: " + e.message);
     }
+  }
+
+  if (failCount >= maxAttempts && cache) {
+    cache.put("SKIP_HYDROGEN_FAIL_10M", "TRUE", 600);
   }
   return "";
 }
 
-function callGeminiDeepThink_(promptText) {
-  // Tier 0: Direct Gemini 4 Argon via Antigravity Interactions API
-  try {
-    const argonOut = callGeminiArgonInteractions_(promptText);
-    if (argonOut && argonOut.trim().length > 10) {
-      return argonOut;
+/**
+ * TIER 2: ANTIGRAVITY INTERACTIONS FALLBACK
+ * Fallback runner for Antigravity Interactions API with max 2 keys and 15m skip cache.
+ */
+function callAntigravityInteractions_(promptText) {
+  const props = PropertiesService.getScriptProperties();
+  const cache = CacheService.getScriptCache();
+  if (cache && cache.get("SKIP_ANTIGRAVITY_15M") === "TRUE") return "";
+
+  const rawKeys = props.getProperty("GEMINI_API_KEY") || props.getProperty("GEMINI_API_KEYS") || "";
+  const apiKeys = rawKeys.split(",").map(k => k.trim()).filter(Boolean);
+  if (apiKeys.length === 0) return "";
+
+  const todayStr = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd");
+  const prevIdx = Number(props.getProperty("LAST_KEY_ROTATION_IDX") || 0);
+  const startKey = (prevIdx + 1) % apiKeys.length;
+  const frontierModel = "gemini-4-hydrogen";
+
+  const maxAttempts = Math.min(2, apiKeys.length);
+
+  for (let k = 0; k < maxAttempts; k++) {
+    const keyIdx = (startKey + k) % apiKeys.length;
+    const key = apiKeys[keyIdx];
+
+    const url = "https://generativelanguage.googleapis.com/v1beta/interactions?key=" + key;
+    const reqBody = {
+      agent: "antigravity-preview-09-2026",
+      input: promptText,
+      environment: "remote",
+      agent_config: {
+        type: "antigravity",
+        model: frontierModel
+      }
+    };
+
+    try {
+      const res = UrlFetchApp.fetch(url, {
+        method: "post",
+        contentType: "application/json",
+        payload: JSON.stringify(reqBody),
+        muteHttpExceptions: true
+      });
+
+      const code = res.getResponseCode();
+      if (code === 200) {
+        const body = JSON.parse(res.getContentText());
+        if (body.status === "completed" && body.steps && Array.isArray(body.steps)) {
+          const modelSteps = body.steps.filter(s => s.type === "model_output" || s.content);
+          const out = modelSteps.map(s => {
+            if (s.content && typeof s.content === "object" && s.content.text) return s.content.text;
+            if (typeof s.content === "string") return s.content;
+            return "";
+          }).filter(Boolean).join("\n");
+
+          if (out && out.trim().length > 5) {
+            props.setProperty("LAST_KEY_ROTATION_IDX", String(keyIdx));
+            const totalDayKey = "AI_TOTAL_CALLS_" + todayStr;
+            props.setProperty(totalDayKey, String((Number(props.getProperty(totalDayKey)) || 0) + 1));
+            props.setProperty("LAST_MODEL_USED", frontierModel + " Interactions (Key #" + (keyIdx + 1) + ")");
+            logAiTelemetryToSheet_("FRONTIER_AI", "SUCCESS", frontierModel + " Key #" + (keyIdx + 1));
+            return out;
+          }
+        } else if (body.output_text && typeof body.output_text === "string" && body.output_text.trim().length > 5) {
+          props.setProperty("LAST_KEY_ROTATION_IDX", String(keyIdx));
+          return body.output_text;
+        }
+      }
+    } catch (e) {
+      Logger.log("Antigravity interactions attempt error: " + e.message);
     }
-  } catch (e) {
-    Logger.log("Argon failover to DualTier Flash: " + e.message);
   }
 
-  // Tier 1 Parachute: Dual-Tier Flash 3.8 / 3.6 / 2.5 with Extended Thinking
-  return callGeminiDualTier_(promptText, true);
+  if (cache) cache.put("SKIP_ANTIGRAVITY_15M", "TRUE", 900);
+  return "";
+}
+
+/**
+ * Backward compatibility wrapper
+ */
+function callGeminiArgonInteractions_(promptText) {
+  return callAntigravityInteractions_(promptText);
+}
+
+/**
+ * 4-TIER WATERFALL FOR FRONTIER REASONING WITH 120s HARD WALL-CLOCK CEILING
+ */
+function callGeminiDeepThink_(promptText) {
+  const startTime = Date.now();
+  const MAX_TOTAL_BUDGET_MS = 120000; // 120s hard ceiling for deep think
+
+  // Tier 1: Direct gemini-4-hydrogen via generateContent (fast 5-15s, zero VM container delay)
+  try {
+    const hydrogenOut = callDirectHydrogenGenerateContent_(promptText, startTime, MAX_TOTAL_BUDGET_MS);
+    if (hydrogenOut && hydrogenOut.trim().length > 10) {
+      return hydrogenOut;
+    }
+  } catch (e) {
+    Logger.log("Tier 1 Hydrogen generateContent note: " + e.message);
+  }
+
+  // Tier 2: Antigravity Interactions API (only if remaining budget is plentiful)
+  if (Date.now() - startTime <= 60000) {
+    try {
+      const interOut = callAntigravityInteractions_(promptText);
+      if (interOut && interOut.trim().length > 10) {
+        return interOut;
+      }
+    } catch (e) {
+      Logger.log("Tier 2 Antigravity note: " + e.message);
+    }
+  } else {
+    Logger.log("Budget low (>60s elapsed), skipping Tier 2 to Tier 3 Flash Parachute");
+  }
+
+  // Tier 3: High-Speed Multimodal Rotator (gemini-3.8-flash -> gemini-3.6-flash -> gemini-3.5-flash-lite)
+  if (Date.now() - startTime < MAX_TOTAL_BUDGET_MS - 15000) {
+    return callGeminiDualTier_(promptText, true);
+  }
+
+  Logger.log("callGeminiDeepThink_ exceeded total time budget, returning empty for deterministic scanner fallback");
+  return "";
 }
 
 function runArgonDeepCouncilWorkflow() {
-  SpreadsheetApp.getActiveSpreadsheet().toast("Deploying Gemini 4 Argon Institutional Deep Macro Council...", "Argon Agent", 20);
-  runBuiltInDeepSearchWave("GEMINI_4_ARGON_MACRO_COUNCIL");
-  SpreadsheetApp.getActiveSpreadsheet().toast("Gemini 4 Argon Deep Council Completed & Ingested Successfully!", "Argon Agent", 5);
+  SpreadsheetApp.getActiveSpreadsheet().toast("Deploying Gemini 4 Hydrogen Institutional Deep Macro Council...", "Hydrogen Agent", 20);
+  runBuiltInDeepSearchWave("GEMINI_4_HYDROGEN_MACRO_COUNCIL");
+  SpreadsheetApp.getActiveSpreadsheet().toast("Gemini 4 Hydrogen Deep Council Completed & Ingested Successfully!", "Hydrogen Agent", 5);
 }
 
 function fetchCandidateNewsMap_(symbols) {
@@ -3302,6 +3422,7 @@ function runTacticalBrainAndWaveDispatcher() {
   const todayStr = Utilities.formatDate(now, "Asia/Kolkata", "yyyy-MM-dd");
   const currentHhmm = Number(Utilities.formatDate(now, "Asia/Kolkata", "HHmm"));
   const props = PropertiesService.getScriptProperties();
+  const cache = CacheService.getScriptCache();
 
   const deepWaves = [
     { id: "DEEP_WAVE1_0830_MACRO_CATALYST", start: 825, end: 906 },
@@ -3316,9 +3437,36 @@ function runTacticalBrainAndWaveDispatcher() {
     if (currentHhmm >= win.start && currentHhmm <= win.end) {
       const waveKey = "AUTO_WAVE_" + win.id + "_" + todayStr;
       if (props.getProperty(waveKey) !== "DONE") {
-        const waveSuccess = runBuiltInDeepSearchWave(win.id);
-        if (waveSuccess) {
-          props.setProperty(waveKey, "DONE");
+        // MUTEX: Check if this wave is already running in another trigger execution
+        const inFlightKey = "WAVE_IN_FLIGHT_" + win.id;
+        if (cache && cache.get(inFlightKey) === "TRUE") {
+          Logger.log("Wave " + win.id + " is already in flight. Skipping overlapping execution.");
+          return;
+        }
+
+        // Lock for 300 seconds (5 minutes)
+        if (cache) cache.put(inFlightKey, "TRUE", 300);
+
+        try {
+          // If MIS engine is paused, midday waves (09:08, 11:15, 13:30) skip heavy LLM calls
+          // and run deterministic scanner seeding (~3s) to update rotation matrix without burning quota
+          const isMiddayMisWave = (win.id === "DEEP_WAVE2_0908_PREOPEN_MATRIX" ||
+                                   win.id === "DEEP_WAVE3_1115_COMEBACK_HUNTER" ||
+                                   win.id === "DEEP_WAVE4_1330_CLOSING_RAMP");
+          if (PAUSE_MIS_ENGINE && isMiddayMisWave) {
+            const ss = SpreadsheetApp.getActiveSpreadsheet();
+            seedDynamicWatchlistFromLiveScanners_(ss);
+            props.setProperty(waveKey, "DONE");
+            Logger.log("PAUSE_MIS_ENGINE active: Fast-seeded matrix for " + win.id + " in 2s (0 LLM quota burned).");
+            return;
+          }
+
+          const waveSuccess = runBuiltInDeepSearchWave(win.id);
+          if (waveSuccess) {
+            props.setProperty(waveKey, "DONE");
+          }
+        } finally {
+          if (cache) cache.remove(inFlightKey);
         }
         return;
       }

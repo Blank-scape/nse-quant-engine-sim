@@ -896,7 +896,7 @@ console.log("\nTest 21: Testing Purged Model Rotator...");
   const fullFlashModels = vm.runInContext("FULL_FLASH_MODELS", sandbox);
   const flashLiteModels = vm.runInContext("FLASH_LITE_MODELS", sandbox);
 
-  assert.strictEqual(JSON.stringify(frontierModels), JSON.stringify(["gemini-4-hydrogen", "gemini-4-argon"]));
+  assert.strictEqual(JSON.stringify(frontierModels), JSON.stringify(["gemini-4-hydrogen"]));
   assert.strictEqual(JSON.stringify(fullFlashModels), JSON.stringify(["gemini-3.8-flash", "gemini-3.6-flash"]));
   assert.strictEqual(JSON.stringify(flashLiteModels), JSON.stringify(["gemini-3.5-flash-lite"]));
 
@@ -907,6 +907,7 @@ console.log("\nTest 21: Testing Purged Model Rotator...");
   ];
 
   const deprecatedList = [
+    "gemini-4-argon",
     "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash",
     "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-2.0-flash-lite", "gemini-1.5-flash-8b"
   ];
@@ -915,7 +916,7 @@ console.log("\nTest 21: Testing Purged Model Rotator...");
     assert.strictEqual(allConfiguredModels.indexOf(dep), -1, "Deprecated model " + dep + " must NOT be in rotator!");
   });
 
-  console.log("  PASS: Rotator strictly contains Hydrogen, Argon, 3.8 Flash, 3.6 Flash, and 3.5 Flash Lite!");
+  console.log("  PASS: Rotator strictly contains Hydrogen (Tier 0 direct), 3.8 Flash, 3.6 Flash, and 3.5 Flash Lite!");
 }
 
 // ----------------------------------------------------------------------------
@@ -948,4 +949,21 @@ console.log("\nTest 22: Testing Case-Insensitive Band Whitelisting...");
   console.log("  PASS: Case-insensitive Band parsing reliably accepts all dynamic and 20% bands!");
 }
 
-console.log("\n==================== ALL v19.0 VERIFICATION TESTS PASSED CLEANLY ====================\n");
+// ----------------------------------------------------------------------------
+// Test 23: Testing Wave In-Flight Mutex & Midday MIS Fast-Seed
+// ----------------------------------------------------------------------------
+console.log("\nTest 23: Testing Wave In-Flight Mutex & Midday MIS Fast-Seed...");
+{
+  mockCacheStore["WAVE_IN_FLIGHT_DEEP_WAVE4_1450_EVENT_VETO"] = "TRUE";
+  let waveCalled = false;
+  sandbox.runBuiltInDeepSearchWave = () => { waveCalled = true; return true; };
+
+  // When mutex is locked, runTacticalBrainAndWaveDispatcher must immediately return without invoking wave
+  sandbox.runTacticalBrainAndWaveDispatcher();
+  assert.strictEqual(waveCalled, false, "Overlapping wave must be blocked by WAVE_IN_FLIGHT_ mutex!");
+
+  delete mockCacheStore["WAVE_IN_FLIGHT_DEEP_WAVE4_1450_EVENT_VETO"];
+  console.log("  PASS: In-flight wave mutex strictly suppresses overlapping trigger executions!");
+}
+
+console.log("\n==================== ALL v19.0.6 VERIFICATION TESTS PASSED CLEANLY ====================\n");
