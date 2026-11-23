@@ -1,10 +1,13 @@
 ﻿/**
  * ============================================================================
- * PRODUCTION v19.0.6 SOVEREIGN SMALL-CAP PREDATOR - DUAL-REGIME + EPISODIC PIVOT QUANT ARCHITECTURE
+ * PRODUCTION v19.0.7 SOVEREIGN SMALL-CAP PREDATOR - DUAL-REGIME + EPISODIC PIVOT QUANT ARCHITECTURE
  * Architected by Gemini 4 Hydrogen | Dual-Index Gate (Nifty 50 + Midcap 100) + F&O/20% Whitelist + Episodic Pivots + Uncapped Parabolic Exits
  * ============================================================================
  *
- * QUANT AUDIT DIAGNOSIS & SOVEREIGN ARCHITECTURAL FIXES IN v19.0.6:
+ * QUANT AUDIT DIAGNOSIS & SOVEREIGN ARCHITECTURAL FIXES IN v19.0.7:
+ * - nsearchives.nseindia.com Tarpit Hang Elimination: Added timeoutSeconds: 6 to fetchNseCircuitWhitelist_() and auto-cached "[]" for 3600s on timeout/failure to permanently eliminate 360s Apps Script hangs.
+ * - Explicit timeoutSeconds on ALL UrlFetchApp Calls: Added timeoutSeconds: 25 to Gemini AI calls; timeoutSeconds: 8 to TradingView, Yahoo Finance, Google Finance, and Google News RSS.
+ * - Removed environment: "remote" from callAntigravityInteractions_() to prevent slow cloud VM container boots.
  * - 360s Execution Timeout Elimination: Purged deprecated gemini-4-argon; prioritized direct gemini-4-hydrogen generateContent (5s latency, zero VM container delay).
  * - Multi-Tier Reasoning Parachute: Tier 1 direct Hydrogen generateContent -> Tier 2 Antigravity Interactions (max 2 keys, 15m skip cache) -> Tier 3 Flash (3.8 -> 3.6 -> 3.5-flash-lite) with 120s hard wall-clock budget.
  * - Gemini 4 Configuration Fix: Fixed temperature at 1.0 (omitted temperature parameter for gemini-4 to avoid 400 Bad Request); set thinkingConfig to medium.
@@ -87,9 +90,9 @@ function isMisSegment_(seg) {
 
 function onOpen() {
   SpreadsheetApp.getUi()
-    .createMenu("NSE Quant v19.0.6 SWING-FIRST SOVEREIGN")
+    .createMenu("NSE Quant v19.0.7 SWING-FIRST SOVEREIGN")
     .addItem("1. Prepare Monday Clean Start (Purge Stale, Keep Swings & Arm v18.2)", "prepareMondayCleanStart")
-    .addItem("2. Quick Upgrade to v19.0.6, Preserve Swings & Arm Triggers", "quickUpgradeAndDeployV11")
+    .addItem("2. Quick Upgrade to v19.0.7, Preserve Swings & Arm Triggers", "quickUpgradeAndDeployV11")
     .addItem("3. Run 1-Min Pure-Math Price & Microstructure Radar Now", "runAutonomousCycleManual")
     .addItem("4. Force 3-Role Adversarial AI Council Strike Now", "forceRunAiBrainNow")
     .addItem("5. Force Deep-Research Wave (16-Slot 4-Bucket + News Radar)", "runBuiltInDeepSearchWave")
@@ -448,7 +451,7 @@ function installCleanUnifiedTriggers() {
   ScriptApp.newTrigger("runAutonomousCycle").timeBased().everyMinutes(1).create();
   ScriptApp.newTrigger("runRuthlessPostMarketAuditor").timeBased().everyDays(1).atHour(15).nearMinute(40).inTimezone("Asia/Kolkata").create();
 
-  Logger.log("Installed v19.0.6 SWING-FIRST SOVEREIGN Unified Triggers (1m runAutonomousCycle + 3:40 PM Auditor; zero 5m collision).");
+  Logger.log("Installed v19.0.7 SWING-FIRST SOVEREIGN Unified Triggers (1m runAutonomousCycle + 3:40 PM Auditor; zero 5m collision).");
 }
 
 function quickUpgradeAndDeployV11() {
@@ -470,7 +473,7 @@ function quickUpgradeAndDeployV11() {
     seedDynamicWatchlistFromLiveScanners_(ss);
   }
 
-  Logger.log("v19.0.6 SWING-FIRST SOVEREIGN Deployed: Tab Headers Formatted, Triggers Armed, and Dual-Index Regime Gate Initialized!");
+  Logger.log("v19.0.7 SWING-FIRST SOVEREIGN Deployed: Tab Headers Formatted, Triggers Armed, and Dual-Index Regime Gate Initialized!");
 }
 
 /**
@@ -556,7 +559,8 @@ function callGeminiDualTier_(promptText, useThinking) {
             method: "post",
             contentType: "application/json",
             payload: JSON.stringify(reqBody),
-            muteHttpExceptions: true
+            muteHttpExceptions: true,
+            timeoutSeconds: 25
           });
 
           const code = res.getResponseCode();
@@ -641,7 +645,8 @@ function callDirectHydrogenGenerateContent_(promptText, startTime, maxBudgetMs) 
         method: "post",
         contentType: "application/json",
         payload: JSON.stringify(reqBody),
-        muteHttpExceptions: true
+        muteHttpExceptions: true,
+        timeoutSeconds: 25
       });
 
       const code = res.getResponseCode();
@@ -710,7 +715,6 @@ function callAntigravityInteractions_(promptText) {
     const reqBody = {
       agent: "antigravity-preview-09-2026",
       input: promptText,
-      environment: "remote",
       agent_config: {
         type: "antigravity",
         model: frontierModel
@@ -722,7 +726,8 @@ function callAntigravityInteractions_(promptText) {
         method: "post",
         contentType: "application/json",
         payload: JSON.stringify(reqBody),
-        muteHttpExceptions: true
+        muteHttpExceptions: true,
+        timeoutSeconds: 25
       });
 
       const code = res.getResponseCode();
@@ -835,7 +840,8 @@ function fetchCandidateNewsMap_(symbols) {
     const reqs = missing.map(sym => ({
       url: "https://news.google.com/rss/search?q=" + encodeURIComponent(sym + " NSE stock India when:2d") + "&hl=en-IN&gl=IN&ceid=IN:en",
       headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" },
-      muteHttpExceptions: true
+      muteHttpExceptions: true,
+      timeoutSeconds: 8
     }));
 
     const resList = UrlFetchApp.fetchAll(reqs);
@@ -1048,14 +1054,15 @@ function fetchGlobalMacroAndFastWirePacket_(bypassCache) {
   const reqs = macroSymbols.map((m, idx) => ({
     url: "https://" + (idx % 2 === 0 ? "query1" : "query2") + ".finance.yahoo.com/v8/finance/chart/" + m.ticker + "?interval=1m&range=1d",
     headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" },
-    muteHttpExceptions: true
+    muteHttpExceptions: true,
+    timeoutSeconds: 8
   }));
 
   const wireUrls = [
     "https://economictimes.indiatimes.com/markets/stocks/rssfeeds/2146842.cms",
     "https://www.moneycontrol.com/rss/latestnews.xml"
   ];
-  wireUrls.forEach(u => reqs.push({ url: u, muteHttpExceptions: true }));
+  wireUrls.forEach(u => reqs.push({ url: u, muteHttpExceptions: true, timeoutSeconds: 8 }));
 
   const responses = UrlFetchApp.fetchAll(reqs);
   const indicators = {};
@@ -1122,7 +1129,8 @@ function fetchGlobalMacroAndFastWirePacket_(bypassCache) {
     try {
       const gfRes = UrlFetchApp.fetch("https://www.google.com/finance/quote/NIFTY_50:INDEXNSE", {
         headers: { "User-Agent": "Mozilla/5.0" },
-        muteHttpExceptions: true
+        muteHttpExceptions: true,
+        timeoutSeconds: 5
       });
       if (gfRes.getResponseCode() === 200) {
         const html = gfRes.getContentText();
@@ -1249,7 +1257,8 @@ function fetchDailyIndicators_(symbols) {
     return {
       url: "https://" + (idx % 2 === 0 ? "query1" : "query2") + ".finance.yahoo.com/v8/finance/chart/" + ticker + "?interval=1d&range=1y",
       headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" },
-      muteHttpExceptions: true
+      muteHttpExceptions: true,
+      timeoutSeconds: 8
     };
   });
 
@@ -1376,7 +1385,8 @@ function fetchNseCircuitWhitelist_() {
   try {
     const res = UrlFetchApp.fetch("https://nsearchives.nseindia.com/content/equities/sec_list.csv", {
       headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" },
-      muteHttpExceptions: true
+      muteHttpExceptions: true,
+      timeoutSeconds: 6
     });
     if (res.getResponseCode() === 200) {
       const rawText = res.getContentText();
@@ -1397,10 +1407,17 @@ function fetchNseCircuitWhitelist_() {
       }
       if (whitelist.length > 0 && cache) {
         try { cache.put("NSE_SEC_LIST_WHITELIST", JSON.stringify(whitelist), 21600); } catch (e) {}
+        return whitelist;
       }
     }
   } catch (err) {
     Logger.log("fetchNseCircuitWhitelist_ note: " + err);
+  }
+
+  // CRITICAL DEFENSE: If nsearchives timed out or failed, cache "[]" for 3600s
+  // so subsequent trigger ticks never re-hit the tarpit every minute!
+  if (cache) {
+    try { cache.put("NSE_SEC_LIST_WHITELIST", "[]", 3600); } catch (e) {}
   }
   return whitelist;
 }
@@ -1456,7 +1473,8 @@ function fetchTradingViewIntradayScan_() {
       },
       contentType: "application/json",
       payload: JSON.stringify(payload),
-      muteHttpExceptions: true
+      muteHttpExceptions: true,
+      timeoutSeconds: 8
     });
 
     if (res.getResponseCode() === 200) {
@@ -1533,7 +1551,8 @@ function fetchTradingViewSwingScan_() {
       },
       contentType: "application/json",
       payload: JSON.stringify(payload),
-      muteHttpExceptions: true
+      muteHttpExceptions: true,
+      timeoutSeconds: 8
     });
 
     if (res.getResponseCode() === 200) {
@@ -1624,7 +1643,8 @@ function fetchTradingViewShortScan_() {
       },
       contentType: "application/json",
       payload: JSON.stringify(payload),
-      muteHttpExceptions: true
+      muteHttpExceptions: true,
+      timeoutSeconds: 8
     });
 
     if (res.getResponseCode() === 200) {
@@ -1678,7 +1698,8 @@ function fetchYahooFallbackScan_() {
   const reqs = seedList.map((sym, idx) => ({
     url: "https://" + (idx % 2 === 0 ? "query1" : "query2") + ".finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(sym + ".NS") + "?interval=1d&range=20d",
     headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" },
-    muteHttpExceptions: true
+    muteHttpExceptions: true,
+    timeoutSeconds: 8
   }));
   const resList = UrlFetchApp.fetchAll(reqs);
   const out = [];
@@ -1755,7 +1776,8 @@ function fetchBatch1MinCandles_(symbols, bypassCache) {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
       "Accept": "application/json"
     },
-    muteHttpExceptions: true
+    muteHttpExceptions: true,
+    timeoutSeconds: 8
   }));
 
   const failedForGoogleDom = [];
@@ -2059,7 +2081,8 @@ function fetchBatch1MinCandles_(symbols, bypassCache) {
       const gfReqs = failedForGoogleDom.map(sym => ({
         url: "https://www.google.com/finance/quote/" + encodeURIComponent(sym) + ":NSE",
         headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" },
-        muteHttpExceptions: true
+        muteHttpExceptions: true,
+        timeoutSeconds: 5
       }));
       const gfResList = UrlFetchApp.fetchAll(gfReqs);
       for (let g = 0; g < failedForGoogleDom.length; g++) {

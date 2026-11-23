@@ -966,4 +966,21 @@ console.log("\nTest 23: Testing Wave In-Flight Mutex & Midday MIS Fast-Seed...")
   console.log("  PASS: In-flight wave mutex strictly suppresses overlapping trigger executions!");
 }
 
-console.log("\n==================== ALL v19.0.6 VERIFICATION TESTS PASSED CLEANLY ====================\n");
+// ----------------------------------------------------------------------------
+// Test 24: Testing fetchNseCircuitWhitelist_ Tarpit Defense (Fallback Caching)
+// ----------------------------------------------------------------------------
+console.log("\nTest 24: Testing fetchNseCircuitWhitelist_ Tarpit Defense...");
+{
+  delete mockCacheStore["NSE_SEC_LIST_WHITELIST"];
+  sandbox.UrlFetchApp.fetch = () => {
+    throw new Error("Address unavailable / Timeout");
+  };
+
+  const list = sandbox.fetchNseCircuitWhitelist_();
+  assert.strictEqual(Array.isArray(list) && list.length === 0, true, "Must return empty array on fetch failure");
+  assert.strictEqual(mockCacheStore["NSE_SEC_LIST_WHITELIST"], "[]", "Must cache empty array string for 3600s on failure!");
+
+  console.log("  PASS: fetchNseCircuitWhitelist_ safely caches '[]' to permanently prevent tarpit hangs!");
+}
+
+console.log("\n==================== ALL v19.0.7 VERIFICATION TESTS PASSED CLEANLY ====================\n");
