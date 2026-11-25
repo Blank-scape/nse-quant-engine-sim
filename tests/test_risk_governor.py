@@ -140,3 +140,13 @@ class TestRiskGovernor:
         assert res_b.exposure == 25000.0
         assert res_b.segment == "CNC_CASH (1x)"
         assert res_b.funded_loan == 0.0
+
+    def test_price_cap_5000_unlocks_3600_and_blocks_5200(self):
+        """Prices in ₹3,500-₹5,000 band size within 33.3% slot cap; > ₹5,000 rejected."""
+        res_3600 = RiskGovernor.compute_bounded_volatility_parity_size(100000.0, 3600.0, 3420.0, current_active_exposure=0.0)
+        assert res_3600.qty >= 8
+        assert res_3600.exposure <= 33300.0
+        assert res_3600.segment == "CNC_CASH (1x)"
+
+        res_5200 = RiskGovernor.compute_bounded_volatility_parity_size(100000.0, 5200.0, 4940.0, current_active_exposure=0.0)
+        assert res_5200.qty == 0

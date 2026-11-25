@@ -92,3 +92,10 @@ class TestPredatorStrategy:
         # rangePos = (1000 - 955) / (1010 - 955) = 45 / 55 = 0.8182 >= 0.75
         assert passed_fixed is True, "With TradingView intraday high/low, closing strength passes cleanly"
         assert pos_fixed >= 0.75
+
+    def test_max_price_5000_eligibility(self):
+        """₹3,600 leader passes MAX_PRICE=5000 while ₹5,100 is excluded."""
+        rec_ok = {"symbol": "DMART", "close": 3600.0, "change_pct": 4.5, "turnover_cr": 150.0, "deliv_pct": 52.0}
+        rec_hi = {"symbol": "MARUTI", "close": 5100.0, "change_pct": 4.5, "turnover_cr": 150.0, "deliv_pct": 52.0}
+        assert PredatorStrategy.score_and_build_candidate(rec_ok) is not None
+        assert PredatorStrategy.score_and_build_candidate(rec_hi) is None

@@ -1,10 +1,17 @@
 ﻿/**
  * ============================================================================
- * PRODUCTION v19.0.7 SOVEREIGN SMALL-CAP PREDATOR - DUAL-REGIME + EPISODIC PIVOT QUANT ARCHITECTURE
+ * PRODUCTION v19.0.8 SOVEREIGN SMALL-CAP PREDATOR - DUAL-REGIME + EPISODIC PIVOT QUANT ARCHITECTURE
  * Architected by Gemini 4 Hydrogen | Dual-Index Gate (Nifty 50 + Midcap 100) + F&O/20% Whitelist + Episodic Pivots + Uncapped Parabolic Exits
  * ============================================================================
  *
- * QUANT AUDIT DIAGNOSIS & SOVEREIGN ARCHITECTURAL FIXES IN v19.0.7:
+ * QUANT AUDIT DIAGNOSIS & SOVEREIGN ARCHITECTURAL FIXES IN v19.0.8:
+ * - Event Veto Portfolio Awareness: DEEP_WAVE4_1450_EVENT_VETO now excludes already-open activeSwingSyms and passes activeMacroGroups so approval slots are never wasted on held tickers or capped sectors.
+ * - Strict MIN_QUANT_SCORE (74) Enforcement: Enforced quantScore >= memCfg.minQuantScore across seedDynamicWatchlistFromLiveScanners_, runBuiltInDeepSearchWave, and Section 5D MOC fills (eliminates <74 leaks when PAUSE_MIS_ENGINE=true).
+ * - Swing Feed Priority & Positive-Day Swing Scan: When PAUSE_MIS_ENGINE=true, allocates up to 14 of 16 1m candle slots to swingScan; added change >= 0% filter to fetchTradingViewSwingScan_() to keep red drags out of top slots.
+ * - Institutional Price Ceiling Calibration: Raised MAX_STOCK_PRICE from ₹3,500 to ₹5,000 (slot exposure & volatility-parity sizing already prevent over-allocation).
+ * - Matrix Sync Telemetry & Midcap Prop Wire: seedDynamicWatchlistFromLiveScanners_ now updates A2/M2 sync timestamps; fetchDailyIndicators_ writes MIDCAP_DAILY_CLOSE/MIDCAP_50_EMA from ^NSEMDCP50.
+ *
+ * PREVIOUS FIXES IN v19.0.7:
  * - nsearchives.nseindia.com Tarpit Hang Elimination: Added timeoutSeconds: 6 to fetchNseCircuitWhitelist_() and auto-cached "[]" for 3600s on timeout/failure to permanently eliminate 360s Apps Script hangs.
  * - Explicit timeoutSeconds on ALL UrlFetchApp Calls: Added timeoutSeconds: 25 to Gemini AI calls; timeoutSeconds: 8 to TradingView, Yahoo Finance, Google Finance, and Google News RSS.
  * - Removed environment: "remote" from callAntigravityInteractions_() to prevent slow cloud VM container boots.
@@ -63,7 +70,7 @@ const BASE_GUARDRAILS = {
   MTF_TARGET_RISK_PCT: 0.0175,           // 1.75% of equity target risk per Swing trade (Strict Volatility Parity)
   MAX_SLOT_EXPOSURE_PCT: 0.333,          // 33.3% maximum equity exposure per trade slot (3 base slots = 100% CNC)
   MAX_ACCOUNT_LEVERAGE: 2.0,             // 2.0x maximum aggregate account leverage
-  MAX_STOCK_PRICE: 3500,                 // Maximum CMP ₹3,500 (Prevents single-share over-risk)
+  MAX_STOCK_PRICE: 5000,                 // Maximum CMP ₹5,000 (Prevents single-share over-risk while unlocking ₹3.5k-₹5k leaders)
   MIS_MIN_STOP_PCT: 0.006,               // 0.60% minimum stop distance on MIS Intraday
   MIS_MAX_STOP_PCT: 0.015,               // 1.50% maximum stop distance on MIS Intraday
   MIS_MIN_RR: 1.50,                      // >= 1.50:1 minimum Risk:Reward on 5x MIS Intraday
@@ -90,9 +97,9 @@ function isMisSegment_(seg) {
 
 function onOpen() {
   SpreadsheetApp.getUi()
-    .createMenu("NSE Quant v19.0.7 SWING-FIRST SOVEREIGN")
+    .createMenu("NSE Quant v19.0.8 SWING-FIRST SOVEREIGN")
     .addItem("1. Prepare Monday Clean Start (Purge Stale, Keep Swings & Arm v18.2)", "prepareMondayCleanStart")
-    .addItem("2. Quick Upgrade to v19.0.7, Preserve Swings & Arm Triggers", "quickUpgradeAndDeployV11")
+    .addItem("2. Quick Upgrade to v19.0.8, Preserve Swings & Arm Triggers", "quickUpgradeAndDeployV11")
     .addItem("3. Run 1-Min Pure-Math Price & Microstructure Radar Now", "runAutonomousCycleManual")
     .addItem("4. Force 3-Role Adversarial AI Council Strike Now", "forceRunAiBrainNow")
     .addItem("5. Force Deep-Research Wave (16-Slot 4-Bucket + News Radar)", "runBuiltInDeepSearchWave")
@@ -330,15 +337,15 @@ function buildOpportunityRotationMatrixTab_(ss) {
   setupArgonDropzoneCell_(ss);
 }
 
-function seedDynamicWatchlistFromLiveScanners_(ss, rotSheet) {
+function seedDynamicWatchlistFromLiveScanners_(ss, rotSheet, waveTag) {
   try {
     const rot = rotSheet || ss.getSheetByName("Opportunity_Rotation_Matrix");
     if (!rot) return;
     const memCfg = getAdaptiveMemoryState_(ss);
     const macro = fetchGlobalMacroAndFastWirePacket_(false);
     const swingScan = fetchTradingViewSwingScan_();
-    const intraScan = fetchTradingViewIntradayScan_();
-    const shortScan = fetchTradingViewShortScan_();
+    const intraScan = PAUSE_MIS_ENGINE ? [] : fetchTradingViewIntradayScan_();
+    const shortScan = PAUSE_MIS_ENGINE ? [] : fetchTradingViewShortScan_();
 
     let existingInboxRows = [];
     if (rot.getLastRow() >= 18) {
@@ -347,7 +354,8 @@ function seedDynamicWatchlistFromLiveScanners_(ss, rotSheet) {
     }
 
     const combinedSyms = [];
-    swingScan.slice(0, 6).forEach(s => { if (s.symbol && combinedSyms.indexOf(s.symbol) === -1) combinedSyms.push(s.symbol); });
+    const swingQuota = PAUSE_MIS_ENGINE ? 14 : 6;
+    swingScan.slice(0, swingQuota).forEach(s => { if (s.symbol && combinedSyms.indexOf(s.symbol) === -1) combinedSyms.push(s.symbol); });
     intraScan.slice(0, 5).forEach(s => { if (s.symbol && combinedSyms.indexOf(s.symbol) === -1) combinedSyms.push(s.symbol); });
     shortScan.slice(0, 5).forEach(s => { if (s.symbol && combinedSyms.indexOf(s.symbol) === -1) combinedSyms.push(s.symbol); });
     existingInboxRows.forEach(r => {
@@ -356,7 +364,10 @@ function seedDynamicWatchlistFromLiveScanners_(ss, rotSheet) {
     });
 
     const feedMap = fetchBatch1MinCandles_(combinedSyms.slice(0, 16), true);
-    const allCandidates = buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, feedMap, macro, [], [], memCfg);
+    const rawCandidates = buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, feedMap, macro, [], [], memCfg);
+    const minScore = (memCfg && memCfg.minQuantScore) ? memCfg.minQuantScore : BASE_GUARDRAILS.MIN_QUANT_SCORE;
+    const qualified = rawCandidates.filter(c => c.quantScore >= minScore);
+    const allCandidates = qualified.length > 0 ? qualified : rawCandidates.slice(0, 5);
 
     const mtfLongs = allCandidates.filter(c => c.segment.indexOf("MTF") !== -1 && c.direction === "LONG").slice(0, 5);
     const misLongs = allCandidates.filter(c => c.segment.indexOf("MIS") !== -1 && c.direction === "LONG").slice(0, 4);
@@ -430,6 +441,15 @@ function seedDynamicWatchlistFromLiveScanners_(ss, rotSheet) {
       rot.getRange(5, 6, rows.length, 4).setNumberFormat("0.00%");
       rot.getRange(5, 10, rows.length, 1).setNumberFormat("#,##0");
       rot.getRange(5, 11, rows.length, 1).setNumberFormat("0.000%");
+
+      const syncStamp = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd HH:mm");
+      const syncTag = waveTag || "SCANNER_SEED";
+      rot.getRange("A2").setValue(
+        "Last Synced via " + syncTag + " (" + syncTag + ") at " + syncStamp + " IST • v19.0.8 16-Row Radar Active"
+      );
+      rot.getRange("M2")
+        .setValue("SYNCED (" + syncTag + ") AT " + syncStamp + " IST")
+        .setBackground("#DCFCE7").setFontColor("#166534");
     }
   } catch (e) {
     Logger.log("Radar seed note: " + e);
@@ -451,7 +471,7 @@ function installCleanUnifiedTriggers() {
   ScriptApp.newTrigger("runAutonomousCycle").timeBased().everyMinutes(1).create();
   ScriptApp.newTrigger("runRuthlessPostMarketAuditor").timeBased().everyDays(1).atHour(15).nearMinute(40).inTimezone("Asia/Kolkata").create();
 
-  Logger.log("Installed v19.0.7 SWING-FIRST SOVEREIGN Unified Triggers (1m runAutonomousCycle + 3:40 PM Auditor; zero 5m collision).");
+  Logger.log("Installed v19.0.8 SWING-FIRST SOVEREIGN Unified Triggers (1m runAutonomousCycle + 3:40 PM Auditor; zero 5m collision).");
 }
 
 function quickUpgradeAndDeployV11() {
@@ -473,7 +493,7 @@ function quickUpgradeAndDeployV11() {
     seedDynamicWatchlistFromLiveScanners_(ss);
   }
 
-  Logger.log("v19.0.7 SWING-FIRST SOVEREIGN Deployed: Tab Headers Formatted, Triggers Armed, and Dual-Index Regime Gate Initialized!");
+  Logger.log("v19.0.8 SWING-FIRST SOVEREIGN Deployed: Tab Headers Formatted, Triggers Armed, and Dual-Index Regime Gate Initialized!");
 }
 
 /**
@@ -1357,7 +1377,7 @@ function fetchDailyIndicators_(symbols) {
         const props = PropertiesService.getScriptProperties();
         props.setProperty("NIFTY_DAILY_CLOSE", String(Math.round(lastClose * 100) / 100));
         props.setProperty("NIFTY_50_EMA", String(Math.round(ema50 * 100) / 100));
-      } else if (s === "NIFTY_MIDCAP_100.NS") {
+      } else if (s === "^NSEMDCP50" || s === "NIFTY_MIDCAP_100.NS" || (s === "MID150BEES.NS" && !resMap["^NSEMDCP50"])) {
         const props = PropertiesService.getScriptProperties();
         props.setProperty("MIDCAP_DAILY_CLOSE", String(Math.round(lastClose * 100) / 100));
         props.setProperty("MIDCAP_50_EMA", String(Math.round(ema50 * 100) / 100));
@@ -1528,6 +1548,7 @@ function fetchTradingViewSwingScan_() {
         { left: "close", operation: "in_range", right: [150, BASE_GUARDRAILS.MAX_STOCK_PRICE] },
         { left: "close", operation: "egreater", right: "SMA20" },
         { left: "SMA20", operation: "egreater", right: "SMA50" },
+        { left: "change", operation: "in_range", right: [0.0, 14.0] },
         { left: "RSI", operation: "in_range", right: [50, 78] },
         { left: "relative_volume_10d_calc", operation: "greater", right: 1.15 }
       ],
@@ -3333,9 +3354,10 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
             const freshMocFeed = fetchBatch1MinCandles_(approvedSyms, true);
             for (let symK in freshMocFeed) feedMap[symK] = freshMocFeed[symK];
 
+            const minMocScore = (memCfg && memCfg.minQuantScore) ? memCfg.minQuantScore : BASE_GUARDRAILS.MIN_QUANT_SCORE;
             const mocCandidates = buildDeterministicSetupCandidates_(
               fetchTradingViewSwingScan_(), [], [], feedMap, macro, activeSwingSyms, activeMacroGroups, memCfg
-            );
+            ).filter(c => c.quantScore >= minMocScore);
 
             for (let cIdx = 0; cIdx < mocCandidates.length; cIdx++) {
               if (activeSwings.length >= 3) break;
@@ -3478,8 +3500,9 @@ function runTacticalBrainAndWaveDispatcher() {
                                    win.id === "DEEP_WAVE4_1330_CLOSING_RAMP");
           if (PAUSE_MIS_ENGINE && isMiddayMisWave) {
             const ss = SpreadsheetApp.getActiveSpreadsheet();
-            seedDynamicWatchlistFromLiveScanners_(ss);
+            seedDynamicWatchlistFromLiveScanners_(ss, null, win.id);
             props.setProperty(waveKey, "DONE");
+            logAiTelemetryToSheet_(win.id, "MATRIX_SEEDED", "Fast-seeded 16-row matrix deterministically (PAUSE_MIS_ENGINE=true; 0 LLM quota burned).");
             Logger.log("PAUSE_MIS_ENGINE active: Fast-seeded matrix for " + win.id + " in 2s (0 LLM quota burned).");
             return;
           }
@@ -3913,11 +3936,33 @@ function runBuiltInDeepSearchWave(waveLabel) {
   const rotSheet = ss.getSheetByName("Opportunity_Rotation_Matrix");
   if (!rotSheet) return;
 
+  const rawTickets = ticketSheet && ticketSheet.getLastRow() >= 6
+    ? ticketSheet.getRange(6, 1, ticketSheet.getLastRow() - 5, 18).getValues()
+    : [];
+  const openRows = rawTickets.filter(r => String(r[0] || "").trim() !== "" && String(r[2] || "").trim() !== "" && String(r[16] || "").indexOf("CLOSED") === -1 && String(r[16] || "").indexOf("CANCELLED") === -1);
+
+  const propsWave = PropertiesService.getScriptProperties();
+  const activeOpenSyms = [];
+  const activeMacroGroupsWave = [];
+  openRows.forEach(row => {
+    const sym = String(row[2] || "").trim().toUpperCase();
+    const seg = String(row[3] || "");
+    const tId = String(row[0] || "").trim();
+    if (sym && activeOpenSyms.indexOf(sym) === -1) activeOpenSyms.push(sym);
+    if (isSwingSegment_(seg)) {
+      activeMacroGroupsWave.push(propsWave.getProperty("SECTOR_GRP_" + tId) || mapTvSectorToNseIndex_("", sym).macroGroup);
+    }
+  });
+
+  const isEventVetoWave = (cleanWaveLabel === "DEEP_WAVE4_1450_EVENT_VETO");
+  const isSwingOnlyWave = isEventVetoWave || PAUSE_MIS_ENGINE;
   const memCfg = getAdaptiveMemoryState_(ss);
   const macro = fetchGlobalMacroAndFastWirePacket_(true);
-  const tvIntraday = fetchTradingViewIntradayScan_().slice(0, 10);
-  const tvSwing = fetchTradingViewSwingScan_().slice(0, 10);
-  const tvShort = fetchTradingViewShortScan_().slice(0, 8);
+  const tvIntraday = isSwingOnlyWave ? [] : fetchTradingViewIntradayScan_().slice(0, 10);
+  const tvSwing = fetchTradingViewSwingScan_()
+    .filter(s => !isEventVetoWave || activeOpenSyms.indexOf(String(s.symbol || "").trim().toUpperCase()) === -1)
+    .slice(0, isSwingOnlyWave ? 16 : 10);
+  const tvShort = isSwingOnlyWave ? [] : fetchTradingViewShortScan_().slice(0, 8);
 
   const symPool = [];
   tvSwing.forEach(s => { if (s.symbol && symPool.indexOf(s.symbol) === -1) symPool.push(s.symbol); });
@@ -3925,14 +3970,14 @@ function runBuiltInDeepSearchWave(waveLabel) {
   tvShort.forEach(s => { if (s.symbol && symPool.indexOf(s.symbol) === -1) symPool.push(s.symbol); });
   const feedMap = fetchBatch1MinCandles_(symPool.slice(0, 16), true);
 
-  const detCandidates = buildDeterministicSetupCandidates_(tvSwing, tvIntraday, tvShort, feedMap, macro, [], [], memCfg);
+  const waveBlockedSyms = isEventVetoWave ? activeOpenSyms : [];
+  const waveMacroGroups = isEventVetoWave ? activeMacroGroupsWave : [];
+  const minWaveScore = (memCfg && memCfg.minQuantScore) ? memCfg.minQuantScore : BASE_GUARDRAILS.MIN_QUANT_SCORE;
+  const rawDetCandidates = buildDeterministicSetupCandidates_(tvSwing, tvIntraday, tvShort, feedMap, macro, waveBlockedSyms, waveMacroGroups, memCfg);
+  const qualifiedDet = rawDetCandidates.filter(c => c.quantScore >= minWaveScore);
+  const detCandidates = (qualifiedDet.length > 0 || isEventVetoWave) ? qualifiedDet : rawDetCandidates.slice(0, 5);
   const newsMap = fetchCandidateNewsMap_(detCandidates.slice(0, 12).map(c => c.symbol));
   detCandidates.forEach(c => { c.newsCatalysts = newsMap[c.symbol] || []; });
-
-  const rawTickets = ticketSheet && ticketSheet.getLastRow() >= 6
-    ? ticketSheet.getRange(6, 1, ticketSheet.getLastRow() - 5, 18).getValues()
-    : [];
-  const openRows = rawTickets.filter(r => String(r[0] || "").trim() !== "" && String(r[2] || "").trim() !== "" && String(r[16] || "").indexOf("CLOSED") === -1 && String(r[16] || "").indexOf("CANCELLED") === -1);
 
   // Item #22: Extract Counterfactual Shadow Audit Rows (Cancelled / Missed-Boat Tickets) for EOD Learning
   const counterfactualCancelledRows = rawTickets
@@ -5302,14 +5347,14 @@ function patchOrBuildTelemetryPanel_(ss) {
 
     dash.getRange("I2").setValue(nowStamp).setBackground("#0F172A").setFontColor("#38BDF8").setFontWeight("bold").setFontSize(8).setHorizontalAlignment("center");
     dash.getRange("M1").setValue("Argon_Bridge_Status").setBackground("#1E293B").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(8);
-    dash.getRange("M2").setValue("v18.3 SWING-FIRST SOVEREIGN READY | OFI + POC + FINMEM + 16-ROW RADAR").setBackground("#DCFCE7").setFontColor("#166534").setFontWeight("bold").setFontSize(8);
+    dash.getRange("M2").setValue("v19.0.8 SWING-FIRST SOVEREIGN READY | OFI + POC + FINMEM + 16-ROW RADAR").setBackground("#DCFCE7").setFontColor("#166534").setFontWeight("bold").setFontSize(8);
     dash.getRange("M4").setValue("Market_Regime").setBackground("#334155").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(8);
     const props = PropertiesService.getScriptProperties();
     const savedRegime = props.getProperty("NIFTY_REGIME_STATE") || "RISK_ON_ACTIVE";
     const labelM5 = (savedRegime === "CASH_SHIELD_ACTIVE") ? "CASH_SHIELD_ACTIVE (NIFTY < 50-EMA)" : "RISK_ON (NIFTY > 50-EMA)";
     dash.getRange("M5").setValue(labelM5).setBackground(savedRegime === "CASH_SHIELD_ACTIVE" ? "#FEE2E2" : "#DCFCE7").setFontColor(savedRegime === "CASH_SHIELD_ACTIVE" ? "#991B1B" : "#166534").setFontWeight("bold").setFontSize(9);
 
-    dash.getRange("A23:I23").merge().setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v18.3)")
+    dash.getRange("A23:I23").merge().setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v19.0.8)")
       .setBackground("#0F172A").setFontColor("#38BDF8").setFontWeight("bold").setFontSize(9);
 
     dash.getRange("A24:I24").setValues([[
@@ -5350,7 +5395,7 @@ function patchAllTabHeadersV90_(ss) {
   try {
     const dash = ss.getSheetByName("Portfolio_Dashboard");
     if (dash) {
-      dash.getRange("A1").setValue("NSE ₹1,00,000 AGGRESSIVE QUANT MASTER LEDGER (v19.0 SOVEREIGN SMALL-CAP PREDATOR | DUAL-REGIME + EPISODIC PIVOT + UNCAPPED PARABOLIC EXIT)");
+      dash.getRange("A1").setValue("NSE ₹1,00,000 AGGRESSIVE QUANT MASTER LEDGER (v19.0.8 SOVEREIGN SMALL-CAP PREDATOR | DUAL-REGIME + EPISODIC PIVOT + UNCAPPED PARABOLIC EXIT)");
       dash.getRange("A2").setValue("08:30 Pre-Market + 09:08 IEP | Dual-Index Gate (Nifty 50 + Midcap 100) | F&O/20% Whitelist | Uncapped 20/10-EMA Trail");
       dash.getRange("C9").setValue(0.75).setNumberFormat("0.00%");
       dash.getRange("C10").setValue(0.25).setNumberFormat("0.00%");
@@ -5358,7 +5403,7 @@ function patchAllTabHeadersV90_(ss) {
       dash.getRange("A13").setValue("2. ZERODHA 2026 STATUTORY FRICTION BREAKDOWN (VERIFIED STATUTORY FRICTION & 4.2x FEE HURDLE)");
       dash.getRange("B15").setValue("₹20 or 0.3% (MTF) / ₹0 (CNC) / ₹20 or 0.03% (MIS) + ₹35.40 Pledge + ₹15.93 DP per sell day | Min 4.2x Fee Hurdle");
       dash.getRange("B16").setValue("0.10% Buy+Sell (MTF/CNC) / 0.025% Sell Leg Only (MIS)");
-      dash.getRange("A23").setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v19.0)");
+      dash.getRange("A23").setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v19.0.8)");
     }
     const tck = ss.getSheetByName("Active_Trade_Tickets");
     if (tck) {

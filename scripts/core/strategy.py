@@ -41,7 +41,7 @@ class SetupCandidate:
 
 class PredatorStrategy:
     MIN_PRICE = 150.0
-    MAX_PRICE = 3500.0
+    MAX_PRICE = 5000.0
     MIN_ADV_TURNOVER_CR = 5.0
     MIN_DELIV_PCT = 35.0
     MIN_QUANT_SCORE = 70

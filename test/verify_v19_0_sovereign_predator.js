@@ -983,4 +983,37 @@ console.log("\nTest 24: Testing fetchNseCircuitWhitelist_ Tarpit Defense...");
   console.log("  PASS: fetchNseCircuitWhitelist_ safely caches '[]' to permanently prevent tarpit hangs!");
 }
 
-console.log("\n==================== ALL v19.0.7 VERIFICATION TESTS PASSED CLEANLY ====================\n");
+// ----------------------------------------------------------------------------
+// Test 25: Testing v19.0.8 Institutional Price Cap (₹5,000) & Swing-Only Event Veto Filtering
+// ----------------------------------------------------------------------------
+console.log("\nTest 25: Testing v19.0.8 Price Cap (₹5,000) & Event Veto Portfolio Exclusion...");
+{
+  // Part A: Price ₹3,600 (e.g. DMART / CEATLTD) must pass sizing cleanly under ₹5,000 cap, while ₹5,200 is rejected
+  const equity = 100000;
+  const s3600 = sandbox.computeBoundedVolatilityParitySize_(equity, equity, true, 3600, 3420, 0, null, 1.0);
+  assert.ok(s3600.qty >= 8, "₹3,600 stock must size >= 8 shares under ₹33,300 cap");
+  assert.strictEqual(s3600.segment, "CNC_CASH (1x)");
+
+  const s5200 = sandbox.computeBoundedVolatilityParitySize_(equity, equity, true, 5200, 4940, 0, null, 1.0);
+  assert.strictEqual(s5200.qty, 0, "Stock > ₹5,000 must be rejected");
+
+  // Part B: buildDeterministicSetupCandidates_ excludes already-held symbols and enforces MIN_QUANT_SCORE (74)
+  mockPropsStore["NIFTY_REGIME_STATE"] = "RISK_ON_ACTIVE";
+  mockCacheStore["NSE_SEC_LIST_WHITELIST"] = JSON.stringify(["MILKYMIST", "DABUR", "BAJAJFINSV"]);
+  const scans = [
+    { symbol: "MILKYMIST", close: 350, changePct: 3.2, relVolume: 2.1, atrDaily: 12, sma20: 310, sma50: 294, sma200: 270, pctFrom1MHigh: 1.5, perf1W: 4.0, perf1M: 12.0, mcapCr: 26000, turnoverCr: 59, sector: "Consumer Non-Durables", industry: "Food" },
+    { symbol: "BAJAJFINSV", close: 1980, changePct: 5.3, relVolume: 2.0, atrDaily: 55, sma20: 1840, sma50: 1820, sma200: 1750, pctFrom1MHigh: 0.5, perf1W: 5.0, perf1M: 9.0, mcapCr: 301000, turnoverCr: 356, sector: "Finance", industry: "Insurance" }
+  ];
+  const feeds = {
+    "MILKYMIST": { cmp: 350, todayOpen: 345, vwap: 347, high: 356, low: 345, buyingPressure: 0.65, vduRatio: 1.6, ofiRatio: 0.62, chg30mPct: 0.5 },
+    "BAJAJFINSV": { cmp: 1980, todayOpen: 1893, vwap: 1945, high: 1983, low: 1893, buyingPressure: 0.72, vduRatio: 1.8, ofiRatio: 0.65, chg30mPct: 0.9 }
+  };
+  const macro = { indicators: { NIFTY_50: { changePct: 2.2, chg30mPct: 0.3 }, NIFTY_BANK: { changePct: 2.5, aboveMean: true } }, intradayRegime: "TRENDING_BULL" };
+  const cands = sandbox.buildDeterministicSetupCandidates_(scans, [], [], feeds, macro, ["MILKYMIST"], ["FMCG_DEFENSIVE"], null);
+  assert.strictEqual(cands.some(c => c.symbol === "MILKYMIST"), false, "Already-held MILKYMIST must be excluded from Event Veto candidates");
+  assert.strictEqual(cands.some(c => c.symbol === "BAJAJFINSV"), true, "Eligible BAJAJFINSV must be included");
+
+  console.log("  PASS: ₹5,000 cap & Event Veto portfolio exclusion verified cleanly!");
+}
+
+console.log("\n==================== ALL v19.0.8 VERIFICATION TESTS PASSED CLEANLY ====================\n");

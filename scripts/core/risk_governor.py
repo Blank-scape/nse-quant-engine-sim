@@ -221,7 +221,7 @@ class RiskGovernor:
         Computes volatility-parity position size capped to MAX_SLOT_EXPOSURE_PCT (33.3%).
         Enforces 100% CNC Base sizing when current_active_exposure < equity with zero MTF debt.
         """
-        if entry_price > 3500.0:
+        if entry_price > 5000.0:
             return PositionSizingResult(0, 0.0, 0.0, 0.0, "CNC_CASH (1x)")
 
         conv_mult = min(1.12, max(0.75, conviction_scale))
