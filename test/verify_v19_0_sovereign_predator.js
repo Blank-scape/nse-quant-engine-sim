@@ -1013,7 +1013,16 @@ console.log("\nTest 25: Testing v19.0.8 Price Cap (₹5,000) & Event Veto Portfo
   assert.strictEqual(cands.some(c => c.symbol === "MILKYMIST"), false, "Already-held MILKYMIST must be excluded from Event Veto candidates");
   assert.strictEqual(cands.some(c => c.symbol === "BAJAJFINSV"), true, "Eligible BAJAJFINSV must be included");
 
-  console.log("  PASS: ₹5,000 cap & Event Veto portfolio exclusion verified cleanly!");
+  // Part C: Failed Stage-2 swing (pctFrom1MHigh > 5.5) must NOT downgrade into INTRADAY_MIS when PAUSE_MIS_ENGINE=true
+  mockCacheStore["NSE_SEC_LIST_WHITELIST"] = JSON.stringify(["JLHL"]);
+  const failedSwing = [
+    { symbol: "JLHL", close: 308, changePct: 3.5, relVolume: 6.4, atrDaily: 12, sma20: 285, sma50: 278, sma200: 272, pctFrom1MHigh: 6.57, perf1W: 4.0, perf1M: 12.0, mcapCr: 9750, turnoverCr: 426, sector: "Health Services", industry: "Hospital" }
+  ];
+  const jlhlFeed = { "JLHL": { cmp: 308, todayOpen: 301, vwap: 314, high: 328, low: 292, buyingPressure: 0.65, vduRatio: 1.5, ofiRatio: 0.56, chg30mPct: 0.2 } };
+  const candsJlhl = sandbox.buildDeterministicSetupCandidates_(failedSwing, [], [], jlhlFeed, macro, [], [], null);
+  assert.strictEqual(candsJlhl.length, 0, "Failed swing must not leak into INTRADAY_MIS while PAUSE_MIS_ENGINE is true");
+
+  console.log("  PASS: ₹5,000 cap, Event Veto exclusion & PAUSE_MIS_ENGINE guard verified cleanly!");
 }
 
-console.log("\n==================== ALL v19.0.8 VERIFICATION TESTS PASSED CLEANLY ====================\n");
+console.log("\n==================== ALL v19.0.9 VERIFICATION TESTS PASSED CLEANLY ====================\n");

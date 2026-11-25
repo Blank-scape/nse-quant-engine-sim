@@ -1,10 +1,10 @@
 ﻿/**
  * ============================================================================
- * PRODUCTION v19.0.8 SOVEREIGN SMALL-CAP PREDATOR - DUAL-REGIME + EPISODIC PIVOT QUANT ARCHITECTURE
+ * PRODUCTION v19.0.9 SOVEREIGN SMALL-CAP PREDATOR - DUAL-REGIME + EPISODIC PIVOT QUANT ARCHITECTURE
  * Architected by Gemini 4 Hydrogen | Dual-Index Gate (Nifty 50 + Midcap 100) + F&O/20% Whitelist + Episodic Pivots + Uncapped Parabolic Exits
  * ============================================================================
  *
- * QUANT AUDIT DIAGNOSIS & SOVEREIGN ARCHITECTURAL FIXES IN v19.0.8:
+ * QUANT AUDIT DIAGNOSIS & SOVEREIGN ARCHITECTURAL FIXES IN v19.0.9:
  * - Event Veto Portfolio Awareness: DEEP_WAVE4_1450_EVENT_VETO now excludes already-open activeSwingSyms and passes activeMacroGroups so approval slots are never wasted on held tickers or capped sectors.
  * - Strict MIN_QUANT_SCORE (74) Enforcement: Enforced quantScore >= memCfg.minQuantScore across seedDynamicWatchlistFromLiveScanners_, runBuiltInDeepSearchWave, and Section 5D MOC fills (eliminates <74 leaks when PAUSE_MIS_ENGINE=true).
  * - Swing Feed Priority & Positive-Day Swing Scan: When PAUSE_MIS_ENGINE=true, allocates up to 14 of 16 1m candle slots to swingScan; added change >= 0% filter to fetchTradingViewSwingScan_() to keep red drags out of top slots.
@@ -97,9 +97,9 @@ function isMisSegment_(seg) {
 
 function onOpen() {
   SpreadsheetApp.getUi()
-    .createMenu("NSE Quant v19.0.8 SWING-FIRST SOVEREIGN")
+    .createMenu("NSE Quant v19.0.9 SWING-FIRST SOVEREIGN")
     .addItem("1. Prepare Monday Clean Start (Purge Stale, Keep Swings & Arm v18.2)", "prepareMondayCleanStart")
-    .addItem("2. Quick Upgrade to v19.0.8, Preserve Swings & Arm Triggers", "quickUpgradeAndDeployV11")
+    .addItem("2. Quick Upgrade to v19.0.9, Preserve Swings & Arm Triggers", "quickUpgradeAndDeployV11")
     .addItem("3. Run 1-Min Pure-Math Price & Microstructure Radar Now", "runAutonomousCycleManual")
     .addItem("4. Force 3-Role Adversarial AI Council Strike Now", "forceRunAiBrainNow")
     .addItem("5. Force Deep-Research Wave (16-Slot 4-Bucket + News Radar)", "runBuiltInDeepSearchWave")
@@ -378,10 +378,12 @@ function seedDynamicWatchlistFromLiveScanners_(ss, rotSheet, waveTag) {
     misLongs.forEach((c, idx) => structuredList.push({ label: "LONG_MIS #" + (idx + 1), cand: c }));
     misShorts.forEach((c, idx) => structuredList.push({ label: "SHORT_MIS #" + (idx + 1), cand: c }));
 
+    const bucketCounts = { LONG_MTF: mtfLongs.length, LONG_MIS: misLongs.length, SHORT_MIS: misShorts.length };
     allCandidates.forEach(c => {
       if (structuredList.length < 13 && !structuredList.find(x => x.cand.symbol === c.symbol)) {
         const tag = c.direction === "SHORT" ? "SHORT_MIS" : (c.segment.indexOf("MTF") !== -1 ? "LONG_MTF" : "LONG_MIS");
-        structuredList.push({ label: tag + " #" + (structuredList.length + 1), cand: c });
+        bucketCounts[tag] = (bucketCounts[tag] || 0) + 1;
+        structuredList.push({ label: tag + " #" + bucketCounts[tag], cand: c });
       }
     });
 
@@ -445,7 +447,7 @@ function seedDynamicWatchlistFromLiveScanners_(ss, rotSheet, waveTag) {
       const syncStamp = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd HH:mm");
       const syncTag = waveTag || "SCANNER_SEED";
       rot.getRange("A2").setValue(
-        "Last Synced via " + syncTag + " (" + syncTag + ") at " + syncStamp + " IST • v19.0.8 16-Row Radar Active"
+        "Last Synced via " + syncTag + " (" + syncTag + ") at " + syncStamp + " IST • v19.0.9 16-Row Radar Active"
       );
       rot.getRange("M2")
         .setValue("SYNCED (" + syncTag + ") AT " + syncStamp + " IST")
@@ -471,7 +473,7 @@ function installCleanUnifiedTriggers() {
   ScriptApp.newTrigger("runAutonomousCycle").timeBased().everyMinutes(1).create();
   ScriptApp.newTrigger("runRuthlessPostMarketAuditor").timeBased().everyDays(1).atHour(15).nearMinute(40).inTimezone("Asia/Kolkata").create();
 
-  Logger.log("Installed v19.0.8 SWING-FIRST SOVEREIGN Unified Triggers (1m runAutonomousCycle + 3:40 PM Auditor; zero 5m collision).");
+  Logger.log("Installed v19.0.9 SWING-FIRST SOVEREIGN Unified Triggers (1m runAutonomousCycle + 3:40 PM Auditor; zero 5m collision).");
 }
 
 function quickUpgradeAndDeployV11() {
@@ -493,7 +495,7 @@ function quickUpgradeAndDeployV11() {
     seedDynamicWatchlistFromLiveScanners_(ss);
   }
 
-  Logger.log("v19.0.8 SWING-FIRST SOVEREIGN Deployed: Tab Headers Formatted, Triggers Armed, and Dual-Index Regime Gate Initialized!");
+  Logger.log("v19.0.9 SWING-FIRST SOVEREIGN Deployed: Tab Headers Formatted, Triggers Armed, and Dual-Index Regime Gate Initialized!");
 }
 
 /**
@@ -2344,6 +2346,7 @@ function buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, fee
         (cmp >= sma200 * 0.98) &&
         (pctFrom1MHigh <= 5.5) &&
         perf1M >= -1.0;
+      if (PAUSE_MIS_ENGINE && !isMtfCandidate) continue;
       const segLabel = isMtfCandidate ? "MTF_SWING (4x)" : "INTRADAY_MIS (5x)";
 
       let setupArchetype = "TREND_EMA9_PULLBACK";
@@ -5347,14 +5350,14 @@ function patchOrBuildTelemetryPanel_(ss) {
 
     dash.getRange("I2").setValue(nowStamp).setBackground("#0F172A").setFontColor("#38BDF8").setFontWeight("bold").setFontSize(8).setHorizontalAlignment("center");
     dash.getRange("M1").setValue("Argon_Bridge_Status").setBackground("#1E293B").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(8);
-    dash.getRange("M2").setValue("v19.0.8 SWING-FIRST SOVEREIGN READY | OFI + POC + FINMEM + 16-ROW RADAR").setBackground("#DCFCE7").setFontColor("#166534").setFontWeight("bold").setFontSize(8);
+    dash.getRange("M2").setValue("v19.0.9 SWING-FIRST SOVEREIGN READY | OFI + POC + FINMEM + 16-ROW RADAR").setBackground("#DCFCE7").setFontColor("#166534").setFontWeight("bold").setFontSize(8);
     dash.getRange("M4").setValue("Market_Regime").setBackground("#334155").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(8);
     const props = PropertiesService.getScriptProperties();
     const savedRegime = props.getProperty("NIFTY_REGIME_STATE") || "RISK_ON_ACTIVE";
     const labelM5 = (savedRegime === "CASH_SHIELD_ACTIVE") ? "CASH_SHIELD_ACTIVE (NIFTY < 50-EMA)" : "RISK_ON (NIFTY > 50-EMA)";
     dash.getRange("M5").setValue(labelM5).setBackground(savedRegime === "CASH_SHIELD_ACTIVE" ? "#FEE2E2" : "#DCFCE7").setFontColor(savedRegime === "CASH_SHIELD_ACTIVE" ? "#991B1B" : "#166534").setFontWeight("bold").setFontSize(9);
 
-    dash.getRange("A23:I23").merge().setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v19.0.8)")
+    dash.getRange("A23:I23").merge().setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v19.0.9)")
       .setBackground("#0F172A").setFontColor("#38BDF8").setFontWeight("bold").setFontSize(9);
 
     dash.getRange("A24:I24").setValues([[
@@ -5395,7 +5398,7 @@ function patchAllTabHeadersV90_(ss) {
   try {
     const dash = ss.getSheetByName("Portfolio_Dashboard");
     if (dash) {
-      dash.getRange("A1").setValue("NSE ₹1,00,000 AGGRESSIVE QUANT MASTER LEDGER (v19.0.8 SOVEREIGN SMALL-CAP PREDATOR | DUAL-REGIME + EPISODIC PIVOT + UNCAPPED PARABOLIC EXIT)");
+      dash.getRange("A1").setValue("NSE ₹1,00,000 AGGRESSIVE QUANT MASTER LEDGER (v19.0.9 SOVEREIGN SMALL-CAP PREDATOR | DUAL-REGIME + EPISODIC PIVOT + UNCAPPED PARABOLIC EXIT)");
       dash.getRange("A2").setValue("08:30 Pre-Market + 09:08 IEP | Dual-Index Gate (Nifty 50 + Midcap 100) | F&O/20% Whitelist | Uncapped 20/10-EMA Trail");
       dash.getRange("C9").setValue(0.75).setNumberFormat("0.00%");
       dash.getRange("C10").setValue(0.25).setNumberFormat("0.00%");
@@ -5403,7 +5406,7 @@ function patchAllTabHeadersV90_(ss) {
       dash.getRange("A13").setValue("2. ZERODHA 2026 STATUTORY FRICTION BREAKDOWN (VERIFIED STATUTORY FRICTION & 4.2x FEE HURDLE)");
       dash.getRange("B15").setValue("₹20 or 0.3% (MTF) / ₹0 (CNC) / ₹20 or 0.03% (MIS) + ₹35.40 Pledge + ₹15.93 DP per sell day | Min 4.2x Fee Hurdle");
       dash.getRange("B16").setValue("0.10% Buy+Sell (MTF/CNC) / 0.025% Sell Leg Only (MIS)");
-      dash.getRange("A23").setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v19.0.8)");
+      dash.getRange("A23").setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v19.0.9)");
     }
     const tck = ss.getSheetByName("Active_Trade_Tickets");
     if (tck) {
