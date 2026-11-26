@@ -1025,4 +1025,44 @@ console.log("\nTest 25: Testing v19.0.8 Price Cap (₹5,000) & Event Veto Portfo
   console.log("  PASS: ₹5,000 cap, Event Veto exclusion & PAUSE_MIS_ENGINE guard verified cleanly!");
 }
 
-console.log("\n==================== ALL v19.0.9 VERIFICATION TESTS PASSED CLEANLY ====================\n");
+// ----------------------------------------------------------------------------
+// Test 26: Testing v19.0.10 503 Model-Wide Fast Failover & Headless Quota Inspector
+// ----------------------------------------------------------------------------
+console.log("\nTest 26: Testing v19.0.10 503 Fast Failover & Headless inspectAllKeyQuotas...");
+{
+  mockPropsStore["GEMINI_API_KEYS"] = "k1,k2,k3,k4,k5";
+  delete mockCacheStore["SKIP_503_gemini-3.8-flash"];
+  delete mockCacheStore["SKIP_503_gemini-3.6-flash"];
+  delete mockCacheStore["SKIP_404_gemini-3.8-flash"];
+  delete mockCacheStore["SKIP_404_gemini-3.6-flash"];
+  delete mockCacheStore["SKIP_404_gemini-3.5-flash-lite"];
+
+  const fetchedUrls = [];
+  sandbox.UrlFetchApp.fetch = (url) => {
+    fetchedUrls.push(url);
+    if (url.indexOf("gemini-3.8-flash") !== -1 || url.indexOf("gemini-3.6-flash") !== -1) {
+      return { getResponseCode: () => 503, getContentText: () => '{"error":{"code":503}}' };
+    }
+    return {
+      getResponseCode: () => 200,
+      getContentText: () => JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"ok":true}' }] } }] })
+    };
+  };
+
+  const out = sandbox.callGeminiDualTier_("test prompt", true);
+  assert.strictEqual(out, '{"ok":true}', "Should fail over smoothly to 3.5-flash-lite on 503s");
+  assert.strictEqual(fetchedUrls.length, 5, "Should stop 3.8-flash & 3.6-flash after 2x 503 each (2+2+1 = 5 calls, not 11)");
+  assert.strictEqual(mockCacheStore["SKIP_503_gemini-3.8-flash"], "TRUE", "Must cache SKIP_503_ for 3.8-flash");
+  assert.strictEqual(mockCacheStore["SKIP_503_gemini-3.6-flash"], "TRUE", "Must cache SKIP_503_ for 3.6-flash");
+
+  // Headless inspectAllKeyQuotas (when getUi() throws from IDE context)
+  const origGetUi = sandbox.SpreadsheetApp.getUi;
+  sandbox.SpreadsheetApp.getUi = () => { throw new Error("Cannot call SpreadsheetApp.getUi() from this context."); };
+  const quotaMsg = sandbox.inspectAllKeyQuotas();
+  assert.ok(quotaMsg.indexOf("v19.0.10") !== -1 && quotaMsg.indexOf("Key #1:") !== -1, "inspectAllKeyQuotas must succeed in headless IDE context");
+  sandbox.SpreadsheetApp.getUi = origGetUi;
+
+  console.log("  PASS: 503 model-wide fast failover & headless inspectAllKeyQuotas verified cleanly!");
+}
+
+console.log("\n==================== ALL v19.0.10 VERIFICATION TESTS PASSED CLEANLY ====================\n");
