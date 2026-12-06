@@ -53,7 +53,8 @@ nse-quant-engine-sim/
 │   ├── test_strategy.py
 │   └── test_zerodha_friction.py
 ├── simulations/                              # Colab notebooks, trade logs & tearsheets
-└── CHANGELOG.md
+├── ARCHITECTURE.md                           # Detailed architecture, timing, sizing & friction spec
+└── CHANGELOG.md                              # Version-by-version engineering history & bug post-mortems
 ```
 
 ---
