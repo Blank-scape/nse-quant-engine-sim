@@ -1,9 +1,9 @@
 # ==============================================================================
-# v17.0 OMNI-SOVEREIGN QUANTITATIVE SIMULATION REPLICA & HARDENING ENGINE
+# v17.0 QUANTITATIVE SIMULATION REPLICA & STRESS TEST ENGINE
 # ==============================================================================
 
 Write-Host "=================================================================" -ForegroundColor Cyan
-Write-Host "STARTING v17.0 OMNI-SOVEREIGN MULTI-SCENARIO SIMULATION ENGINE" -ForegroundColor Cyan
+Write-Host "STARTING v17.0 MULTI-SCENARIO SIMULATION ENGINE" -ForegroundColor Cyan
 Write-Host "Simulating 7 Playbooks, Sideways Decay, Global Macro and Friction" -ForegroundColor Cyan
 Write-Host "=================================================================" -ForegroundColor Cyan
 
@@ -239,7 +239,7 @@ Write-Host ("  Climax Tops Bought:  " + (($tradesOld | Where-Object { $_.Result 
 Write-Host ("  Early Pullback Stops:" + (($tradesOld | Where-Object { $_.Result -eq 'EARLY_PULLBACK_STOPPED_OUT' }).Count))
 
 Write-Host ""
-Write-Host "[NEW v17 OMNI-SOVEREIGN ENGINE - 7 Playbooks, Bi-Directional and Decay]:" -ForegroundColor Green
+Write-Host "[NEW v17 QUANT ENGINE - 7 Playbooks, Bi-Directional and Decay]:" -ForegroundColor Green
 Write-Host ("  Starting Capital:    INR " + [string]::Format("{0:N2}", $accountStartingEquity))
 Write-Host ("  Final Capital:       INR " + [string]::Format("{0:N2}", $equityNewSovereign))
 Write-Host ("  Net Realized PnL:    INR " + [string]::Format("{0:N2}", $newNetPnL) + " (" + [Math]::Round(($newNetPnL / $accountStartingEquity)*100, 2) + " percent)")
@@ -253,7 +253,7 @@ Write-Host ("    - P4 Climax Exhaustion Short:      " + (($tradesNew | Where-Obj
 Write-Host ("    - Sideways Decay Controlled Exits: " + (($tradesNew | Where-Object { $_.Playbook -eq 'SIDEWAYS_DECAY_EXIT' }).Count))
 Write-Host ("    - Circuit and Surveillance Vetoes: " + (($tradesNew | Where-Object { $_.Playbook -match 'CASH' }).Count))
 
-$simSummaryFile = "<LOCAL_REPO_PATH>"
+$simSummaryFile = Join-Path $PSScriptRoot "quant_sim_results.json"
 @{
     OldEngine = @{ FinalEquity = $equityOldEngine; NetPnL = $oldNetPnL; WinRate = $oldWinRate };
     NewEngine = @{ FinalEquity = $equityNewSovereign; NetPnL = $newNetPnL; WinRate = $newWinRate; CashDecisions = $newCash }

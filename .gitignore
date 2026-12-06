@@ -2,6 +2,7 @@
 .env
 *.env
 .clasprc.json
+.clasp.json
 
 # Dependencies
 node_modules/
@@ -10,5 +11,12 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
-# Local custom skills & prompts (proprietary)
+# Local ops, agent guides & personal state
+AGENTS.md
+GEMINI.md
+HANDOVER_*.md
+ai_studio/
+ledger_snapshots/
+opportunity_rotation_matrix_latest.json
+versions/
 skills/

@@ -1,7 +1,9 @@
 import csv
+import sys
 from collections import defaultdict
+from pathlib import Path
 
-path = r'<LOCAL_REPO_PATH>'
+path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / "nse_v3_multi_regime_trades.csv"
 with open(path, 'r', encoding='utf-8') as f:
     trades = list(csv.DictReader(f))
 

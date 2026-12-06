@@ -1,158 +1,83 @@
-# NSE Quant Engine Sim (`NSE_1L_Aggressive_Trading_Master_Ledger_Nov2026`)
+# NSE Quant Engine Sim
 
-**Current Production Version:** `v19.0.5 CONSENSUS SOVEREIGN SMALL-CAP PREDATOR`  
-*(Stage-2 Minervini Swings + 100% CNC Cash Delivery Base (3 Slots) + Realized-Cash MTF Pyramiding + 15:03–15:14 IST Pre-CAS Execution + NSE Archives Pipeline + Dual-Index Gate + Purged Model Rotator + Zerodha 2026 Statutory Friction Engine)*  
-**Starting Base Capital:** INR 1,00,000.00 | **Blended Buying Power:** 1.0x (100% CNC Cash) to 2.0x (MTF on Realized Profit)  
-**Master Ledger Sheet:** [NSE_1L_Aggressive_Trading_Master_Ledger_Nov2026](https://docs.google.com/spreadsheets/d/<GOOGLE_SHEET_ID>) (5 Synchronized Tabs)  
-**Google Apps Script Target File ID:** `<DRIVE_FILE_ID>` (`Code.gs`)  
-**GitHub Repository:** [Blank-scape/nse-quant-engine-sim](https://github.com/Blank-scape/nse-quant-engine-sim.git) (`main` branch)
+Quantitative equity trading simulation and statutory friction accounting engine for Indian NSE equities, built with **Google Apps Script + Google Sheets**, a **Python core/backtesting twin**, and an optional **Tampermonkey browser bridge**.
+
+**Starting Base Capital:** ₹1,00,000.00 | **Allocation:** 100% CNC Cash Delivery Base (3 slots) + Realized-Profit MTF Pyramiding & 5x MIS Intraday Sleeve
 
 ---
 
-## 1. System Architecture & Separation of Powers
+## Architecture Overview
 
-The engine operates as a cloud-autonomous institutional trading and statutory accounting terminal on the National Stock Exchange of India (NSE), divided into five synchronized layers:
+The repository pairs a cloud-hosted Google Apps Script execution engine with a matching Python research and backtesting core:
 
-```
-+---------------------------------------------------------------------------------------------------+
-|                        LAYER 1: DETERMINISTIC SCANNER & NSE ARCHIVES PIPELINE                     |
-|  - NSE Archives sec_list.csv Whitelist: EQ Series, Band 20 / No Band, Zero GSM/ESM/ASM           |
-|  - TV Scanner: >= 5,000 Cr & >= 20 Cr ADV (Unlocked to >= 1,500 Cr for Whitelisted Stocks)       |
-|  - Real-Time Fallback Rescue: TV intraday high/low rescues GFINANCE_DOM_RT rangePos = 0 trap      |
-+---------------------------------------------------------------------------------------------------+
-                                                  |
-                                                  v
-+---------------------------------------------------------------------------------------------------+
-|                        LAYER 2: FRONTIER AI ROTATOR & WAVE 4 EVENT VETO                          |
-|  - Tier 0 Frontier Reasoning: Gemini 4 Hydrogen (with Gemini 4 Argon fallback via Interactions)  |
-|  - Tier 1 Full Flash: Gemini 3.8 Flash, Gemini 3.6 Flash (19 RPD per key)                         |
-|  - Tier 2 Parachute: Gemini 3.5 Flash Lite (5,000 RPD)                                            |
-|  - 14:40-14:58 IST Wave 4 AI Event Veto: Sets "VETOED_ALL" on high-risk catalysts                 |
-+---------------------------------------------------------------------------------------------------+
-                                                  |
-                                                  v
-+---------------------------------------------------------------------------------------------------+
-|                        LAYER 3: SIZING, CAS TIMING & HYBRID UNCAPPED EXITS                        |
-|  - Single-Mode 100% CNC Base Sizing: 3 slots of 33.3% (₹33,300) with zero MTF debt                |
-|  - Sizing Guard: Rejects trades when remaining cash < entry price (no cash over-spending)         |
-|  - NSE Closing Auction Session (CAS) Timing: MOC entries & EOD exits strictly at 15:03-15:14 IST  |
-|  - Target 1 (+2.5R): Books 35% partial profit, ratchets Stop to True Net Breakeven (entry+fee)    |
-|  - Uncapped Parabolic Trailing: 65% runner trails Daily 20-EMA; tightens to 10-EMA if extended    |
-|  - Systematic Stagnation: Day 2 EMA20 break (R <= -0.35) & Day 7 capital recycling (R < +0.50)   |
-+---------------------------------------------------------------------------------------------------+
-                                                  |
-                                                  v
-+---------------------------------------------------------------------------------------------------+
-|                        LAYER 4: STATUTORY FRICTION & AUDIT TELEMETRY                              |
-|  - Zerodha 2026 Schedule: STT 0.1% buy+sell, ₹20 brokerage cap, CDSL DP ₹15.93 per distinct day  |
-|  - Persistent INIT_SL_ Tracking: Immutable initial risk unit R for exact MFE_R and MAE_R          |
-|  - Real CMP AI Veto Audit Log: Records actual live CMPs to evaluate AI veto net alpha             |
-+---------------------------------------------------------------------------------------------------+
-                                                  |
-                                                  v
-+---------------------------------------------------------------------------------------------------+
-|                        LAYER 5: MODULAR PYTHON DIGITAL TWIN (scripts/core/)                       |
-|  - Identical logic shared across GitHub Actions crons, CLI, and Google Colab 2019-2026 backtest   |
-|  - strategy.py (Minervini Stage 2, VCP, Episodic Pivots, Sector Clustering)                       |
-|  - risk_governor.py (Volatility Parity Sizing, True Net BE, Stagnation, Parabolic Exits)          |
-|  - zerodha_friction.py (Complete statutory calculator across CNC, MTF, and MIS)                   |
-+---------------------------------------------------------------------------------------------------+
-```
+1. **Deterministic Screening & NSE Archives Pipeline**
+   - Ingests NSE `sec_list.csv` whitelists (`EQ` series, `20%` or `No Band`, excluding `GSM`/`ESM`/`ASM` surveillance stocks) via `Utilities.parseCsv()` and full `CacheService` storage.
+   - Screens Stage-2 trend setups, Volume Contraction Patterns (VCP), delivery surges, episodic pivots (`+5%` to `+14%`), and industry peer clusters.
+2. **Dual-Index Regime Gate**
+   - Tracks `Nifty 50` and `Nifty Midcap 100` against their 50-day EMAs; shifts to `CASH_SHIELD_ACTIVE` when both break below trend.
+3. **Position Sizing, CAS Timing & Trailing Exits**
+   - Base swing allocation runs 3 equal slots (`33.3%` each) in `100%` CNC cash delivery; MTF leverage is unlocked only for additive pyramiding on realized gains.
+   - Aligns market-on-close entries and EOD trailing exits to `15:03–15:14 IST`, avoiding the `15:15 IST` NSE Closing Auction Session (CAS) continuous-trading halt.
+   - Target 1 (`+2.5R`) books `35%` partial profit and moves the stop to true net breakeven; remaining runners trail the `20-EMA` / `10-EMA` with time-based stagnation exits.
+4. **Zerodha 2026 Statutory Friction Engine**
+   - Models brokerage, STT, NSE transaction charges, SEBI fees, stamp duty, `18%` GST, CDSL DP charges (`₹15.93` per distinct sell day), pledge fees, MTF daily interest, and execution slippage, plus `INIT_SL_` tracking for `MFE_R` / `MAE_R`.
+5. **AI Catalyst Filter & Model Router**
+   - Runs a `14:40–14:58 IST` pre-close event veto (`"VETOED_ALL"` fail-closed guard) with multi-key rotation across Gemini models (`gemini-4-hydrogen`, `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`).
+6. **Python Core Twin & Simulations (`scripts/core/`, `simulations/`)**
+   - `strategy.py`, `risk_governor.py`, and `zerodha_friction.py` mirror the Apps Script rules for EOD screening (`scripts/nse_predator_eod.py`) and multi-year Colab/local backtests.
 
 ---
 
-## 2. Key Mathematical & Operational Specifications
+## Repository Layout
 
-### A. Position Sizing & Zero-MTF Base
-- **Base Mode:** 100% CNC Cash Delivery. `MAX_SLOT_EXPOSURE_PCT = 0.333` (₹33,300 per slot).
-- **MTF Unlocking:** 4x MTF is strictly reserved for margin expansion and pyramiding **after** booking partial profit at Target 1 (+2.5R), freeing hard cash into the ledger.
-- **Cash Deficit Guard:** If `activeExp < equity` but `remCash < entryPx`, the sizing engine strictly returns `qty: 0` without overspending cash.
-
-### B. NSE Closing Auction Session (CAS) Window Alignment
-- Following NSE's August 2026 regulatory overhaul, continuous trading for Category I (F&O) stocks stops at **15:15 IST**, followed by a **15:15–15:20 order freeze** and a 15:20–15:30 closing auction.
-- **Engine Execution Window:** All MOC fills (Section 5D) and EOD 20-EMA / 10-EMA trailing exits (Section 5C) execute strictly at **`15:03–15:14 IST`**, entirely avoiding the 15:15 IST CAS freeze.
-- **AI Event Veto Window:** Wave 4 runs at **`14:40–14:58 IST`**. If all candidates are vetoed, it sets `"VETOED_ALL"`, which cleanly suppresses MOC fills.
-
-### C. Whitelist & Circuit Band Protection
-- Live NSE `sec_list.csv` is parsed with `Utilities.parseCsv()` and cached (~26 KB) in `CacheService` without slicing.
-- **Gating Rule:** Stocks must have Series `EQ`, price band `20` or `No Band` (case-insensitive), and zero `GSM`, `ESM`, or `ASM` surveillance tags.
-- Standalone TradingView scans enforce $\ge \text{₹}5,000\text{ Cr}$ Mcap and $\ge \text{₹}20\text{ Cr}$ ADV. Only whitelisted/seed stocks unlock the $\ge \text{₹}1,500\text{ Cr}$ and $\ge \text{₹}5.0\text{ Cr}$ Tier.
-
-### D. Purged Active AI Model Rotator
-All deprecated models have been removed from the engine. The active rotation cascade:
-1. **Tier 0 (Frontier Reasoning):** `gemini-4-hydrogen` (with `gemini-4-argon` fallback via Antigravity Interactions API).
-2. **Tier 1 (Full Flash):** `gemini-3.8-flash`, `gemini-3.6-flash` (19 RPD per key).
-3. **Tier 2 (Flash Lite):** `gemini-3.5-flash-lite` (5,000 RPD parachute).
-
----
-
-## 3. Directory Layout
-
-```
+```text
 nse-quant-engine-sim/
-├── Code.gs                               # Production Master Apps Script (Unified 5,200+ lines)
+├── Code.gs                                   # Primary Google Apps Script engine
+├── appsscript.json                           # Apps Script manifest
+├── .clasp.example.json                       # Example clasp binding (copy to .clasp.json)
 ├── src/
-│   ├── Code.gs                           # Core deployment script mirror
-│   └── Code.js                           # JavaScript runtime mirror
-├── versions/
-│   ├── v16.0_omni_sovereign_apex.gs      # v16.0 release snapshot
-│   ├── v17.0_omni_institutional_accelerated.gs # v17.0 release snapshot
-│   ├── v18.0_swing_first_sovereign.gs    # v18.0 release snapshot
-│   ├── v18.1_swing_first_sovereign.gs    # v18.1 release snapshot
-│   ├── v18.2_swing_first_sovereign.gs    # v18.2 release snapshot
-│   ├── v18.3_swing_first_sovereign.js    # v18.3 release snapshot
-│   ├── v19.0_sovereign_smallcap_predator.js # v19.0 release snapshot
-│   ├── v19.0.5_sovereign_smallcap_predator.gs # v19.0.5 Apps Script snapshot
-│   └── v19.0.5_sovereign_smallcap_predator.js # v19.0.5 JS snapshot
+│   ├── Code.gs                               # Synchronized Apps Script source
+│   ├── Code.js                               # Node.js-compatible runtime mirror
+│   ├── appsscript.json
+│   └── tampermonkey_argon_bridge_v9.3.user.js # Optional web-app webhook bridge
 ├── scripts/
-│   ├── core/                             # Modular Python Layer 1 Engine
-│   │   ├── __init__.py                   # Package exports
-│   │   ├── strategy.py                   # Stage-2, VCP, Delivery Surge, Episodic Pivots
-│   │   ├── risk_governor.py              # Volatility Parity, CAS timing, Trailing, Sizing
-│   │   └── zerodha_friction.py           # 2026 Statutory Friction Model
-│   └── nse_predator_eod.py               # EOD Bhavcopy & Delivery MTO Matrix generator
+│   ├── core/
+│   │   ├── strategy.py                       # Stage-2, VCP, delivery surge & pivot filters
+│   │   ├── risk_governor.py                  # Sizing, CAS windows, stagnation & trailing stops
+│   │   └── zerodha_friction.py               # CNC / MTF / MIS statutory cost model
+│   └── nse_predator_eod.py                   # EOD Bhavcopy & MTO screening script
 ├── test/
-│   └── verify_v19_0_sovereign_predator.js # Comprehensive 22-test JavaScript integration suite
-├── tests/                                # Automated Python Pytest Suite (15 tests)
-│   ├── test_strategy.py                  # Unit tests for PredatorStrategy
-│   ├── test_risk_governor.py             # Unit tests for RiskGovernor & sizing
-│   └── test_zerodha_friction.py          # Unit tests for Zerodha statutory friction
-├── simulations/
-│   ├── NSE_Institutional_Quant_Simulation.ipynb    # V1 vs V2 1-Year Multi-Engine Notebook
-│   ├── NSE_Institutional_Quant_Simulation_v3.ipynb # V3 5-Year Multi-Regime Stress Test Notebook
-│   ├── nse_v2_accelerated_trades.csv               # 711 Verified Trade Records
-│   └── nse_v3_multi_regime_trades.csv              # 3,758 Verified Trade Records
-├── CHANGELOG.md                          # Exhaustive version history & architectural audit
-└── README.md                             # Engine architecture & execution specification
+│   └── verify_v19_0_sovereign_predator.js    # 26-suite Node.js verification harness
+├── tests/
+│   ├── test_risk_governor.py
+│   ├── test_strategy.py
+│   └── test_zerodha_friction.py
+├── simulations/                              # Colab notebooks, trade logs & tearsheets
+└── CHANGELOG.md
 ```
 
 ---
 
-## 4. Verification & Testing
+## Verification
 
-Both the JavaScript integration test suite and Python unit test suites run in CI/local environments:
+### JavaScript Integration Suite (26 Suites)
 
-### JavaScript Integration Suite (22 Tests)
 ```bash
+node -c src/Code.js
 node test/verify_v19_0_sovereign_predator.js
 ```
-*Validates CAS timings (15:03–15:14), whitelist A–Z parsing, True Net Breakeven stop, 7% stop clamps, Dual-Index regime gate, Episodic Pivots (+5% to +14%), uncapped trailing exits, systematic stagnation, CDSL DP fees, GFinance DOM rescue, VETOED_ALL fail-open guard, !isSwing choke defense, persistent INIT_SL_ telemetry, 13:30 wave isolation, climax flip defense, 100% CNC base sizing, Section 5D MOC fill write path, remCash < entryPx clamp, model rotator whitelist, and case-insensitive band whitelisting.*
 
-### Python Pytest Suite (15 Tests)
+### Python Core Suite (17 Tests)
+
 ```bash
 pytest -v
 ```
-*Validates Stage-2 filters, circuit whitelisting, Episodic Pivot scoring, sector cluster bonus, closing strength, CAS/Wave 4 window verification, swing stop clamps, True Net BE stop calculation, systematic stagnation, MFE/MAE computation, bounded volatility parity sizing, remCash < entryPx rejection, CNC zero brokerage, MTF interest & friction, MIS lower STT, and distinct sell day DP splits.*
 
 ---
 
-## 5. Deployment Guide for Monday Morning (08:30 IST)
+## Setup
 
-1. Open [Google Apps Script Editor](https://script.google.com/).
-2. Copy the entire contents of [`Code.gs`](file:///<LOCAL_REPO_PATH>) (or download from [Google Drive](https://drive.google.com/file/d/<DRIVE_FILE_ID>/view?usp=drivesdk)).
-3. Paste into the editor, replacing existing code, and save (`Ctrl+S`).
-4. Select **`quickUpgradeAndDeployV11`** (or `2. Quick Upgrade`) from the run function dropdown and click **Run**.
-5. **Autonomous Daily Schedule:**
-   - **08:30–09:00 IST:** Macro regime & Dual-Index gate evaluation (`Portfolio_Dashboard!M5`).
-   - **14:40–14:58 IST:** Wave 4 AI Event Veto run.
-   - **15:03–15:14 IST:** MOC fills and EOD trailing exits cleanly executed before the 15:15 IST continuous trading halt.
+1. Create a Google Sheet and bind a Google Apps Script project (optionally copy `.clasp.example.json` to `.clasp.json` and insert your `scriptId`).
+2. Copy `Code.gs` and `appsscript.json` into the Apps Script project and run `setupOrUpgradeV11MasterEngine` (or `quickUpgradeAndDeployV11`).
+3. Set `GEMINI_API_KEYS` in Script Properties if using the AI event veto / catalyst screening waves.
+4. For the Python EOD screener (`scripts/nse_predator_eod.py`), pass `--sheet-id <YOUR_SHEET_ID>` or set `NSE_SHEET_ID` in your environment.

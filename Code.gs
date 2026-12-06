@@ -1,10 +1,10 @@
 ﻿/**
  * ============================================================================
- * PRODUCTION v19.0.10 SOVEREIGN SMALL-CAP PREDATOR - DUAL-REGIME + EPISODIC PIVOT QUANT ARCHITECTURE
- * Architected by Gemini 4 Hydrogen | Dual-Index Gate (Nifty 50 + Midcap 100) + F&O/20% Whitelist + Episodic Pivots + Uncapped Parabolic Exits
+ * PRODUCTION v19.0.10 - NSE SWING + INTRADAY QUANT ARCHITECTURE
+ * Dual-Index Gate (Nifty 50 + Midcap 100) + F&O/20% Whitelist + Episodic Pivots + Trailing Exits
  * ============================================================================
  *
- * QUANT AUDIT DIAGNOSIS & SOVEREIGN ARCHITECTURAL FIXES IN v19.0.10:
+ * ARCHITECTURAL NOTES & FIXES IN v19.0.10:
  * - Event Veto Portfolio Awareness: DEEP_WAVE4_1450_EVENT_VETO now excludes already-open activeSwingSyms and passes activeMacroGroups so approval slots are never wasted on held tickers or capped sectors.
  * - Strict MIN_QUANT_SCORE (74) Enforcement: Enforced quantScore >= memCfg.minQuantScore across seedDynamicWatchlistFromLiveScanners_, runBuiltInDeepSearchWave, and Section 5D MOC fills (eliminates <74 leaks when PAUSE_MIS_ENGINE=true).
  * - Swing Feed Priority & Positive-Day Swing Scan: When PAUSE_MIS_ENGINE=true, allocates up to 14 of 16 1m candle slots to swingScan; added change >= 0% filter to fetchTradingViewSwingScan_() to keep red drags out of top slots.
@@ -97,13 +97,13 @@ function isMisSegment_(seg) {
 
 function onOpen() {
   SpreadsheetApp.getUi()
-    .createMenu("NSE Quant v19.0.10 SWING-FIRST SOVEREIGN")
-    .addItem("1. Prepare Monday Clean Start (Purge Stale, Keep Swings & Arm v18.2)", "prepareMondayCleanStart")
+    .createMenu("NSE Quant Engine v19.0.10")
+    .addItem("1. Prepare Monday Clean Start (Purge Stale, Keep Swings)", "prepareMondayCleanStart")
     .addItem("2. Quick Upgrade to v19.0.10, Preserve Swings & Arm Triggers", "quickUpgradeAndDeployV11")
-    .addItem("3. Run 1-Min Pure-Math Price & Microstructure Radar Now", "runAutonomousCycleManual")
-    .addItem("4. Force 3-Role Adversarial AI Council Strike Now", "forceRunAiBrainNow")
-    .addItem("5. Force Deep-Research Wave (16-Slot 4-Bucket + News Radar)", "runBuiltInDeepSearchWave")
-    .addItem("6. ⚡ Force Gemini 4 Hydrogen Deep Macro & Catalyst Council", "runArgonDeepCouncilWorkflow")
+    .addItem("3. Run 1-Min Price & Microstructure Radar Now", "runAutonomousCycleManual")
+    .addItem("4. Run 3-Role AI Review Council Now", "forceRunAiBrainNow")
+    .addItem("5. Run Deep-Research Wave (16-Slot 4-Bucket + News Radar)", "runBuiltInDeepSearchWave")
+    .addItem("6. Run Macro & Catalyst Council", "runArgonDeepCouncilWorkflow")
     .addItem("7. Sync Manual M2 JSON Dropzone", "pollArgonWorkspaceBridge_")
     .addItem("8. Inspect 5-Key API Pool Quotas", "inspectAllKeyQuotas")
     .addSeparator()
@@ -170,7 +170,7 @@ function prepareMondayCleanStart() {
   logAiTelemetryToSheet_("MONDAY_CLEAN_START", "ARMED_V17_ACCEL", "Purged " + purgedCount + " legacy/open rows. Sleeping Sunday; armed for Monday 08:30/09:08 IST.");
   try {
     SpreadsheetApp.getUi().alert(
-      "v18.0 SWING-FIRST SOVEREIGN ARMED FOR MONDAY!",
+      "v19.0.10 ENGINE ARMED FOR MONDAY",
       "Cleared " + purgedCount + " legacy/open ticket rows (UNOMINDA/DIVISLAB removed).\n16-Row Radar synced & single unified 1m trigger armed for Monday 08:30 AM / 09:08 AM IST.",
       SpreadsheetApp.getUi().ButtonSet.OK
     );
@@ -185,13 +185,13 @@ function setupOrUpgradeV11MasterEngine() {
   buildOpportunityRotationMatrixTab_(ss);
   buildEvolutionaryMemoryTab_(ss);
   installCleanUnifiedTriggers();
-  SpreadsheetApp.getUi().alert("FULL v18.0 SWING-FIRST SOVEREIGN REBUILD COMPLETE: All 5 synchronized tabs, 16-Row 4-Bucket Radar, OFI/POC Microstructure Engine, and unified triggers deployed.");
+  SpreadsheetApp.getUi().alert("FULL v19.0.10 REBUILD COMPLETE: All 5 synchronized tabs, 16-Row 4-Bucket Radar, OFI/POC Microstructure Engine, and unified triggers deployed.");
 }
 
 function factoryResetMasterEngine() {
   const ui = SpreadsheetApp.getUi();
   const resp = ui.alert(
-    "CONFIRM COMPLETE FACTORY RESET (v18.0 SWING-FIRST SOVEREIGN)",
+    "CONFIRM COMPLETE FACTORY RESET (v19.0.10)",
     "Are you sure you want to clear all open tickets, wipe the audit ledger, reset starting cash to ₹1,00,000.00, and seed Opportunity_Rotation_Matrix with today's live 16-row Long/Short radar? (Your Gemini API keys will be preserved).",
     ui.ButtonSet.YES_NO
   );
@@ -227,7 +227,7 @@ function buildPortfolioDashboardTab_(ss) {
   let dash = ss.getSheetByName("Portfolio_Dashboard");
   if (!dash) dash = ss.insertSheet("Portfolio_Dashboard", 0);
 
-  dash.getRange("A1:I1").merge().setValue("NSE ₹1,00,000 AGGRESSIVE QUANT MASTER LEDGER (v18.0 SWING-FIRST SOVEREIGN | OFI + POC + 3-ROLE AI COUNCIL)")
+  dash.getRange("A1:I1").merge().setValue("NSE ₹1,00,000 QUANT MASTER LEDGER (v19.0.10 SWING + INTRADAY | OFI + POC + 3-ROLE AI COUNCIL)")
     .setBackground("#0F172A").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(11).setHorizontalAlignment("center");
 
   dash.getRange("A2:H2").merge().setValue("08:30 Pre-Market + 09:08 IEP | Z-VWAP + Volume POC + Tick OFI | 2D Bayesian FinMem | ATR-Buffered 70% T1 Shield")
@@ -267,9 +267,9 @@ function buildPortfolioDashboardTab_(ss) {
   ]]).setBackground("#334155").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(8);
 
   dash.getRange("A9:I11").setValues([
-    ["Sleeve A", "Sovereign Swing Engine (1x CNC / 4x MTF)", 0.75, "=B5*0.75", "1x-4x", "=D9*2.0", '=COUNTIFS(Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*MTF*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*") + COUNTIFS(Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*CNC*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=SUMIFS(Active_Trade_Tickets!N6:N1000, Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*MTF*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*") + SUMIFS(Active_Trade_Tickets!N6:N1000, Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*CNC*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=IFERROR(H9/D9, 0)'],
+    ["Sleeve A", "Swing Engine (1x CNC / 4x MTF)", 0.75, "=B5*0.75", "1x-4x", "=D9*2.0", '=COUNTIFS(Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*MTF*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*") + COUNTIFS(Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*CNC*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=SUMIFS(Active_Trade_Tickets!N6:N1000, Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*MTF*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*") + SUMIFS(Active_Trade_Tickets!N6:N1000, Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*CNC*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=IFERROR(H9/D9, 0)'],
     ["Sleeve B", "5x MIS Intraday Engine (Long & Short)", 0.25, "=B5*0.25", "5x", "=D10*5", '=COUNTIFS(Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*MIS*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=SUMIFS(Active_Trade_Tickets!N6:N1000, Active_Trade_Tickets!A6:A1000, "?*", Active_Trade_Tickets!D6:D1000, "*MIS*", Active_Trade_Tickets!Q6:Q1000, "<>*CLOSED*", Active_Trade_Tickets!Q6:Q1000, "<>*CANCELLED*")', '=IFERROR(H10/D10, 0)'],
-    ["Total Portfolio", "Harmonized Sovereign Engine", 1.00, "=D9+D10", "-", "=F9+F10", "=G9+G10", "=H9+H10", '=IFERROR(H11/D11, 0)']
+    ["Total Portfolio", "Combined Quant Portfolio", 1.00, "=D9+D10", "-", "=F9+F10", "=G9+G10", "=H9+H10", '=IFERROR(H11/D11, 0)']
   ]).setFontSize(9);
   dash.getRange("C9:C11").setNumberFormat("0.00%");
   dash.getRange("D9:D11").setNumberFormat("\u20B9#,##0.00");
@@ -302,7 +302,7 @@ function buildPortfolioDashboardTab_(ss) {
 function buildActiveTradeTicketsTab_(ss) {
   let tck = ss.getSheetByName("Active_Trade_Tickets");
   if (!tck) tck = ss.insertSheet("Active_Trade_Tickets", 1);
-  tck.getRange("A1:R1").merge().setValue("ACTIVE NSE TRADE TICKETS — TWO-WAY DETERMINISTIC QUANT & OMNI-SOVEREIGN APEX BOOK (v18.0)")
+  tck.getRange("A1:R1").merge().setValue("ACTIVE NSE TRADE TICKETS — TWO-WAY DETERMINISTIC QUANT BOOK (v19.0.10)")
     .setBackground("#0F172A").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(11).setHorizontalAlignment("center");
   tck.getRange("A2:R2").merge().setValue("Post-Staging Watermarks • Volume POC + Tick OFI • 40% Stall Scale-Out • Chandelier Runner Trail")
     .setBackground("#1E293B").setFontColor("#94A3B8").setFontSize(8).setHorizontalAlignment("center");
@@ -315,7 +315,7 @@ function buildActiveTradeTicketsTab_(ss) {
 function buildAuditedLedgerTab_(ss) {
   let aud = ss.getSheetByName("Audited_Ledger_and_Friction");
   if (!aud) aud = ss.insertSheet("Audited_Ledger_and_Friction", 2);
-  aud.getRange("A1:X1").merge().setValue("RUTHLESS POST-MARKET AUDITOR & ZERODHA 2026 STATUTORY FRICTION LEDGER (v18.0 SWING-FIRST SOVEREIGN)")
+  aud.getRange("A1:X1").merge().setValue("POST-MARKET AUDIT & ZERODHA 2026 STATUTORY FRICTION LEDGER (v19.0.10)")
     .setBackground("#0F172A").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(11).setHorizontalAlignment("center");
 
   aud.getRange("A4:X4").setValues([[
@@ -326,7 +326,7 @@ function buildAuditedLedgerTab_(ss) {
 function buildOpportunityRotationMatrixTab_(ss) {
   let rot = ss.getSheetByName("Opportunity_Rotation_Matrix");
   if (!rot) rot = ss.insertSheet("Opportunity_Rotation_Matrix", 3);
-  rot.getRange("A1:L1").merge().setValue("OPPORTUNITY ROTATION & 16-ROW 4-BUCKET INSTITUTIONAL RADAR (v18.0 SWING-FIRST SOVEREIGN | LONG MTF + LONG/SHORT MIS + ARGON INBOX)")
+  rot.getRange("A1:L1").merge().setValue("OPPORTUNITY ROTATION & 16-ROW 4-BUCKET RADAR (v19.0.10 | LONG MTF + LONG/SHORT MIS + EXTERNAL INBOX)")
     .setBackground("#0F172A").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(11).setHorizontalAlignment("center");
 
   rot.getRange("A4:L4").setValues([[
@@ -473,7 +473,7 @@ function installCleanUnifiedTriggers() {
   ScriptApp.newTrigger("runAutonomousCycle").timeBased().everyMinutes(1).create();
   ScriptApp.newTrigger("runRuthlessPostMarketAuditor").timeBased().everyDays(1).atHour(15).nearMinute(40).inTimezone("Asia/Kolkata").create();
 
-  Logger.log("Installed v19.0.10 SWING-FIRST SOVEREIGN Unified Triggers (1m runAutonomousCycle + 3:40 PM Auditor; zero 5m collision).");
+  Logger.log("Installed v19.0.10 Unified Triggers (1m runAutonomousCycle + 3:40 PM Auditor; zero 5m collision).");
 }
 
 function quickUpgradeAndDeployV11() {
@@ -495,7 +495,7 @@ function quickUpgradeAndDeployV11() {
     seedDynamicWatchlistFromLiveScanners_(ss);
   }
 
-  Logger.log("v19.0.10 SWING-FIRST SOVEREIGN Deployed: Tab Headers Formatted, Triggers Armed, and Dual-Index Regime Gate Initialized!");
+  Logger.log("v19.0.10 Deployed: Tab Headers Formatted, Triggers Armed, and Dual-Index Regime Gate Initialized.");
 }
 
 /**
@@ -3764,7 +3764,7 @@ function executeAiTacticalCommander_(ss, cachedFeedMap, hhmm, todayStr, anomalyC
     const freeMisMargin = Math.max(0, maxMisCap - usedMisMargin);
     const freeMtfMargin = Math.max(0, maxMtfCap - usedMtfMargin);
 
-    const prompt = "You are the v18.0 SWING-FIRST SOVEREIGN 3-Role Adversarial Quant Committee (4x MTF + 5x MIS Dual-Engine) (FLOW_DETECTIVE [Institutional OFI/POC Footprint & News], TRAP_PROSECUTOR [Short/Long Trap & Exhaustion Veto], CHIEF_RISK_JUDGE [Final Capital Allocator]).\n" +
+    const prompt = "You are the v19.0.10 3-Role Quant Committee (4x MTF + 5x MIS Dual-Engine) (FLOW_DETECTIVE [OFI/POC Footprint & News], TRAP_PROSECUTOR [Short/Long Trap & Exhaustion Veto], CHIEF_RISK_JUDGE [Final Capital Allocator]).\n" +
       "CURRENT TIME: " + Utilities.formatDate(now, "Asia/Kolkata", "HH:mm") + " IST | CLOCK REGIME: " + clockWindowLabel + "\n" +
       "INDEX REGIME: " + macro.intradayRegime + " | MACRO & 9-SECTOR INDICES: " + JSON.stringify(macro.indicators) + "\n" +
       "GOVERNOR & 2D BAYESIAN FINMEM MEMORY: " + JSON.stringify({
@@ -4027,7 +4027,7 @@ function runBuiltInDeepSearchWave(waveLabel) {
       "Examine our Top Stage-2 MTF/CNC Swing Candidates, current open portfolio risk, today's sector trends, and 48h news/earnings risk.\n" +
       "Perform a strict binary approval for Market-On-Close (MOC 15:05-15:22 IST) entry.\n" +
       "VETO any stock with upcoming earnings within 48 hours, high negative sector divergence, or blowoff exhaustion.\n" +
-      "APPROVE up to 3 sovereign high-conviction swing candidates for immediate MOC entry.\n\n" +
+      "APPROVE up to 3 high-conviction swing candidates for immediate MOC entry.\n\n" +
       "CURRENT OPEN TICKETS: " + JSON.stringify(openRows) + "\n" +
       "RECENT_AUDITED_TRADES: " + JSON.stringify(recentAuditedTrades) + "\n" +
       "9-SECTOR & MACRO INDICATORS: " + JSON.stringify(macro.indicators) + "\n" +
@@ -4043,7 +4043,7 @@ function runBuiltInDeepSearchWave(waveLabel) {
       '  "ticketActions": []\n' +
       "}";
   } else {
-    prompt = "You are the v18.1 SWING-FIRST SOVEREIGN Deep Research & FinMem Self-Learning Architect (" + cleanWaveLabel + ").\n" +
+    prompt = "You are the v19.0.10 Deep Research & FinMem Rulebook Analyst (" + cleanWaveLabel + ").\n" +
       "Review our pre-computed 2-Day Microstructure Candidates (Long MTF, Long MIS, and Short MIS), 48h per-stock corporate news, 9 NSE Sector Indices, our closed trade ledger (`RECENT_AUDITED_TRADES`), and our Counterfactual Cancelled Tickets (`COUNTERFACTUAL_SHADOW_BOOK`).\n" +
       "1. Select up to 13 UNIQUE institutional setups from `DETERMINISTIC_CANDIDATES` (5 LONG_MTF, 4 LONG_MIS, 4 SHORT_MIS) using their exact pre-computed `entryTrigger`, `stopLoss`, `target1`, and `catalyst`.\n" +
       "2. `ticketActions` MUST ALWAYS BE `[]` (only the 3-Role Adversarial Council stages live trades).\n" +
@@ -5368,14 +5368,14 @@ function patchOrBuildTelemetryPanel_(ss) {
 
     dash.getRange("I2").setValue(nowStamp).setBackground("#0F172A").setFontColor("#38BDF8").setFontWeight("bold").setFontSize(8).setHorizontalAlignment("center");
     dash.getRange("M1").setValue("Argon_Bridge_Status").setBackground("#1E293B").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(8);
-    dash.getRange("M2").setValue("v19.0.10 SWING-FIRST SOVEREIGN READY | OFI + POC + FINMEM + 16-ROW RADAR").setBackground("#DCFCE7").setFontColor("#166534").setFontWeight("bold").setFontSize(8);
+    dash.getRange("M2").setValue("v19.0.10 ENGINE READY | OFI + POC + FINMEM + 16-ROW RADAR").setBackground("#DCFCE7").setFontColor("#166534").setFontWeight("bold").setFontSize(8);
     dash.getRange("M4").setValue("Market_Regime").setBackground("#334155").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(8);
     const props = PropertiesService.getScriptProperties();
     const savedRegime = props.getProperty("NIFTY_REGIME_STATE") || "RISK_ON_ACTIVE";
     const labelM5 = (savedRegime === "CASH_SHIELD_ACTIVE") ? "CASH_SHIELD_ACTIVE (NIFTY < 50-EMA)" : "RISK_ON (NIFTY > 50-EMA)";
     dash.getRange("M5").setValue(labelM5).setBackground(savedRegime === "CASH_SHIELD_ACTIVE" ? "#FEE2E2" : "#DCFCE7").setFontColor(savedRegime === "CASH_SHIELD_ACTIVE" ? "#991B1B" : "#166534").setFontWeight("bold").setFontSize(9);
 
-    dash.getRange("A23:I23").merge().setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v19.0.10)")
+    dash.getRange("A23:I23").merge().setValue("3. LIVE AI TELEMETRY & 3-ROLE QUANT EXECUTION LOG (v19.0.10)")
       .setBackground("#0F172A").setFontColor("#38BDF8").setFontWeight("bold").setFontSize(9);
 
     dash.getRange("A24:I24").setValues([[
@@ -5416,28 +5416,28 @@ function patchAllTabHeadersV90_(ss) {
   try {
     const dash = ss.getSheetByName("Portfolio_Dashboard");
     if (dash) {
-      dash.getRange("A1").setValue("NSE ₹1,00,000 AGGRESSIVE QUANT MASTER LEDGER (v19.0.10 SOVEREIGN SMALL-CAP PREDATOR | DUAL-REGIME + EPISODIC PIVOT + UNCAPPED PARABOLIC EXIT)");
-      dash.getRange("A2").setValue("08:30 Pre-Market + 09:08 IEP | Dual-Index Gate (Nifty 50 + Midcap 100) | F&O/20% Whitelist | Uncapped 20/10-EMA Trail");
+      dash.getRange("A1").setValue("NSE ₹1,00,000 QUANT MASTER LEDGER (v19.0.10 | DUAL-REGIME + EPISODIC PIVOT + TRAILING EXIT)");
+      dash.getRange("A2").setValue("08:30 Pre-Market + 09:08 IEP | Dual-Index Gate (Nifty 50 + Midcap 100) | F&O/20% Whitelist | 20/10-EMA Trail");
       dash.getRange("C9").setValue(0.75).setNumberFormat("0.00%");
       dash.getRange("C10").setValue(0.25).setNumberFormat("0.00%");
       dash.getRange("F9").setFormula("=D9*2.0");
       dash.getRange("A13").setValue("2. ZERODHA 2026 STATUTORY FRICTION BREAKDOWN (VERIFIED STATUTORY FRICTION & 4.2x FEE HURDLE)");
       dash.getRange("B15").setValue("₹20 or 0.3% (MTF) / ₹0 (CNC) / ₹20 or 0.03% (MIS) + ₹35.40 Pledge + ₹15.93 DP per sell day | Min 4.2x Fee Hurdle");
       dash.getRange("B16").setValue("0.10% Buy+Sell (MTF/CNC) / 0.025% Sell Leg Only (MIS)");
-      dash.getRange("A23").setValue("3. LIVE AI BRAIN TELEMETRY & 3-ROLE OMNI-SOVEREIGN APEX EXECUTION LOG (v19.0.10)");
+      dash.getRange("A23").setValue("3. LIVE AI TELEMETRY & 3-ROLE QUANT EXECUTION LOG (v19.0.10)");
     }
     const tck = ss.getSheetByName("Active_Trade_Tickets");
     if (tck) {
-      tck.getRange("A1").setValue("ACTIVE NSE TRADE TICKETS — TWO-WAY DETERMINISTIC QUANT & OMNI-SOVEREIGN APEX BOOK (v19.0)");
-      tck.getRange("A2").setValue("Post-Staging Watermarks • Volume POC + Tick OFI • True Net Breakeven • Uncapped Parabolic 10/20-EMA Trail");
+      tck.getRange("A1").setValue("ACTIVE NSE TRADE TICKETS — TWO-WAY DETERMINISTIC QUANT BOOK (v19.0.10)");
+      tck.getRange("A2").setValue("Post-Staging Watermarks • Volume POC + Tick OFI • True Net Breakeven • 10/20-EMA Runner Trail");
     }
     const aud = ss.getSheetByName("Audited_Ledger_and_Friction");
     if (aud) {
-      aud.getRange("A1").setValue("RUTHLESS POST-MARKET AUDITOR & ZERODHA 2026 STATUTORY FRICTION LEDGER (v19.0 SOVEREIGN SMALL-CAP PREDATOR)");
+      aud.getRange("A1").setValue("POST-MARKET AUDIT & ZERODHA 2026 STATUTORY FRICTION LEDGER (v19.0.10)");
     }
     const rot = ss.getSheetByName("Opportunity_Rotation_Matrix");
     if (rot) {
-      rot.getRange("A1").setValue("OPPORTUNITY ROTATION & 16-ROW 4-BUCKET INSTITUTIONAL RADAR (v19.0 SOVEREIGN SMALL-CAP PREDATOR | LONG MTF + ARGON INBOX)");
+      rot.getRange("A1").setValue("OPPORTUNITY ROTATION & 16-ROW 4-BUCKET RADAR (v19.0.10 | LONG MTF + EXTERNAL INBOX)");
     }
   } catch (e) {}
 }
@@ -5469,7 +5469,7 @@ function restoreDefaultMemoryDirectives(ss) {
   if (!mem) mem = ss.insertSheet("Evolutionary_Rulebook_Memory", 4);
   mem.clear();
 
-  mem.getRange("A1:F1").merge().setValue("EVOLUTIONARY RULEBOOK, 2D BAYESIAN FINMEM & DYNAMIC QUANT GUARDRAILS (v18.0 SWING-FIRST SOVEREIGN)")
+  mem.getRange("A1:F1").merge().setValue("RULEBOOK MEMORY, 2D BAYESIAN FINMEM & DYNAMIC QUANT GUARDRAILS (v19.0.10)")
     .setBackground("#0F172A").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(11).setHorizontalAlignment("center");
 
   mem.getRange("A3:F3").setValues([[

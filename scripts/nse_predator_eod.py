@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 ================================================================================
-NSE SOVEREIGN SMALL-CAP PREDATOR - LAYER 1 EOD RESEARCH & SCREENING ENGINE
-Architecture: v19.0 / v20.0 Consensus Sovereign Quant Pipeline
+NSE QUANT ENGINE - LAYER 1 EOD RESEARCH & SCREENING ENGINE
+Architecture: v19.0 / v20.0 NSE Quant Pipeline
 Runs: Post-Market (18:30 IST) & Pre-Market (08:30 IST)
 ================================================================================
 Key Capabilities:
@@ -45,7 +45,7 @@ except ImportError:
     from core import PredatorStrategy, RiskGovernor, ZerodhaFriction
 
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-DEFAULT_SHEET_ID = "<GOOGLE_SHEET_ID>"
+DEFAULT_SHEET_ID = os.environ.get("NSE_SHEET_ID", "")
 
 # Sector cluster dictionary for NSE momentum groups
 SECTOR_MAP = PredatorStrategy.SECTOR_MAP
@@ -501,7 +501,7 @@ def push_candidates_to_google_sheet(sheet_id, rows):
                 pass
 
 def main():
-    parser = argparse.ArgumentParser(description="NSE Sovereign Small-Cap Predator Layer 1 Engine")
+    parser = argparse.ArgumentParser(description="NSE Quant Layer 1 EOD Screening Engine")
     parser.add_argument("--date", help="Target date in YYYYMMDD format", default=None)
     parser.add_argument("--sheet-id", help="Google Sheet Target ID", default=DEFAULT_SHEET_ID)
     parser.add_argument("--push-sheet", action="store_true", help="Push results to live Google Sheet")
