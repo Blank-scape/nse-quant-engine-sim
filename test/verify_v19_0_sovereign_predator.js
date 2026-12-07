@@ -956,12 +956,14 @@ console.log("\nTest 23: Testing Wave In-Flight Mutex & Midday MIS Fast-Seed...")
 {
   mockCacheStore["WAVE_IN_FLIGHT_DEEP_WAVE4_1450_EVENT_VETO"] = "TRUE";
   let waveCalled = false;
+  const origRunBuiltInDeepSearchWave = sandbox.runBuiltInDeepSearchWave;
   sandbox.runBuiltInDeepSearchWave = () => { waveCalled = true; return true; };
 
   // When mutex is locked, runTacticalBrainAndWaveDispatcher must immediately return without invoking wave
   sandbox.runTacticalBrainAndWaveDispatcher();
   assert.strictEqual(waveCalled, false, "Overlapping wave must be blocked by WAVE_IN_FLIGHT_ mutex!");
 
+  sandbox.runBuiltInDeepSearchWave = origRunBuiltInDeepSearchWave;
   delete mockCacheStore["WAVE_IN_FLIGHT_DEEP_WAVE4_1450_EVENT_VETO"];
   console.log("  PASS: In-flight wave mutex strictly suppresses overlapping trigger executions!");
 }
@@ -1059,10 +1061,178 @@ console.log("\nTest 26: Testing v19.0.10 503 Fast Failover & Headless inspectAll
   const origGetUi = sandbox.SpreadsheetApp.getUi;
   sandbox.SpreadsheetApp.getUi = () => { throw new Error("Cannot call SpreadsheetApp.getUi() from this context."); };
   const quotaMsg = sandbox.inspectAllKeyQuotas();
-  assert.ok(quotaMsg.indexOf("v19.0.10") !== -1 && quotaMsg.indexOf("Key #1:") !== -1, "inspectAllKeyQuotas must succeed in headless IDE context");
+  assert.ok(quotaMsg.indexOf("v19.0.11") !== -1 && quotaMsg.indexOf("Key #1:") !== -1, "inspectAllKeyQuotas must succeed in headless IDE context");
   sandbox.SpreadsheetApp.getUi = origGetUi;
 
   console.log("  PASS: 503 model-wide fast failover & headless inspectAllKeyQuotas verified cleanly!");
 }
 
-console.log("\n==================== ALL v19.0.10 VERIFICATION TESTS PASSED CLEANLY ====================\n");
+// ----------------------------------------------------------------------------
+// Test 27: Testing v19.0.11 Intra-Bar SL/T1, Same-Tick 5C->5D Refill & Pure-Swing Matrix
+// ----------------------------------------------------------------------------
+console.log("\nTest 27: Testing v19.0.11 Intra-Bar SL/T1, Same-Tick 5C->5D & PAUSE_MIS_ENGINE Matrix...");
+{
+  const rotWrites = [];
+  const origGetSheet = sandbox.SpreadsheetApp.getActiveSpreadsheet;
+  const ticketRowsState = [
+    ["20261123-MOC-1-94", "2026-11-23", "HOLD1", "CNC_CASH (1x)", "LONG", 1000, 1000.30, 1020, 950, 1125, 0, 30, 30009, 30009, 0, "[PULLBACK_LIMIT] [TREND_EMA9_PULLBACK]", "ACTIVE_LIVE", 500],
+    ["20261125-MOC-2-88", "2026-11-25", "HOLD2", "CNC_CASH (1x)", "LONG", 500, 500.15, 510, 475, 560, 0, 60, 30009, 30009, 0, "[PULLBACK_LIMIT] [TREND_EMA9_PULLBACK]", "ACTIVE_LIVE", 400],
+    ["20261130-MOC-3-80", "2026-11-30", "SOBHA_TEST", "CNC_CASH (1x)", "LONG", 1356.40, 1356.81, 1300.00, 1297.35, 1505.46, 0, 24, 32563.44, 32563.44, 0, "[PULLBACK_LIMIT] [TREND_EMA9_PULLBACK]", "ACTIVE_LIVE", -900]
+  ];
+  const auditRowsState = [];
+  const rotRowsState = [["LONG_MTF #1", "REFILL_CAND", 1000, 1100, 950]];
+
+  const origProps = sandbox.PropertiesService.getScriptProperties;
+  const origCache = sandbox.CacheService.getScriptCache;
+  mockPropsStore["NIFTY_REGIME_STATE"] = "RISK_ON_ACTIVE";
+  mockPropsStore["AI_VETO_APPROVED_2026-11-23"] = "REFILL_CAND";
+  mockCacheStore["NSE_SEC_LIST_WHITELIST"] = JSON.stringify(["HOLD1", "HOLD2", "SOBHA_TEST", "REFILL_CAND"]);
+  mockCacheStore["DAILY_IND_1Y__NSEI"] = JSON.stringify({ symbol: "^NSEI", dailyClose: 25800, ema50: 25000, ema20: 25400, ema10: 25600, dailyAtr: 200, barsCount: 200 });
+  mockCacheStore["DAILY_IND_1Y__NSEMDCP50"] = JSON.stringify({ symbol: "^NSEMDCP50", dailyClose: 18000, ema50: 17500, ema20: 17700, ema10: 17850, dailyAtr: 150, barsCount: 200 });
+
+  // Mock sheet with live row persistence
+  function makeSheet(name) {
+    return {
+      _name: name,
+      getLastRow: () => {
+        if (name === "Active_Trade_Tickets") return 5 + ticketRowsState.length;
+        if (name === "Audited_Ledger_and_Friction") return 5 + auditRowsState.length;
+        if (name === "Opportunity_Rotation_Matrix") return 4 + rotRowsState.length;
+        return 10;
+      },
+      getRange: (r, c, nr, nc) => {
+        const rangeObj = {
+          getValue: () => {
+            if (name === "Portfolio_Dashboard" && r === "B5") return 100000;
+            if (name === "Portfolio_Dashboard" && r === "M2") return "v19.0.11";
+            return 100000;
+          },
+          getValues: () => {
+            if (name === "Active_Trade_Tickets" && r === 6) return ticketRowsState.map(row => row.slice());
+            if (name === "Opportunity_Rotation_Matrix" && r === 5) return rotRowsState.map(row => row.slice());
+            return [[""]];
+          },
+          setValue: (v) => {
+            if (name === "Active_Trade_Tickets" && typeof r === "number" && r >= 6) {
+              const idx = r - 6;
+              if (ticketRowsState[idx]) ticketRowsState[idx][c - 1] = v;
+            }
+            return rangeObj;
+          },
+          setValues: (vals) => {
+            if (name === "Active_Trade_Tickets" && typeof r === "number" && r >= 6) {
+              for (let k = 0; k < vals.length; k++) {
+                ticketRowsState[(r - 6) + k] = vals[k].slice();
+              }
+            } else if (name === "Audited_Ledger_and_Friction") {
+              auditRowsState.push(...vals);
+            } else if (name === "Opportunity_Rotation_Matrix" && typeof r === "number" && r >= 5) {
+              rotWrites.push({ row: r, vals });
+            }
+            return rangeObj;
+          },
+          clearContent: () => rangeObj,
+          clearFormat: () => rangeObj,
+          merge: () => rangeObj,
+          setWrap: () => rangeObj,
+          setBackground: () => rangeObj,
+          setFontColor: () => rangeObj,
+          setFontWeight: () => rangeObj,
+          setFontSize: () => rangeObj,
+          setNumberFormat: () => rangeObj,
+          setHorizontalAlignment: () => rangeObj,
+          setVerticalAlignment: () => rangeObj
+        };
+        return rangeObj;
+      },
+      insertSheet: (n) => makeSheet(n)
+    };
+  }
+  const sheetCache = {};
+  const customSs = {
+    getSheetByName: (n) => (sheetCache[n] = sheetCache[n] || makeSheet(n)),
+    insertSheet: (n) => (sheetCache[n] = makeSheet(n))
+  };
+  sandbox.SpreadsheetApp.getActiveSpreadsheet = () => customSs;
+
+  // Hook feed, TV, macro & daily indicators cleanly for deterministic 5C->5D simulation
+  const origMacro = sandbox.fetchGlobalMacroAndFastWirePacket_;
+  const origBatch = sandbox.fetchBatch1MinCandles_;
+  const origTvSwing = sandbox.fetchTradingViewSwingScan_;
+  const origDaily = sandbox.fetchDailyIndicators_;
+  const origFmtDate = sandbox.Utilities.formatDate;
+
+  sandbox.Utilities.formatDate = (d, tz, fmt) => {
+    if (fmt === "u") return "1"; // Monday (NSE trading day)
+    return origFmtDate(d, tz, fmt);
+  };
+
+  sandbox.fetchGlobalMacroAndFastWirePacket_ = () => ({ indicators: { NIFTY_50: { price: 25800, changePct: 0.8, chg30mPct: 0.2 }, NIFTY_IT: { changePct: 1.2, aboveMean: true } }, intradayRegime: "TRENDING_BULL" });
+  sandbox.fetchDailyIndicators_ = () => ({});
+  sandbox.fetchTradingViewSwingScan_ = () => ([{
+    symbol: "REFILL_CAND", close: 1000, open: 960, high: 1004, low: 955,
+    changePct: 4.1, relVolume: 2.8, atrDaily: 30, sma20: 950, sma50: 910, ema20: 955, ema50: 920, sma200: 850,
+    pctFrom1MHigh: 0.5, perf1W: 4.0, perf1M: 8.0, mcapCr: 15000, turnoverCr: 80, sector: "Technology", industry: "Software"
+  }]);
+  sandbox.fetchBatch1MinCandles_ = () => ({
+    "HOLD1": { cmp: 1025, todayOpen: 1000, vwap: 1015, high: 1030, low: 998, lastBarHigh: 1028, lastBarLow: 1020, avg3mClose: 1024, atr5m: 4, ofiRatio: 0.6, buyingPressure: 0.65 },
+    "HOLD2": { cmp: 512, todayOpen: 500, vwap: 508, high: 515, low: 499, lastBarHigh: 514, lastBarLow: 510, avg3mClose: 511, atr5m: 2, ofiRatio: 0.6, buyingPressure: 0.62 },
+    // SOBHA_TEST bounced to 1297.90 spot > 1297.35 SL, but lastBarLow hit 1293.30! Must stop out at <= 1297.35 AND refill Slot #3 in same tick!
+    "SOBHA_TEST": { cmp: 1297.90, todayOpen: 1310, vwap: 1304, high: 1312, low: 1293.30, lastBarHigh: 1298.50, lastBarLow: 1293.30, avg3mClose: 1298.0, atr5m: 5, ofiRatio: 0.42, buyingPressure: 0.40 },
+    "REFILL_CAND": { cmp: 1000, todayOpen: 960, vwap: 985, high: 1004, low: 955, lastBarHigh: 1002, lastBarLow: 995, avg3mClose: 999, atr5m: 4, ofiRatio: 0.65, buyingPressure: 0.72, vduRatio: 1.7, chg30mPct: 0.5 }
+  });
+
+  // Mock Utilities.formatDate slightly? Test harness already fixes HHmm="1505", yyyy-MM-dd="2026-11-23" (note SOBHA_TEST dateIssued=2026-11-30 => Wait: countCalendarDaysBetween returns 0 when end<start, so set dateIssued=2026-11-20 for calendarHoldDays >= 1!)
+  ticketRowsState[2][1] = "2026-11-20";
+  ticketRowsState[2][0] = "20261120-MOC-3-80";
+
+  sandbox.runFastPriceAndTriggerRadar(false);
+
+  assert.strictEqual(ticketRowsState[2][16], "CLOSED_SL", "SOBHA_TEST must stop out via lastBarLow (1293.30 <= 1297.35) even though spot bounced to 1297.90");
+  assert.strictEqual(ticketRowsState[2][7], 1297.35, "Intra-bar SL exit price must cap at stopLoss (1297.35), never bounced 1297.90");
+  assert.strictEqual(auditRowsState.length >= 1 && auditRowsState[0][8], 1297.35, "Audited ledger must log pessimistic exitPx 1297.35");
+  assert.strictEqual(ticketRowsState.length, 4, "Same-tick Section 5D must immediately backfill REFILL_CAND after Section 5C SL exit");
+  assert.strictEqual(ticketRowsState[3][2], "REFILL_CAND", "Slot #3 replacement must be REFILL_CAND");
+  assert.strictEqual(ticketRowsState[3][16], "ACTIVE_LIVE", "REFILL_CAND must fill ACTIVE_LIVE cleanly");
+
+  // Part B: ingestArgonJsonPacket with PAUSE_MIS_ENGINE=true normalizes LONG_MIS to LONG_MTF and drops SHORT_MIS
+  rotWrites.length = 0;
+  const misLeakPacket = {
+    waveName: "WAVE4_1540_EOD_AUDIT",
+    marketRegime: "TRENDING_BULL",
+    watchlistRows: [
+      { tier: "LONG_MTF #1", segment: "MTF_SWING", direction: "LONG", symbol: "HOLD1", cmp: 1025, target1: 1125, stopLoss: 975 },
+      { tier: "SHORT_MIS #1", segment: "INTRADAY_MIS", direction: "SHORT", symbol: "REFILL_CAND", cmp: 1000, target1: 960, stopLoss: 1020 },
+      { tier: "LONG_MIS #1", segment: "INTRADAY_MIS", direction: "LONG", symbol: "HOLD2", cmp: 512, target1: 560, stopLoss: 488 }
+    ]
+  };
+  sandbox.ingestArgonJsonPacket(JSON.stringify(misLeakPacket), "WAVE4_1540_EOD_AUDIT");
+  assert.strictEqual(rotWrites.length, 2, "SHORT_MIS must be dropped when PAUSE_MIS_ENGINE=true, leaving 2 sequential LONG_MTF rows");
+  assert.strictEqual(rotWrites[0].vals[0][0], "LONG_MTF #1");
+  assert.strictEqual(rotWrites[1].row, 6, "Second valid row must compact cleanly to Row 6 with no blank gap");
+  assert.strictEqual(rotWrites[1].vals[0][0], "LONG_MTF #2", "LONG_MIS must normalize to LONG_MTF #2");
+  assert.strictEqual(rotWrites[1].vals[0][9], 4, "Normalized swing row must have Hold_Days = 4");
+
+  // Part C: Empty Wave 4 skips LLM and still fails closed ("VETOED_ALL")
+  let deepThinkCalled = false;
+  const origDeepThink = sandbox.callGeminiDeepThink_;
+  sandbox.callGeminiDeepThink_ = () => { deepThinkCalled = true; return ""; };
+  sandbox.fetchTradingViewSwingScan_ = () => [];
+  const waveOk = sandbox.runBuiltInDeepSearchWave("DEEP_WAVE4_1450_EVENT_VETO");
+  assert.strictEqual(waveOk, true);
+  assert.strictEqual(deepThinkCalled, false, "Wave 4 with 0 qualified candidates must skip LLM call");
+  assert.strictEqual(mockPropsStore["AI_VETO_APPROVED_2026-11-23"], "VETOED_ALL", "Zero-candidate Wave 4 skip must still fail-closed to VETOED_ALL");
+
+  // Restore hooks
+  sandbox.Utilities.formatDate = origFmtDate;
+  sandbox.callGeminiDeepThink_ = origDeepThink;
+  sandbox.fetchGlobalMacroAndFastWirePacket_ = origMacro;
+  sandbox.fetchBatch1MinCandles_ = origBatch;
+  sandbox.fetchTradingViewSwingScan_ = origTvSwing;
+  sandbox.fetchDailyIndicators_ = origDaily;
+  sandbox.SpreadsheetApp.getActiveSpreadsheet = origGetSheet;
+
+  console.log("  PASS: Intra-bar SL, same-tick 5C->5D refill, pure-swing matrix & empty Wave 4 skip all verified cleanly!");
+}
+
+console.log("\n==================== ALL v19.0.11 VERIFICATION TESTS PASSED CLEANLY ====================\n");
