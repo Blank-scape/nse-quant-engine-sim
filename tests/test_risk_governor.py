@@ -25,22 +25,22 @@ class TestRiskGovernor:
         assert RiskGovernor.is_wave4_window(1439) is False
         assert RiskGovernor.is_wave4_window(1459) is False
 
-    def test_swing_stop_clamp_and_target1_2_5r(self):
-        """Stop distance must be clamped between 3.50% and 7.00%, with T1 = +2.5R."""
+    def test_swing_stop_clamp_and_target1_1_75r(self):
+        """Stop distance must be clamped between 3.50% and 7.00%, with T1 = +1.75R."""
         entry = 1000.0
 
         # Case A: Low ATR (1.5%) -> Clamped to min 3.5%
         sl_a, t1_a, t2_a, stop_pct_a = RiskGovernor.compute_swing_stop_and_targets(entry, daily_atr=15.0)
         assert stop_pct_a == 0.035
         assert sl_a == 965.0
-        assert t1_a == round(1000.0 + (35.0 * 2.5), 2)
+        assert t1_a == round(1000.0 + (35.0 * 1.75), 2)
         assert t2_a == 0.0, "T2 must be uncapped (0.0)"
 
         # Case B: High ATR (8.0%) -> Clamped to max 7.0%
         sl_b, t1_b, t2_b, stop_pct_b = RiskGovernor.compute_swing_stop_and_targets(entry, daily_atr=80.0)
         assert stop_pct_b == 0.070
         assert sl_b == 930.0
-        assert t1_b == round(1000.0 + (70.0 * 2.5), 2)
+        assert t1_b == round(1000.0 + (70.0 * 1.75), 2)
 
     def test_true_net_be_stop_without_halftrail_choke(self):
         """Runner at +2.5R moves stop to True Net Breakeven without premature halfTrail choke."""
@@ -74,8 +74,12 @@ class TestRiskGovernor:
         res_d2 = RiskGovernor.check_stagnation_exit(calendar_hold_days=2, current_r=-0.40, live_cmp=950, ema20=970)
         assert res_d2 == "CLOSED_SWING_STAGNATION_EMA20"
 
-        # Day 2: Below 20-EMA but profitable (R > -0.35) does NOT trigger
-        assert RiskGovernor.check_stagnation_exit(calendar_hold_days=2, current_r=-0.10, live_cmp=950, ema20=970) is None
+        # Day 2: Below 20-EMA with R = -0.10 and low MFE (never hit +1.0R) -> Stays active
+        assert RiskGovernor.check_stagnation_exit(calendar_hold_days=2, current_r=-0.10, live_cmp=950, ema20=970, mfe_r=0.40) is None
+
+        # Day 2: Below 20-EMA while STILL profitable (+0.40R), AFTER hitting >= +1.0R MFE -> Profit-Protect Exit!
+        res_prot = RiskGovernor.check_stagnation_exit(calendar_hold_days=2, current_r=0.40, live_cmp=950, ema20=970, mfe_r=1.15)
+        assert res_prot == "CLOSED_SWING_20EMA_PROFIT_PROTECT"
 
         # Day 7: Capital recycling if R < 0.50
         res_d7 = RiskGovernor.check_stagnation_exit(calendar_hold_days=7, current_r=0.25, live_cmp=1010, ema20=1000)

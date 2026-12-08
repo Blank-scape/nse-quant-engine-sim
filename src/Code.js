@@ -1,15 +1,23 @@
 ﻿/**
  * ============================================================================
- * PRODUCTION v19.0.11 - NSE SWING + INTRADAY QUANT ARCHITECTURE
+ * PRODUCTION v19.0.12 - NSE SWING + INTRADAY QUANT ARCHITECTURE
  * Dual-Index Gate (Nifty 50 + Midcap 100) + F&O/20% Whitelist + Episodic Pivots + Trailing Exits
  * ============================================================================
  *
- * ARCHITECTURAL NOTES & FIXES IN v19.0.11:
+ * ARCHITECTURAL NOTES & FIXES IN v19.0.12:
+ * - 3-Stage Swing Profit-Protect Ladder (Closes 0R -> +2.49R Dead Zone):
+ *   (1) At >= +1.25R MFE (calendarHoldDays >= 1, anchored to INIT_SL_), ratchets Stop_Loss to True Net Breakeven.
+ *   (2) Calibrates Swing T1 from +2.50R to +1.75R (books 35% realized cash faster; 65% rides uncapped 20/10-EMA & Chandelier).
+ *   (3) ACTIVE_LIVE EOD 20-EMA exit (15:03-15:14, day >= 2) triggers when currentR <= -0.35 OR MFE >= +1.00R (CLOSED_SWING_20EMA_PROFIT_PROTECT).
+ * - PARTIAL_T1_BOOKED Parity: Syncs data[i][16] on EOD 10/20-EMA break for same-tick 5D refill + uses intra-bar lastBarLow/High on swing trailSlHit.
+ * - Automatic UI Version Sync: Syncs tab headers & M2 once per ENGINE_VERSION change via LAST_HEADER_SYNC_VER on first 1m radar tick.
+ *
+ * PREVIOUS FIXES IN v19.0.12:
  * - Intra-Bar 1m SL/T1 Detection (Section 5C): Evaluates lastBarLow/lastBarHigh when held >= 2m or >= 1 day so brief SL dips cannot escape 1m trigger jitter; logs pessimistic SL fill (min(liveCmp, stopLoss) for LONG).
  * - Same-Tick Exit->MOC Coherence (Section 5C->5D): Mutates in-memory data[i][16] on all exits/cancels so Section 5D backfills freed MOC slots in the very same 1m tick without waiting an extra minute.
  * - PAUSE_MIS_ENGINE Prompt & Matrix Enforcement: Restricts non-EventVeto deep-wave prompt + ingestArgonJsonPacket to LONG_MTF setups when PAUSE_MIS_ENGINE=true, and skips empty Wave 4 LLM calls cleanly.
  *
- * PREVIOUS FIXES IN v19.0.11:
+ * PREVIOUS FIXES IN v19.0.12:
  * - Event Veto Portfolio Awareness: DEEP_WAVE4_1450_EVENT_VETO now excludes already-open activeSwingSyms and passes activeMacroGroups so approval slots are never wasted on held tickers or capped sectors.
  * - Strict MIN_QUANT_SCORE (74) Enforcement: Enforced quantScore >= memCfg.minQuantScore across seedDynamicWatchlistFromLiveScanners_, runBuiltInDeepSearchWave, and Section 5D MOC fills (eliminates <74 leaks when PAUSE_MIS_ENGINE=true).
  * - Swing Feed Priority & Positive-Day Swing Scan: When PAUSE_MIS_ENGINE=true, allocates up to 14 of 16 1m candle slots to swingScan; added change >= 0% filter to fetchTradingViewSwingScan_() to keep red drags out of top slots.
@@ -71,7 +79,9 @@ const BASE_GUARDRAILS = {
   REALISTIC_FILL_SLIPPAGE_PCT: 0.0003,   // 0.03% adverse fill slippage on momentum triggers
   MTF_MIN_STOP_PCT: 0.035,               // 3.50% minimum Daily ATR stop distance on Swing (Daily noise buffer)
   MTF_MAX_STOP_PCT: 0.070,               // 7.00% maximum stop distance on Swing (Mid/smallcap calibrated)
-  MTF_MIN_RR: 2.50,                      // >= 2.50:1 minimum Risk:Reward on Swing (T1 = +2.5R)
+  MTF_MIN_RR: 1.75,                      // >= 1.75:1 minimum Risk:Reward on Swing (T1 = +1.75R)
+  SWING_BE_LOCK_R: 1.25,                 // +1.25R MFE (anchored to INIT_SL_) locks True Net BE on Swings
+  SWING_EMA20_PROTECT_MFE_R: 1.00,       // >= +1.00R MFE exits on EOD 20-EMA break even while net positive
   MTF_TARGET_RISK_PCT: 0.0175,           // 1.75% of equity target risk per Swing trade (Strict Volatility Parity)
   MAX_SLOT_EXPOSURE_PCT: 0.333,          // 33.3% maximum equity exposure per trade slot (3 base slots = 100% CNC)
   MAX_ACCOUNT_LEVERAGE: 2.0,             // 2.0x maximum aggregate account leverage
@@ -85,6 +95,7 @@ const BASE_GUARDRAILS = {
   MTF_MIN_SLOT_MARGIN: 15000             // ₹15,000 minimum swing slot margin floor
 };
 
+const ENGINE_VERSION = "v19.0.12";
 const PAUSE_MIS_ENGINE = true;           // v18.1: Pause Sleeve B 5x MIS Intraday & 8-15m council during Swing-First validation
 
 // Segment Classification Helpers (Catch #1 - SHOWSTOPPER: Prevents CNC trades from MIS 3:15 PM auto-close)
@@ -102,9 +113,9 @@ function isMisSegment_(seg) {
 
 function onOpen() {
   SpreadsheetApp.getUi()
-    .createMenu("NSE Quant Engine v19.0.11")
+    .createMenu("NSE Quant Engine v19.0.12")
     .addItem("1. Prepare Monday Clean Start (Purge Stale, Keep Swings)", "prepareMondayCleanStart")
-    .addItem("2. Quick Upgrade to v19.0.11, Preserve Swings & Arm Triggers", "quickUpgradeAndDeployV11")
+    .addItem("2. Quick Upgrade to v19.0.12, Preserve Swings & Arm Triggers", "quickUpgradeAndDeployV11")
     .addItem("3. Run 1-Min Price & Microstructure Radar Now", "runAutonomousCycleManual")
     .addItem("4. Run 3-Role AI Review Council Now", "forceRunAiBrainNow")
     .addItem("5. Run Deep-Research Wave (16-Slot 4-Bucket + News Radar)", "runBuiltInDeepSearchWave")
@@ -175,7 +186,7 @@ function prepareMondayCleanStart() {
   logAiTelemetryToSheet_("MONDAY_CLEAN_START", "ARMED_V17_ACCEL", "Purged " + purgedCount + " legacy/open rows. Sleeping Sunday; armed for Monday 08:30/09:08 IST.");
   try {
     SpreadsheetApp.getUi().alert(
-      "v19.0.11 ENGINE ARMED FOR MONDAY",
+      "v19.0.12 ENGINE ARMED FOR MONDAY",
       "Cleared " + purgedCount + " legacy/open ticket rows (UNOMINDA/DIVISLAB removed).\n16-Row Radar synced & single unified 1m trigger armed for Monday 08:30 AM / 09:08 AM IST.",
       SpreadsheetApp.getUi().ButtonSet.OK
     );
@@ -190,13 +201,13 @@ function setupOrUpgradeV11MasterEngine() {
   buildOpportunityRotationMatrixTab_(ss);
   buildEvolutionaryMemoryTab_(ss);
   installCleanUnifiedTriggers();
-  SpreadsheetApp.getUi().alert("FULL v19.0.11 REBUILD COMPLETE: All 5 synchronized tabs, 16-Row 4-Bucket Radar, OFI/POC Microstructure Engine, and unified triggers deployed.");
+  SpreadsheetApp.getUi().alert("FULL v19.0.12 REBUILD COMPLETE: All 5 synchronized tabs, 16-Row 4-Bucket Radar, OFI/POC Microstructure Engine, and unified triggers deployed.");
 }
 
 function factoryResetMasterEngine() {
   const ui = SpreadsheetApp.getUi();
   const resp = ui.alert(
-    "CONFIRM COMPLETE FACTORY RESET (v19.0.11)",
+    "CONFIRM COMPLETE FACTORY RESET (v19.0.12)",
     "Are you sure you want to clear all open tickets, wipe the audit ledger, reset starting cash to ₹1,00,000.00, and seed Opportunity_Rotation_Matrix with today's live 16-row Long/Short radar? (Your Gemini API keys will be preserved).",
     ui.ButtonSet.YES_NO
   );
@@ -232,7 +243,7 @@ function buildPortfolioDashboardTab_(ss) {
   let dash = ss.getSheetByName("Portfolio_Dashboard");
   if (!dash) dash = ss.insertSheet("Portfolio_Dashboard", 0);
 
-  dash.getRange("A1:I1").merge().setValue("NSE ₹1,00,000 QUANT MASTER LEDGER (v19.0.11 SWING + INTRADAY | OFI + POC + 3-ROLE AI COUNCIL)")
+  dash.getRange("A1:I1").merge().setValue("NSE ₹1,00,000 QUANT MASTER LEDGER (v19.0.12 SWING + INTRADAY | OFI + POC + 3-ROLE AI COUNCIL)")
     .setBackground("#0F172A").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(11).setHorizontalAlignment("center");
 
   dash.getRange("A2:H2").merge().setValue("08:30 Pre-Market + 09:08 IEP | Z-VWAP + Volume POC + Tick OFI | 2D Bayesian FinMem | ATR-Buffered 70% T1 Shield")
@@ -307,7 +318,7 @@ function buildPortfolioDashboardTab_(ss) {
 function buildActiveTradeTicketsTab_(ss) {
   let tck = ss.getSheetByName("Active_Trade_Tickets");
   if (!tck) tck = ss.insertSheet("Active_Trade_Tickets", 1);
-  tck.getRange("A1:R1").merge().setValue("ACTIVE NSE TRADE TICKETS — TWO-WAY DETERMINISTIC QUANT BOOK (v19.0.11)")
+  tck.getRange("A1:R1").merge().setValue("ACTIVE NSE TRADE TICKETS — TWO-WAY DETERMINISTIC QUANT BOOK (v19.0.12)")
     .setBackground("#0F172A").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(11).setHorizontalAlignment("center");
   tck.getRange("A2:R2").merge().setValue("Post-Staging Watermarks • Volume POC + Tick OFI • 40% Stall Scale-Out • Chandelier Runner Trail")
     .setBackground("#1E293B").setFontColor("#94A3B8").setFontSize(8).setHorizontalAlignment("center");
@@ -320,7 +331,7 @@ function buildActiveTradeTicketsTab_(ss) {
 function buildAuditedLedgerTab_(ss) {
   let aud = ss.getSheetByName("Audited_Ledger_and_Friction");
   if (!aud) aud = ss.insertSheet("Audited_Ledger_and_Friction", 2);
-  aud.getRange("A1:X1").merge().setValue("POST-MARKET AUDIT & ZERODHA 2026 STATUTORY FRICTION LEDGER (v19.0.11)")
+  aud.getRange("A1:X1").merge().setValue("POST-MARKET AUDIT & ZERODHA 2026 STATUTORY FRICTION LEDGER (v19.0.12)")
     .setBackground("#0F172A").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(11).setHorizontalAlignment("center");
 
   aud.getRange("A4:X4").setValues([[
@@ -331,7 +342,7 @@ function buildAuditedLedgerTab_(ss) {
 function buildOpportunityRotationMatrixTab_(ss) {
   let rot = ss.getSheetByName("Opportunity_Rotation_Matrix");
   if (!rot) rot = ss.insertSheet("Opportunity_Rotation_Matrix", 3);
-  rot.getRange("A1:L1").merge().setValue("OPPORTUNITY ROTATION & 16-ROW 4-BUCKET RADAR (v19.0.11 | LONG MTF + LONG/SHORT MIS + EXTERNAL INBOX)")
+  rot.getRange("A1:L1").merge().setValue("OPPORTUNITY ROTATION & 16-ROW 4-BUCKET RADAR (v19.0.12 | LONG MTF + LONG/SHORT MIS + EXTERNAL INBOX)")
     .setBackground("#0F172A").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(11).setHorizontalAlignment("center");
 
   rot.getRange("A4:L4").setValues([[
@@ -452,7 +463,7 @@ function seedDynamicWatchlistFromLiveScanners_(ss, rotSheet, waveTag) {
       const syncStamp = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd HH:mm");
       const syncTag = waveTag || "SCANNER_SEED";
       rot.getRange("A2").setValue(
-        "Last Synced via " + syncTag + " (" + syncTag + ") at " + syncStamp + " IST • v19.0.11 16-Row Radar Active"
+        "Last Synced via " + syncTag + " (" + syncTag + ") at " + syncStamp + " IST • v19.0.12 16-Row Radar Active"
       );
       rot.getRange("M2")
         .setValue("SYNCED (" + syncTag + ") AT " + syncStamp + " IST")
@@ -478,7 +489,7 @@ function installCleanUnifiedTriggers() {
   ScriptApp.newTrigger("runAutonomousCycle").timeBased().everyMinutes(1).create();
   ScriptApp.newTrigger("runRuthlessPostMarketAuditor").timeBased().everyDays(1).atHour(15).nearMinute(40).inTimezone("Asia/Kolkata").create();
 
-  Logger.log("Installed v19.0.11 Unified Triggers (1m runAutonomousCycle + 3:40 PM Auditor; zero 5m collision).");
+  Logger.log("Installed v19.0.12 Unified Triggers (1m runAutonomousCycle + 3:40 PM Auditor; zero 5m collision).");
 }
 
 function quickUpgradeAndDeployV11() {
@@ -500,7 +511,7 @@ function quickUpgradeAndDeployV11() {
     seedDynamicWatchlistFromLiveScanners_(ss);
   }
 
-  Logger.log("v19.0.11 Deployed: Tab Headers Formatted, Triggers Armed, and Dual-Index Regime Gate Initialized.");
+  Logger.log("v19.0.12 Deployed: Tab Headers Formatted, Triggers Armed, and Dual-Index Regime Gate Initialized.");
 }
 
 /**
@@ -922,7 +933,7 @@ function inspectAllKeyQuotas() {
   const apiKeys = rawKeys.split(",").map(k => k.trim()).filter(Boolean);
   const todayStr = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd");
 
-  let msg = "GEMINI v19.0.11 SWING-FIRST SOVEREIGN 5-KEY ROTATOR STATUS\nDate: " + todayStr + "\n\n";
+  let msg = "GEMINI v19.0.12 SWING-FIRST SOVEREIGN 5-KEY ROTATOR STATUS\nDate: " + todayStr + "\n\n";
   let totalT0 = 0, totalT1 = 0;
   apiKeys.forEach((_, idx) => {
     const t0 = Number(props.getProperty("AI_CALLS_T0_KEY_" + (idx + 1) + "_" + todayStr)) || 0;
@@ -2449,15 +2460,15 @@ function buildDeterministicSetupCandidates_(swingScan, intraScan, shortScan, fee
       const stopLoss = snapToAntiHftDecimal_(entryTrigger * (1 - stopDistPct), "LONG");
       const riskPerShare = Math.max(0.25, entryTrigger - stopLoss);
 
-      // v19.0 Asymmetric Targets: T1 = +2.5R (Books 35% partial & moves to Net BE), Runner uncapped for Swings
+      // v19.0.12 Asymmetric Targets: T1 = +1.75R (Books 35% partial), Runner uncapped for Swings
       let rawT1 = isMtfCandidate
-        ? (entryTrigger + (riskPerShare * 2.5))
+        ? (entryTrigger + (riskPerShare * BASE_GUARDRAILS.MTF_MIN_RR))
         : (entryTrigger + Math.min(riskPerShare * 2.10, Math.max(riskPerShare * BASE_GUARDRAILS.MIS_MIN_RR, remainingAtrRoom * 0.85)));
 
       const target1 = Math.round(rawT1 * 100) / 100;
       const target2 = isMtfCandidate ? 0 : Math.round((entryTrigger + (riskPerShare * 2.7)) * 100) / 100;
 
-      if (Math.round(((target1 - entryTrigger) / riskPerShare) * 100) / 100 < (isMtfCandidate ? 2.45 : 1.45)) continue;
+      if (Math.round(((target1 - entryTrigger) / riskPerShare) * 100) / 100 < (isMtfCandidate ? (BASE_GUARDRAILS.MTF_MIN_RR - 0.05) : 1.45)) continue;
 
       const estMaxSlotExp = isMtfCandidate
         ? Math.round(100000 * BASE_GUARDRAILS.MAX_SLOT_EXPOSURE_PCT)
@@ -2693,6 +2704,11 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
     if (dash) {
       if (niftyPrice > 0) dash.getRange("I5").setValue(niftyPrice);
       dash.getRange("I2").setValue(Utilities.formatDate(now, "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss") + " IST");
+      if (props.getProperty("LAST_HEADER_SYNC_VER") !== ENGINE_VERSION) {
+        patchAllTabHeadersV90_(ss);
+        dash.getRange("M2").setValue(ENGINE_VERSION + " ENGINE READY | OFI + POC + FINMEM + 16-ROW RADAR");
+        props.setProperty("LAST_HEADER_SYNC_VER", ENGINE_VERSION);
+      }
     }
 
     const lastRow = ticketSheet.getLastRow();
@@ -3039,21 +3055,29 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
       // Telemetry Upgrade: Update HIGH_WM_ and LOW_WM_ during ACTIVE_LIVE (not just PARTIAL_T1_BOOKED)
       let barHighNow = liveCmp;
       let barLowNow = liveCmp;
+      let curHighWm = liveCmp;
+      let curLowWm = liveCmp;
       if (status === "ACTIVE_LIVE" || status === "PARTIAL_T1_BOOKED") {
         barHighNow = (feed && feed.lastBarHigh > 0) ? Math.max(liveCmp, feed.lastBarHigh) : liveCmp;
         barLowNow = (feed && feed.lastBarLow > 0) ? Math.min(liveCmp, feed.lastBarLow) : liveCmp;
-        const curHighWm = Math.max(Number(props.getProperty("HIGH_WM_" + tradeId)) || liveCmp, barHighNow);
-        const curLowWm = Math.min(Number(props.getProperty("LOW_WM_" + tradeId)) || liveCmp, barLowNow);
+        curHighWm = Math.max(Number(props.getProperty("HIGH_WM_" + tradeId)) || liveCmp, barHighNow);
+        curLowWm = Math.min(Number(props.getProperty("LOW_WM_" + tradeId)) || liveCmp, barLowNow);
         props.setProperty("HIGH_WM_" + tradeId, String(curHighWm));
         props.setProperty("LOW_WM_" + tradeId, String(curLowWm));
       }
+
+      const storedInitSl = Number(props.getProperty("INIT_SL_" + tradeId)) || stopLoss;
+      const initRiskPerShare = Math.max(0.1, Math.abs(entryTrigger - storedInitSl));
+      const mfeRNow = (dir === "SHORT")
+        ? Math.max(0, (entryTrigger - curLowWm) / initRiskPerShare)
+        : Math.max(0, (curHighWm - entryTrigger) / initRiskPerShare);
 
       if (status === "ACTIVE_LIVE") {
         const avg3m = feed ? feed.avg3mClose : liveCmp;
         const vwapPx = feed ? feed.vwap : liveCmp;
         const atr5m = (feed && feed.atr5m > 0) ? feed.atr5m : (liveCmp * 0.0045);
         const ofi = (feed && feed.ofiRatio !== undefined) ? feed.ofiRatio : 0.50;
-        const riskPerShare = Math.max(0.1, Math.abs(entryTrigger - stopLoss));
+        const riskPerShare = initRiskPerShare;
         const grossR = (dir === "SHORT") ? ((entryTrigger - liveCmp) / riskPerShare) : ((liveCmp - entryTrigger) / riskPerShare);
 
         // v18.0: CLOSED_DAY0_MTF_VWAP_FAIL excised. Swings enter at 15:05-15:22 MOC and hold through market close.
@@ -3087,7 +3111,23 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
           }
         }
 
-        // v19.0.11 Intra-bar SL/T1 Check (uses lastBarLow/lastBarHigh when held >= 2m or >= 1 day so trigger jitter cannot miss SL dips)
+        // v19.0.12 Stage 1: +1.25R Free-Trade Breakeven Lock for ACTIVE_LIVE Swings (calendarHoldDays >= 1)
+        if (isSwing && calendarHoldDays >= 1 && mfeRNow >= BASE_GUARDRAILS.SWING_BE_LOCK_R) {
+          const swingBeStop = computeSafeProtectedStop_(entryTrigger, liveCmp, dir, stopLoss, segment, qty, fundedLoan, calendarHoldDays);
+          const minAtrGap = Math.max(0.20, atr5m * 0.25);
+          if ((dir === "LONG" && swingBeStop > stopLoss && swingBeStop <= liveCmp - minAtrGap) ||
+              (dir === "SHORT" && swingBeStop < stopLoss && swingBeStop >= liveCmp + minAtrGap)) {
+            stopLoss = swingBeStop;
+            ticketSheet.getRange(r, 9).setValue(stopLoss);
+            data[i][8] = stopLoss;
+            if (props.getProperty("BE_LOCKED_" + tradeId) !== "TRUE") {
+              props.setProperty("BE_LOCKED_" + tradeId, "TRUE");
+              logAiTelemetryToSheet_("1M_PURE_MATH_RADAR", "SWING_BE_LOCK", symbol + " +1.25R MFE reached -> SL locked @ Net BE ₹" + stopLoss);
+            }
+          }
+        }
+
+        // v19.0.12 Intra-bar SL/T1 Check (uses lastBarLow/lastBarHigh when held >= 2m or >= 1 day so trigger jitter cannot miss SL dips)
         const checkBarExcursion = (calendarHoldDays >= 1 || minutesHeld >= 2);
         const effLow = checkBarExcursion ? barLowNow : liveCmp;
         const effHigh = checkBarExcursion ? barHighNow : liveCmp;
@@ -3231,14 +3271,15 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
           const ema20 = symDaily.ema20 || 0;
           const currentR = (dir === "SHORT") ? ((entryTrigger - liveCmp) / riskPerShare) : ((liveCmp - entryTrigger) / riskPerShare);
 
-          if (calendarHoldDays >= 2 && ema20 > 0 && liveCmp < ema20 && currentR <= -0.35) {
-            logAuditedTrade_(auditSheet, data[i], qty, entryTrigger, liveCmp, calendarHoldDays, "CLOSED_SWING_STAGNATION_EMA20", 0);
+          if (calendarHoldDays >= 2 && ema20 > 0 && liveCmp < ema20 && (currentR <= -0.35 || mfeRNow >= BASE_GUARDRAILS.SWING_EMA20_PROTECT_MFE_R)) {
+            const emaExitLabel = (currentR <= -0.35) ? "CLOSED_SWING_STAGNATION_EMA20" : "CLOSED_SWING_20EMA_PROFIT_PROTECT";
+            logAuditedTrade_(auditSheet, data[i], qty, entryTrigger, liveCmp, calendarHoldDays, emaExitLabel, 0);
             clearTicketWatermarkProps_(tradeId);
             ticketSheet.getRange(r, 8).setValue(liveCmp);
-            ticketSheet.getRange(r, 17).setValue("CLOSED_SWING_STAGNATION_EMA20");
+            ticketSheet.getRange(r, 17).setValue(emaExitLabel);
             ticketSheet.getRange(r, 18).setValue(0);
             data[i][7] = liveCmp;
-            data[i][16] = "CLOSED_SWING_STAGNATION_EMA20";
+            data[i][16] = emaExitLabel;
             data[i][17] = 0;
             continue;
           }
@@ -3277,13 +3318,9 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
         const avg3m = feed ? feed.avg3mClose : liveCmp;
         const atr5m = (feed && feed.atr5m > 0) ? feed.atr5m : (liveCmp * 0.0045);
 
-        // Fix #10: Multi-Step Chandelier Runner Trail (`HIGH_WM_<id>` / `LOW_WM_<id>`)
-        const barHighNow = (feed && feed.lastBarHigh > 0) ? Math.max(liveCmp, feed.lastBarHigh) : liveCmp;
-        const barLowNow = (feed && feed.lastBarLow > 0) ? Math.min(liveCmp, feed.lastBarLow) : liveCmp;
-        const highWm = Math.max(Number(props.getProperty("HIGH_WM_" + tradeId)) || liveCmp, barHighNow);
-        const lowWm = Math.min(Number(props.getProperty("LOW_WM_" + tradeId)) || liveCmp, barLowNow);
-        props.setProperty("HIGH_WM_" + tradeId, String(highWm));
-        props.setProperty("LOW_WM_" + tradeId, String(lowWm));
+        // Fix #10: Multi-Step Chandelier Runner Trail (`HIGH_WM_<id>` / `LOW_WM_<id>` already updated in Section 5C)
+        const highWm = curHighWm;
+        const lowWm = curLowWm;
 
         // v19.0 Parabolic Acceleration & Daily 20-EMA Trailing Exit (Evaluated only at 15:03-15:14 IST)
         if (isSwing) {
@@ -3318,6 +3355,9 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
                 ticketSheet.getRange(r, 8).setValue(liveCmp);
                 ticketSheet.getRange(r, 17).setValue(exitTag);
                 ticketSheet.getRange(r, 18).setValue(0);
+                data[i][7] = liveCmp;
+                data[i][16] = exitTag;
+                data[i][17] = 0;
                 continue;
               }
             }
@@ -3354,7 +3394,12 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
         }
 
         const t2Hit = (dir === "LONG") ? (runnerTarget > 0 && liveCmp >= runnerTarget) : (runnerTarget > 0 && liveCmp <= runnerTarget);
-        const trailSlHit = (dir === "LONG") ? (liveCmp <= stopLoss && avg3m <= stopLoss) : (liveCmp >= stopLoss && avg3m >= stopLoss);
+        const useSwingTrailBar = (isSwing && calendarHoldDays >= 1);
+        const effTrailLow = useSwingTrailBar ? barLowNow : liveCmp;
+        const effTrailHigh = useSwingTrailBar ? barHighNow : liveCmp;
+        const trailSlHit = useSwingTrailBar
+          ? ((dir === "LONG") ? (effTrailLow <= stopLoss) : (effTrailHigh >= stopLoss))
+          : ((dir === "LONG") ? (liveCmp <= stopLoss && avg3m <= stopLoss) : (liveCmp >= stopLoss && avg3m >= stopLoss));
 
         if (!isSwing && t2Hit) {
           logAuditedTrade_(auditSheet, data[i], qty, entryTrigger, liveCmp, calendarHoldDays, "CLOSED_T2_FULL", 0);
@@ -3367,12 +3412,15 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
           data[i][17] = 0;
           continue;
         } else if (trailSlHit) {
-          logAuditedTrade_(auditSheet, data[i], qty, entryTrigger, liveCmp, calendarHoldDays, "CLOSED_TRAIL_PROFIT", 0);
+          const trailExitPx = useSwingTrailBar
+            ? ((dir === "LONG") ? Math.min(liveCmp, stopLoss) : Math.max(liveCmp, stopLoss))
+            : liveCmp;
+          logAuditedTrade_(auditSheet, data[i], qty, entryTrigger, trailExitPx, calendarHoldDays, "CLOSED_TRAIL_PROFIT", 0);
           clearTicketWatermarkProps_(tradeId);
-          ticketSheet.getRange(r, 8).setValue(liveCmp);
+          ticketSheet.getRange(r, 8).setValue(trailExitPx);
           ticketSheet.getRange(r, 17).setValue("CLOSED_TRAIL_PROFIT");
           ticketSheet.getRange(r, 18).setValue(0);
-          data[i][7] = liveCmp;
+          data[i][7] = trailExitPx;
           data[i][16] = "CLOSED_TRAIL_PROFIT";
           data[i][17] = 0;
           continue;
@@ -3461,7 +3509,7 @@ function runFastPriceAndTriggerRadar(isPostMarket) {
             const stopDistPct = Math.max(BASE_GUARDRAILS.MTF_MIN_STOP_PCT, Math.min(BASE_GUARDRAILS.MTF_MAX_STOP_PCT, stopDist / realisticEntry));
             const mocStopLoss = snapToAntiHftDecimal_(realisticEntry * (1 - stopDistPct), "LONG");
             const mocRiskPerShare = Math.max(0.25, realisticEntry - mocStopLoss);
-            const mocTarget1 = Math.round((realisticEntry + (mocRiskPerShare * 2.5)) * 100) / 100;
+            const mocTarget1 = Math.round((realisticEntry + (mocRiskPerShare * BASE_GUARDRAILS.MTF_MIN_RR)) * 100) / 100;
             const mocTarget2 = 0; // Uncapped runner for swing positions
 
             const sized = computeBoundedVolatilityParitySize_(
@@ -3811,7 +3859,7 @@ function executeAiTacticalCommander_(ss, cachedFeedMap, hhmm, todayStr, anomalyC
     const freeMisMargin = Math.max(0, maxMisCap - usedMisMargin);
     const freeMtfMargin = Math.max(0, maxMtfCap - usedMtfMargin);
 
-    const prompt = "You are the v19.0.11 3-Role Quant Committee (4x MTF + 5x MIS Dual-Engine) (FLOW_DETECTIVE [OFI/POC Footprint & News], TRAP_PROSECUTOR [Short/Long Trap & Exhaustion Veto], CHIEF_RISK_JUDGE [Final Capital Allocator]).\n" +
+    const prompt = "You are the v19.0.12 3-Role Quant Committee (4x MTF + 5x MIS Dual-Engine) (FLOW_DETECTIVE [OFI/POC Footprint & News], TRAP_PROSECUTOR [Short/Long Trap & Exhaustion Veto], CHIEF_RISK_JUDGE [Final Capital Allocator]).\n" +
       "CURRENT TIME: " + Utilities.formatDate(now, "Asia/Kolkata", "HH:mm") + " IST | CLOCK REGIME: " + clockWindowLabel + "\n" +
       "INDEX REGIME: " + macro.intradayRegime + " | MACRO & 9-SECTOR INDICES: " + JSON.stringify(macro.indicators) + "\n" +
       "GOVERNOR & 2D BAYESIAN FINMEM MEMORY: " + JSON.stringify({
@@ -4085,7 +4133,7 @@ function runBuiltInDeepSearchWave(waveLabel) {
       return ingestArgonJsonPacket(noCandPacket, cleanWaveLabel) !== false;
     }
 
-    prompt = "You are the v19.0.11 Chief Risk Officer & MOC Event Veto Officer (" + cleanWaveLabel + ").\n" +
+    prompt = "You are the v19.0.12 Chief Risk Officer & MOC Event Veto Officer (" + cleanWaveLabel + ").\n" +
       "Examine our Top Stage-2 MTF/CNC Swing Candidates, current open portfolio risk, today's sector trends, and 48h news/earnings risk.\n" +
       "Perform a strict binary approval for Market-On-Close (MOC 15:05-15:22 IST) entry.\n" +
       "VETO any stock with upcoming earnings within 48 hours, high negative sector divergence, or blowoff exhaustion.\n" +
@@ -4108,7 +4156,7 @@ function runBuiltInDeepSearchWave(waveLabel) {
     const setupMixInstruction = PAUSE_MIS_ENGINE
       ? "1. Select up to 10 UNIQUE Stage-2 Swing setups from `DETERMINISTIC_CANDIDATES` strictly as `LONG_MTF #1`..`LONG_MTF #10` (`segment: \"MTF_SWING\"`, `direction: \"LONG\"`) using their exact pre-computed `entryTrigger`, `stopLoss`, `target1`, and `catalyst`. NEVER output `LONG_MIS` or `SHORT_MIS` rows while `PAUSE_MIS_ENGINE=true`.\n"
       : "1. Select up to 13 UNIQUE institutional setups from `DETERMINISTIC_CANDIDATES` (5 LONG_MTF, 4 LONG_MIS, 4 SHORT_MIS) using their exact pre-computed `entryTrigger`, `stopLoss`, `target1`, and `catalyst`.\n";
-    prompt = "You are the v19.0.11 Deep Research & FinMem Rulebook Analyst (" + cleanWaveLabel + ").\n" +
+    prompt = "You are the v19.0.12 Deep Research & FinMem Rulebook Analyst (" + cleanWaveLabel + ").\n" +
       "Review our pre-computed 2-Day Microstructure Candidates, 48h per-stock corporate news, 9 NSE Sector Indices, our closed trade ledger (`RECENT_AUDITED_TRADES`), and our Counterfactual Cancelled Tickets (`COUNTERFACTUAL_SHADOW_BOOK`).\n" +
       setupMixInstruction +
       "2. `ticketActions` MUST ALWAYS BE `[]` (only the 3-Role Adversarial Council stages live trades).\n" +
@@ -4368,7 +4416,7 @@ function ingestArgonJsonPacket(rawText, sourceTag) {
       }
 
       rotSheet.getRange("A2").setValue(
-        "Last Synced via " + (sourceTag || "DEEP_WAVE") + " (" + (packet.waveName || "WAVE") + ") at " + nowStamp + " IST • v19.0.11 16-Row Radar Active"
+        "Last Synced via " + (sourceTag || "DEEP_WAVE") + " (" + (packet.waveName || "WAVE") + ") at " + nowStamp + " IST • v19.0.12 16-Row Radar Active"
       );
       rotSheet.getRange("M2")
         .setValue("SYNCED (" + (sourceTag || "WAVE") + ": " + (packet.waveName || "OK") + ") AT " + nowStamp + " IST")
@@ -5012,7 +5060,7 @@ function clearTicketWatermarkProps_(tradeId) {
   if (!tradeId) return;
   try {
     const props = PropertiesService.getScriptProperties();
-    ["STAGE_INIT_", "ARCH_META_", "STAGE_HIGH_", "STAGE_LOW_", "CONV_SCALE_", "HIGH_WM_", "LOW_WM_", "INIT_SL_", "STALL_SCALED_", "TIME_DECAY_75M_", "FILL_EPOCH_", "CREATE_EPOCH_", "SECTOR_GRP_", "PARABOLIC_TRAIL_"].forEach(prefix => {
+    ["STAGE_INIT_", "ARCH_META_", "STAGE_HIGH_", "STAGE_LOW_", "CONV_SCALE_", "HIGH_WM_", "LOW_WM_", "INIT_SL_", "BE_LOCKED_", "STALL_SCALED_", "TIME_DECAY_75M_", "FILL_EPOCH_", "CREATE_EPOCH_", "SECTOR_GRP_", "PARABOLIC_TRAIL_"].forEach(prefix => {
       props.deleteProperty(prefix + tradeId);
     });
   } catch (e) {}
@@ -5443,14 +5491,14 @@ function patchOrBuildTelemetryPanel_(ss) {
 
     dash.getRange("I2").setValue(nowStamp).setBackground("#0F172A").setFontColor("#38BDF8").setFontWeight("bold").setFontSize(8).setHorizontalAlignment("center");
     dash.getRange("M1").setValue("Argon_Bridge_Status").setBackground("#1E293B").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(8);
-    dash.getRange("M2").setValue("v19.0.11 ENGINE READY | OFI + POC + FINMEM + 16-ROW RADAR").setBackground("#DCFCE7").setFontColor("#166534").setFontWeight("bold").setFontSize(8);
+    dash.getRange("M2").setValue("v19.0.12 ENGINE READY | OFI + POC + FINMEM + 16-ROW RADAR").setBackground("#DCFCE7").setFontColor("#166534").setFontWeight("bold").setFontSize(8);
     dash.getRange("M4").setValue("Market_Regime").setBackground("#334155").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(8);
     const props = PropertiesService.getScriptProperties();
     const savedRegime = props.getProperty("NIFTY_REGIME_STATE") || "RISK_ON_ACTIVE";
     const labelM5 = (savedRegime === "CASH_SHIELD_ACTIVE") ? "CASH_SHIELD_ACTIVE (NIFTY < 50-EMA)" : "RISK_ON (NIFTY > 50-EMA)";
     dash.getRange("M5").setValue(labelM5).setBackground(savedRegime === "CASH_SHIELD_ACTIVE" ? "#FEE2E2" : "#DCFCE7").setFontColor(savedRegime === "CASH_SHIELD_ACTIVE" ? "#991B1B" : "#166534").setFontWeight("bold").setFontSize(9);
 
-    dash.getRange("A23:I23").merge().setValue("3. LIVE AI TELEMETRY & 3-ROLE QUANT EXECUTION LOG (v19.0.11)")
+    dash.getRange("A23:I23").merge().setValue("3. LIVE AI TELEMETRY & 3-ROLE QUANT EXECUTION LOG (v19.0.12)")
       .setBackground("#0F172A").setFontColor("#38BDF8").setFontWeight("bold").setFontSize(9);
 
     dash.getRange("A24:I24").setValues([[
@@ -5491,7 +5539,7 @@ function patchAllTabHeadersV90_(ss) {
   try {
     const dash = ss.getSheetByName("Portfolio_Dashboard");
     if (dash) {
-      dash.getRange("A1").setValue("NSE ₹1,00,000 QUANT MASTER LEDGER (v19.0.11 | DUAL-REGIME + EPISODIC PIVOT + TRAILING EXIT)");
+      dash.getRange("A1").setValue("NSE ₹1,00,000 QUANT MASTER LEDGER (v19.0.12 | DUAL-REGIME + EPISODIC PIVOT + TRAILING EXIT)");
       dash.getRange("A2").setValue("08:30 Pre-Market + 09:08 IEP | Dual-Index Gate (Nifty 50 + Midcap 100) | F&O/20% Whitelist | 20/10-EMA Trail");
       dash.getRange("C9").setValue(0.75).setNumberFormat("0.00%");
       dash.getRange("C10").setValue(0.25).setNumberFormat("0.00%");
@@ -5499,20 +5547,20 @@ function patchAllTabHeadersV90_(ss) {
       dash.getRange("A13").setValue("2. ZERODHA 2026 STATUTORY FRICTION BREAKDOWN (VERIFIED STATUTORY FRICTION & 4.2x FEE HURDLE)");
       dash.getRange("B15").setValue("₹20 or 0.3% (MTF) / ₹0 (CNC) / ₹20 or 0.03% (MIS) + ₹35.40 Pledge + ₹15.93 DP per sell day | Min 4.2x Fee Hurdle");
       dash.getRange("B16").setValue("0.10% Buy+Sell (MTF/CNC) / 0.025% Sell Leg Only (MIS)");
-      dash.getRange("A23").setValue("3. LIVE AI TELEMETRY & 3-ROLE QUANT EXECUTION LOG (v19.0.11)");
+      dash.getRange("A23").setValue("3. LIVE AI TELEMETRY & 3-ROLE QUANT EXECUTION LOG (v19.0.12)");
     }
     const tck = ss.getSheetByName("Active_Trade_Tickets");
     if (tck) {
-      tck.getRange("A1").setValue("ACTIVE NSE TRADE TICKETS — TWO-WAY DETERMINISTIC QUANT BOOK (v19.0.11)");
+      tck.getRange("A1").setValue("ACTIVE NSE TRADE TICKETS — TWO-WAY DETERMINISTIC QUANT BOOK (v19.0.12)");
       tck.getRange("A2").setValue("Post-Staging Watermarks • Volume POC + Tick OFI • True Net Breakeven • 10/20-EMA Runner Trail");
     }
     const aud = ss.getSheetByName("Audited_Ledger_and_Friction");
     if (aud) {
-      aud.getRange("A1").setValue("POST-MARKET AUDIT & ZERODHA 2026 STATUTORY FRICTION LEDGER (v19.0.11)");
+      aud.getRange("A1").setValue("POST-MARKET AUDIT & ZERODHA 2026 STATUTORY FRICTION LEDGER (v19.0.12)");
     }
     const rot = ss.getSheetByName("Opportunity_Rotation_Matrix");
     if (rot) {
-      rot.getRange("A1").setValue("OPPORTUNITY ROTATION & 16-ROW 4-BUCKET RADAR (v19.0.11 | LONG MTF + EXTERNAL INBOX)");
+      rot.getRange("A1").setValue("OPPORTUNITY ROTATION & 16-ROW 4-BUCKET RADAR (v19.0.12 | LONG MTF + EXTERNAL INBOX)");
     }
   } catch (e) {}
 }
@@ -5544,7 +5592,7 @@ function restoreDefaultMemoryDirectives(ss) {
   if (!mem) mem = ss.insertSheet("Evolutionary_Rulebook_Memory", 4);
   mem.clear();
 
-  mem.getRange("A1:F1").merge().setValue("RULEBOOK MEMORY, 2D BAYESIAN FINMEM & DYNAMIC QUANT GUARDRAILS (v19.0.11)")
+  mem.getRange("A1:F1").merge().setValue("RULEBOOK MEMORY, 2D BAYESIAN FINMEM & DYNAMIC QUANT GUARDRAILS (v19.0.12)")
     .setBackground("#0F172A").setFontColor("#FFFFFF").setFontWeight("bold").setFontSize(11).setHorizontalAlignment("center");
 
   mem.getRange("A3:F3").setValues([[

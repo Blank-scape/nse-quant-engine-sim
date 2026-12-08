@@ -4,10 +4,11 @@ Technical version history of the NSE quantitative swing and intraday simulation 
 
 ---
 
-## Version Matrix (`v6.3` – `v19.0.11`)
+## Version Matrix (`v6.3` – `v19.0.12`)
 
 | Version | Date | Focus / Summary |
 | :--- | :--- | :--- |
+| **v19.0.12** | 2026-12-08 | 3-Stage Swing Profit-Protect Ladder (`+1.25R` BE lock anchored to `INIT_SL_`, `T1` calibrated to `+1.75R`, `>= +1.0R` MFE EOD 20-EMA profit-protect exit), `PARTIAL_T1_BOOKED` same-tick `data[i][16]` + intra-bar `trailSlHit`, and automatic once-per-version header self-sync (`LAST_HEADER_SYNC_VER`). |
 | **v19.0.11** | 2026-12-07 | Intra-bar `lastBarLow`/`lastBarHigh` SL/T1 exit check (`held >= 2m` or `>= 1d`, pessimistic SL fill), same-tick Section 5C→5D `data[i][16]` slot refill coherence, pure-`LONG_MTF` prompt/ingest enforcement under `PAUSE_MIS_ENGINE`, and zero-candidate Wave 4 LLM skip. |
 | **v19.0.10** | 2026-11-26 | Direct `gemini-4-hydrogen` `generateContent` fast path, 503 model-wide failover, headless `inspectAllKeyQuotas`, portfolio-aware Event Veto, `MIN_QUANT_SCORE` (74), ₹5,000 cap, `^NSEMDCP50` dual-index wire. |
 | **v19.0.9** | 2026-11-25 | Blocked `MTF -> MIS` downgrade when `PAUSE_MIS_ENGINE=true`; fixed sequential radar bucket numbering. |

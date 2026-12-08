@@ -54,8 +54,8 @@ The repository maintains **parity between Google Apps Script and Python**:
 - **Base Capital Mode:** `100%` CNC Cash Delivery across up to `3` slots (`MAX_SLOT_EXPOSURE_PCT = 0.333`, `MAX_PORTFOLIO_RISK_PER_TRADE = 0.0175`), incurring `₹0` MTF loan/interest.
 - **Cash Clamp:** If `activeExp < equity` but `remCash < entryPx`, sizing returns `qty: 0`.
 - **Stop Clamping:** Swing stops are clamped between `3.50%` and `7.00%` (`MTF_MIN_STOP_PCT` / `MTF_MAX_STOP_PCT`). `INIT_SL_` is persisted in `ScriptProperties` so `MFE_R` and `MAE_R` remain anchored to initial risk after trailing.
-- **Target 1 (`+2.5R`) & Trailing:** Books `35%` partial profit at `+2.5R` and moves stop to True Net Breakeven (entry + estimated friction, without `halfTrail` choking). Remaining `65%` trails Daily `20-EMA` (tightening to `10-EMA` when extended).
-- **Stagnation Exits (`ACTIVE_LIVE` only, never `PARTIAL_T1_BOOKED`):** Day 2 `20-EMA` break (`R <= -0.35`) or Day 7 stale capital recycle (`R < +0.50`).
+- **Target 1 (`+1.75R`) & 3-Stage Profit-Protect Ladder (`v19.0.12`):** At `+1.25R` MFE (`calendarHoldDays >= 1`, anchored to immutable `INIT_SL_`), ratchets stop to True Net Breakeven; books `35%` partial profit at `T1 = +1.75R` (remaining `65%` trails Daily `20-EMA` / parabolic `10-EMA` + `2.0x ATR` Chandelier).
+- **Stagnation & Profit-Protect Exits (`ACTIVE_LIVE` only, never `PARTIAL_T1_BOOKED`):** Day 2 `20-EMA` break exits when `R <= -0.35` (`CLOSED_SWING_STAGNATION_EMA20`) OR when trade peaked `>= +1.00R` MFE (`CLOSED_SWING_20EMA_PROFIT_PROTECT`); Day 7 stale capital recycle if `R < +0.50`.
 
 ### E. Zerodha 2026 Statutory Friction Schedule
 - **Brokerage:** `₹0` (CNC delivery); `min(₹20, 0.03%)` per leg (MTF / MIS).
@@ -79,5 +79,5 @@ The repository maintains **parity between Google Apps Script and Python**:
 ## 5. Verification Suites
 
 - **JS Syntax Check:** `node -c src/Code.js`
-- **JS Integration Suite (26 Tests):** `node test/verify_v19_0_sovereign_predator.js`
+- **JS Integration Suite (28 Tests):** `node test/verify_v19_0_sovereign_predator.js`
 - **Python Unit Suite (17 Tests):** `pytest -v tests`

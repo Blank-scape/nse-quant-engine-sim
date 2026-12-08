@@ -275,7 +275,9 @@ console.log("\nTest 4: Testing MTF Stop Distance & Target Risk Widening...");
   const guardrails = vm.runInContext("BASE_GUARDRAILS", sandbox);
   assert.strictEqual(guardrails.MTF_MAX_STOP_PCT, 0.070, "MTF_MAX_STOP_PCT must be widened to 7.0%");
   assert.strictEqual(guardrails.MTF_TARGET_RISK_PCT, 0.0175, "MTF_TARGET_RISK_PCT must be widened to 1.75%");
-  assert.strictEqual(guardrails.MTF_MIN_RR, 2.50, "MTF_MIN_RR must be 2.50");
+  assert.strictEqual(guardrails.MTF_MIN_RR, 1.75, "MTF_MIN_RR must be 1.75");
+  assert.strictEqual(guardrails.SWING_BE_LOCK_R, 1.25, "SWING_BE_LOCK_R must be 1.25");
+  assert.strictEqual(guardrails.SWING_EMA20_PROTECT_MFE_R, 1.00, "SWING_EMA20_PROTECT_MFE_R must be 1.00");
 
   const entry = 500;
   const midcapAtr = 21.0; // 4.2% daily ATR
@@ -1061,7 +1063,7 @@ console.log("\nTest 26: Testing v19.0.10 503 Fast Failover & Headless inspectAll
   const origGetUi = sandbox.SpreadsheetApp.getUi;
   sandbox.SpreadsheetApp.getUi = () => { throw new Error("Cannot call SpreadsheetApp.getUi() from this context."); };
   const quotaMsg = sandbox.inspectAllKeyQuotas();
-  assert.ok(quotaMsg.indexOf("v19.0.11") !== -1 && quotaMsg.indexOf("Key #1:") !== -1, "inspectAllKeyQuotas must succeed in headless IDE context");
+  assert.ok(quotaMsg.indexOf("v19.0.12") !== -1 && quotaMsg.indexOf("Key #1:") !== -1, "inspectAllKeyQuotas must succeed in headless IDE context");
   sandbox.SpreadsheetApp.getUi = origGetUi;
 
   console.log("  PASS: 503 model-wide fast failover & headless inspectAllKeyQuotas verified cleanly!");
@@ -1104,7 +1106,7 @@ console.log("\nTest 27: Testing v19.0.11 Intra-Bar SL/T1, Same-Tick 5C->5D & PAU
         const rangeObj = {
           getValue: () => {
             if (name === "Portfolio_Dashboard" && r === "B5") return 100000;
-            if (name === "Portfolio_Dashboard" && r === "M2") return "v19.0.11";
+            if (name === "Portfolio_Dashboard" && r === "M2") return "v19.0.12";
             return 100000;
           },
           getValues: () => {
@@ -1135,6 +1137,7 @@ console.log("\nTest 27: Testing v19.0.11 Intra-Bar SL/T1, Same-Tick 5C->5D & PAU
           clearFormat: () => rangeObj,
           merge: () => rangeObj,
           setWrap: () => rangeObj,
+          setFormula: () => rangeObj,
           setBackground: () => rangeObj,
           setFontColor: () => rangeObj,
           setFontWeight: () => rangeObj,
@@ -1235,4 +1238,132 @@ console.log("\nTest 27: Testing v19.0.11 Intra-Bar SL/T1, Same-Tick 5C->5D & PAU
   console.log("  PASS: Intra-bar SL, same-tick 5C->5D refill, pure-swing matrix & empty Wave 4 skip all verified cleanly!");
 }
 
-console.log("\n==================== ALL v19.0.11 VERIFICATION TESTS PASSED CLEANLY ====================\n");
+// ----------------------------------------------------------------------------
+// Test 28: Testing v19.0.12 3-Stage Swing Profit-Protect Ladder & Auto-Header Sync
+// ----------------------------------------------------------------------------
+console.log("\nTest 28: Testing v19.0.12 +1.25R BE Lock, T1=+1.75R, Profit-Protect 20-EMA, Runner Parity & Auto-Header...");
+{
+  const dashWrites = {};
+  const auditOut = [];
+  const origGetSs = sandbox.SpreadsheetApp.getActiveSpreadsheet;
+  const origMacro = sandbox.fetchGlobalMacroAndFastWirePacket_;
+  const origBatch = sandbox.fetchBatch1MinCandles_;
+  const origDaily = sandbox.fetchDailyIndicators_;
+  const origTvSwing = sandbox.fetchTradingViewSwingScan_;
+  const origFmtDate = sandbox.Utilities.formatDate;
+
+  delete mockPropsStore["LAST_HEADER_SYNC_VER"];
+  mockPropsStore["NIFTY_REGIME_STATE"] = "RISK_ON_ACTIVE";
+  mockPropsStore["AI_VETO_APPROVED_2026-11-23"] = "VETOED_ALL";
+  mockCacheStore["DAILY_IND_1Y__NSEI"] = JSON.stringify({ symbol: "^NSEI", dailyClose: 25900, ema50: 25000, ema20: 25400, ema10: 25600, dailyAtr: 200, barsCount: 200 });
+  mockCacheStore["DAILY_IND_1Y__NSEMDCP50"] = JSON.stringify({ symbol: "^NSEMDCP50", dailyClose: 18000, ema50: 17500, ema20: 17700, ema10: 17850, dailyAtr: 150, barsCount: 200 });
+
+  // Ticket 0: BE_TEST peaked at 1130 (+1.30R on Entry=1000, INIT_SL=900 -> 1R=100), currently 1060 (+0.60R) -> Must lock SL to Net BE!
+  // Ticket 1: PROT_TEST peaked at 1110 (+1.10R MFE on Entry=1000, INIT_SL=900), currently 1030 (+0.30R > -0.35R) below ema20=1040 -> Must exit CLOSED_SWING_20EMA_PROFIT_PROTECT!
+  // Ticket 2: RUNNER_TRAIL PARTIAL_T1_BOOKED (SL=1020) dipped lastBarLow=1015 <= 1020 while spot bounced 1023 -> Must exit CLOSED_TRAIL_PROFIT @ 1020 & sync data[i][16]!
+  const rows28 = [
+    ["20261118-MOC-1-88", "2026-11-18", "BE_TEST", "CNC_CASH (1x)", "LONG", 1000, 1000, 1060, 900, 1175, 0, 30, 30000, 30000, 0, "[PULLBACK_LIMIT] [TREND_EMA9_PULLBACK]", "ACTIVE_LIVE", 1800],
+    ["20261118-MOC-2-86", "2026-11-18", "PROT_TEST", "CNC_CASH (1x)", "LONG", 1000, 1000, 1030, 900, 1175, 0, 30, 30000, 30000, 0, "[PULLBACK_LIMIT] [TREND_EMA9_PULLBACK]", "ACTIVE_LIVE", 900],
+    ["20261118-MOC-3-90", "2026-11-18", "RUNNER_TRAIL", "CNC_CASH (1x)", "LONG", 1000, 1000, 1023, 1020, 0, 0, 20, 20000, 20000, 0, "[PULLBACK_LIMIT] [TREND_EMA9_PULLBACK]", "PARTIAL_T1_BOOKED", 460]
+  ];
+  mockPropsStore["INIT_SL_20261118-MOC-1-88"] = "900";
+  mockPropsStore["HIGH_WM_20261118-MOC-1-88"] = "1130";
+  mockPropsStore["INIT_SL_20261118-MOC-2-86"] = "900";
+  mockPropsStore["HIGH_WM_20261118-MOC-2-86"] = "1110";
+  mockPropsStore["INIT_SL_20261118-MOC-3-90"] = "920";
+  mockPropsStore["HIGH_WM_20261118-MOC-3-90"] = "1180";
+
+  function makeSheet28(name) {
+    return {
+      _name: name,
+      getLastRow: () => (name === "Active_Trade_Tickets" ? 5 + rows28.length : (name === "Audited_Ledger_and_Friction" ? 5 + auditOut.length : 10)),
+      getRange: (r, c, nr, nc) => {
+        const ro = {
+          getValue: () => (name === "Portfolio_Dashboard" && r === "B5" ? 100000 : ""),
+          getValues: () => (name === "Active_Trade_Tickets" && r === 6 ? rows28.map(x => x.slice()) : [[""]]),
+          setValue: (v) => {
+            if (name === "Portfolio_Dashboard") dashWrites[String(r)] = v;
+            if (name === "Active_Trade_Tickets" && typeof r === "number" && r >= 6 && rows28[r - 6]) rows28[r - 6][c - 1] = v;
+            return ro;
+          },
+          setValues: (vals) => {
+            if (name === "Audited_Ledger_and_Friction") auditOut.push(...vals);
+            if (name === "Active_Trade_Tickets" && typeof r === "number" && r >= 6) {
+              for (let k = 0; k < vals.length; k++) rows28[(r - 6) + k] = vals[k].slice();
+            }
+            return ro;
+          },
+          setFormula: () => ro,
+          clearContent: () => ro,
+          clearFormat: () => ro,
+          merge: () => ro,
+          setWrap: () => ro,
+          setBackground: () => ro,
+          setFontColor: () => ro,
+          setFontWeight: () => ro,
+          setFontSize: () => ro,
+          setNumberFormat: () => ro,
+          setHorizontalAlignment: () => ro,
+          setVerticalAlignment: () => ro
+        };
+        return ro;
+      }
+    };
+  }
+  const sCache = {};
+  sandbox.SpreadsheetApp.getActiveSpreadsheet = () => ({
+    getSheetByName: (n) => (sCache[n] = sCache[n] || makeSheet28(n)),
+    insertSheet: (n) => (sCache[n] = sCache[n] || makeSheet28(n))
+  });
+  sandbox.Utilities.formatDate = (d, tz, fmt) => {
+    if (fmt === "u") return "1";
+    if (fmt === "HHmm") return "1505";
+    if (fmt === "yyyy-MM-dd") {
+      if (d instanceof Date && d.getFullYear() === 2026 && d.getMonth() === 10 && d.getDate() === 18) return "2026-11-18";
+      return "2026-11-23";
+    }
+    return "2026-11-23 15:05:00";
+  };
+  sandbox.fetchGlobalMacroAndFastWirePacket_ = () => ({ indicators: { NIFTY_50: { price: 25900, changePct: 0.6, chg30mPct: 0.1 } }, intradayRegime: "TRENDING_BULL" });
+  sandbox.fetchTradingViewSwingScan_ = () => [];
+  sandbox.fetchDailyIndicators_ = () => ({
+    "BE_TEST": { symbol: "BE_TEST", dailyClose: 1060, ema20: 1020, ema10: 1030, ema50: 980, dailyAtr: 25 },
+    "PROT_TEST": { symbol: "PROT_TEST", dailyClose: 1030, ema20: 1040, ema10: 1050, ema50: 980, dailyAtr: 25 },
+    "RUNNER_TRAIL": { symbol: "RUNNER_TRAIL", dailyClose: 1023, ema20: 1010, ema10: 1015, ema50: 980, dailyAtr: 25 }
+  });
+  sandbox.fetchBatch1MinCandles_ = () => ({
+    "BE_TEST": { cmp: 1060, todayOpen: 1040, vwap: 1050, high: 1070, low: 1035, lastBarHigh: 1065, lastBarLow: 1055, avg3mClose: 1059, atr5m: 4, ofiRatio: 0.55, buyingPressure: 0.60 },
+    "PROT_TEST": { cmp: 1030, todayOpen: 1045, vwap: 1038, high: 1048, low: 1028, lastBarHigh: 1034, lastBarLow: 1029, avg3mClose: 1031, atr5m: 4, ofiRatio: 0.44, buyingPressure: 0.42 },
+    "RUNNER_TRAIL": { cmp: 1023, todayOpen: 1040, vwap: 1030, high: 1042, low: 1015, lastBarHigh: 1025, lastBarLow: 1015, avg3mClose: 1023, atr5m: 3, ofiRatio: 0.40, buyingPressure: 0.35 }
+  });
+
+  sandbox.runFastPriceAndTriggerRadar(false);
+
+  // 1. Check Automatic Header Version Self-Sync
+  assert.strictEqual(mockPropsStore["LAST_HEADER_SYNC_VER"], "v19.0.12");
+  assert.ok(String(dashWrites["M2"] || "").indexOf("v19.0.12") !== -1, "Dashboard M2 must auto-update to v19.0.12 on first 1m tick");
+  assert.ok(String(dashWrites["A1"] || "").indexOf("v19.0.12") !== -1, "Dashboard A1 must auto-update to v19.0.12 on first 1m tick");
+
+  // 2. Check Stage 1 (+1.25R) BE Lock on BE_TEST (entry=1000, SL=900 -> Net BE ~1005+)
+  assert.ok(rows28[0][8] > 1000 && rows28[0][8] < 1025, `BE_TEST stop must lock at True Net BE > 1000 (actual: ${rows28[0][8]})`);
+  assert.strictEqual(rows28[0][16], "ACTIVE_LIVE");
+
+  // 3. Check Stage 3 (>= +1.00R MFE) EOD 20-EMA Profit-Protect Exit on PROT_TEST (+0.30R > -0.35R)
+  assert.strictEqual(rows28[1][16], "CLOSED_SWING_20EMA_PROFIT_PROTECT", "PROT_TEST (+1.10R MFE closing below 20-EMA while still +0.30R) must book remaining profit!");
+
+  // 4. Check PARTIAL_T1_BOOKED swing intra-bar trailSlHit (lastBarLow 1015 <= SL 1020 even when spot bounced to 1023)
+  assert.strictEqual(rows28[2][16], "CLOSED_TRAIL_PROFIT", "PARTIAL_T1_BOOKED swing must trigger intra-bar trailSlHit");
+  assert.strictEqual(rows28[2][7], 1020, "PARTIAL_T1_BOOKED swing intra-bar trail stop must cap fill at stopLoss (1020)");
+
+  // Restore hooks
+  sandbox.Utilities.formatDate = origFmtDate;
+  sandbox.fetchGlobalMacroAndFastWirePacket_ = origMacro;
+  sandbox.fetchBatch1MinCandles_ = origBatch;
+  sandbox.fetchDailyIndicators_ = origDaily;
+  sandbox.fetchTradingViewSwingScan_ = origTvSwing;
+  sandbox.SpreadsheetApp.getActiveSpreadsheet = origGetSs;
+
+  console.log("  PASS: +1.25R BE lock, Profit-Protect 20-EMA, PARTIAL_T1_BOOKED parity & auto-header sync all verified cleanly!");
+}
+
+console.log("\n==================== ALL v19.0.12 VERIFICATION TESTS PASSED CLEANLY ====================\n");

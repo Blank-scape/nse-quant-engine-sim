@@ -43,7 +43,9 @@ class RiskGovernor:
     # Stop Loss & Target Multiples
     MTF_MIN_STOP_PCT = 0.035       # 3.50% minimum daily ATR stop buffer
     MTF_MAX_STOP_PCT = 0.070       # 7.00% maximum stop clamp
-    MTF_TARGET1_RR = 2.50          # +2.5R Target 1
+    MTF_TARGET1_RR = 1.75          # +1.75R Target 1 (v19.0.12: realizes 35% cash faster, 65% rides uncapped)
+    SWING_BE_LOCK_R = 1.25         # +1.25R MFE unlocks True Net BE stop on Swings
+    SWING_EMA20_PROTECT_MFE_R = 1.00 # >= +1.00R MFE exits on EOD 20-EMA break before going red
     FREE_RIDE_T1_PROGRESS = 0.70   # 70% progress to T1 triggers True Net BE ratchet (INTRADAY ONLY)
     REALISTIC_FILL_SLIPPAGE_PCT = 0.0003 # 0.03%
 
@@ -65,7 +67,7 @@ class RiskGovernor:
         direction: str = "LONG"
     ) -> Tuple[float, float, float, float]:
         """
-        Calculates Stop Loss, Target 1 (+2.5R), and stop distance percent.
+        Calculates Stop Loss, Target 1 (+1.75R), and stop distance percent.
         Clamps stop distance to [3.5%, 7.0%] of entry price.
         Returns (stop_loss, target1, target2, stop_dist_pct).
         """
@@ -136,19 +138,24 @@ class RiskGovernor:
         calendar_hold_days: int,
         current_r: float,
         live_cmp: float,
-        ema20: float
+        ema20: float,
+        mfe_r: float = 0.0
     ) -> Optional[str]:
         """
-        Evaluates systematic stagnation exit rules:
+        Evaluates systematic stagnation & profit-protect EOD exit rules:
         - Day 1: Protected from premature exit
-        - Day >= 2: Stagnation if closed below 20-EMA and current R <= -0.35
+        - Day >= 2: Below 20-EMA triggers CLOSED_SWING_STAGNATION_EMA20 when current_r <= -0.35,
+          OR CLOSED_SWING_20EMA_PROFIT_PROTECT when mfe_r >= +1.00R (locks gains instead of round-tripping)
         - Day >= 7: Capital recycling if current R < +0.50
         """
         if calendar_hold_days < 1:
             return None # Day-1 positions are strictly protected
 
-        if calendar_hold_days >= 2 and ema20 > 0 and live_cmp < ema20 and current_r <= -0.35:
-            return "CLOSED_SWING_STAGNATION_EMA20"
+        if calendar_hold_days >= 2 and ema20 > 0 and live_cmp < ema20:
+            if current_r <= -0.35:
+                return "CLOSED_SWING_STAGNATION_EMA20"
+            if mfe_r >= cls.SWING_EMA20_PROTECT_MFE_R:
+                return "CLOSED_SWING_20EMA_PROFIT_PROTECT"
 
         if calendar_hold_days >= 7 and current_r < 0.50:
             return "CLOSED_SWING_STAGNATION_7D"
