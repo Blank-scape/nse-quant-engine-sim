@@ -1,0 +1,62 @@
+name: NSE v20 EOD Bhavcopy Audit (19:00 IST)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '35 13 * * 1-5'  # Backup cron (13:35 UTC / 19:05 IST, Mon-Fri)
+
+concurrency:
+  group: nse-quant-state
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  eod_audit:
+    if: github.event_name == 'workflow_dispatch' || hashFiles('state/events.jsonl') != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore rolling EOD cache (<=400d, never >100MB backfill)
+        uses: actions/cache@v4
+        with:
+          path: data/nse_eod_cache_rolling_1y.csv.gz
+          key: nse-eod-rolling-${{ github.run_id }}
+          restore-keys: |
+            nse-eod-rolling-
+
+      - name: Run 19:00 IST EOD Bhavcopy Audit & Push Sheet Bridge
+        env:
+          SHEET_BRIDGE_URL: ${{ secrets.SHEET_BRIDGE_URL }}
+          SHEET_BRIDGE_SECRET: ${{ secrets.SHEET_BRIDGE_SECRET }}
+        run: |
+          python -u scripts/v20/eod_bhavcopy_audit.py
+          python -u scripts/v20/sheet_bridge.py
+
+      - name: Safe rebase & commit state updates
+        run: |
+          git config user.name "nse-quant-bot"
+          git config user.email "botid038@gmail.com"
+          git add -A state/ data/nse_universe_meta.json
+          if git diff --cached --quiet; then
+            echo "No state changes to commit."
+            exit 0
+          fi
+          git commit -m "chore(v20): EOD bhavcopy & veto audit [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin main && exit 0
+            sleep $((i * 3))
+          done
+          exit 1

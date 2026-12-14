@@ -1,0 +1,238 @@
+{
+  "ab_comparison": [
+    {
+      "mode": "v19_0_12",
+      "slippage_bps": 5.0,
+      "overall": {
+        "days": 1637,
+        "end_equity": 163782.62,
+        "cagr_pct": 7.89,
+        "alpha_over_liquidbees_pct": 1.39,
+        "sharpe": 0.15,
+        "calmar": 0.2,
+        "max_dd_pct": 39.32,
+        "win_rate_pct": 56.36,
+        "profit_factor": 1.06,
+        "closed_legs": 582,
+        "total_friction": 83110.55,
+        "friction_pct_of_gross": 72.79,
+        "liquidbees_end": 150544.16
+      },
+      "in_sample_2020_2022": {
+        "cagr_pct": 16.87,
+        "sharpe": 0.58,
+        "max_dd_pct": 29.27,
+        "calmar": 0.58
+      },
+      "out_of_sample_2023_2026": {
+        "cagr_pct": 2.23,
+        "sharpe": -0.16,
+        "max_dd_pct": 17.93,
+        "calmar": 0.12
+      },
+      "label": "v19.0.12 Baseline (3 CNC)"
+    },
+    {
+      "mode": "v20_cnc",
+      "slippage_bps": 5.0,
+      "overall": {
+        "days": 1637,
+        "end_equity": 178864.81,
+        "cagr_pct": 9.36,
+        "alpha_over_liquidbees_pct": 2.86,
+        "sharpe": 0.36,
+        "calmar": 0.78,
+        "max_dd_pct": 11.99,
+        "win_rate_pct": 58.47,
+        "profit_factor": 1.35,
+        "closed_legs": 248,
+        "total_friction": 17077.06,
+        "friction_pct_of_gross": 33.97,
+        "liquidbees_end": 150544.16
+      },
+      "in_sample_2020_2022": {
+        "cagr_pct": 9.1,
+        "sharpe": 0.29,
+        "max_dd_pct": 9.88,
+        "calmar": 0.92
+      },
+      "out_of_sample_2023_2026": {
+        "cagr_pct": 9.54,
+        "sharpe": 0.43,
+        "max_dd_pct": 11.99,
+        "calmar": 0.8
+      },
+      "label": "v20.0.1 Pure 3-Slot CNC (Hard Stop)"
+    },
+    {
+      "mode": "v20_slot4_mtf",
+      "slippage_bps": 5.0,
+      "overall": {
+        "days": 1637,
+        "end_equity": 156496.17,
+        "cagr_pct": 7.14,
+        "alpha_over_liquidbees_pct": 0.64,
+        "sharpe": 0.09,
+        "calmar": 0.48,
+        "max_dd_pct": 15.01,
+        "win_rate_pct": 57.09,
+        "profit_factor": 1.15,
+        "closed_legs": 282,
+        "total_friction": 24671.93,
+        "friction_pct_of_gross": 63.74,
+        "liquidbees_end": 150544.16
+      },
+      "in_sample_2020_2022": {
+        "cagr_pct": 6.88,
+        "sharpe": 0.06,
+        "max_dd_pct": 10.83,
+        "calmar": 0.64
+      },
+      "out_of_sample_2023_2026": {
+        "cagr_pct": 7.31,
+        "sharpe": 0.12,
+        "max_dd_pct": 15.01,
+        "calmar": 0.49
+      },
+      "label": "v20.0.1 A/B #1: + Slot 4 MTF House Money"
+    },
+    {
+      "mode": "v20_dual_stop",
+      "slippage_bps": 5.0,
+      "overall": {
+        "days": 1637,
+        "end_equity": 178864.81,
+        "cagr_pct": 9.36,
+        "alpha_over_liquidbees_pct": 2.86,
+        "sharpe": 0.36,
+        "calmar": 0.78,
+        "max_dd_pct": 11.99,
+        "win_rate_pct": 58.47,
+        "profit_factor": 1.35,
+        "closed_legs": 248,
+        "total_friction": 17077.06,
+        "friction_pct_of_gross": 33.97,
+        "liquidbees_end": 150544.16
+      },
+      "in_sample_2020_2022": {
+        "cagr_pct": 9.1,
+        "sharpe": 0.29,
+        "max_dd_pct": 9.88,
+        "calmar": 0.92
+      },
+      "out_of_sample_2023_2026": {
+        "cagr_pct": 9.54,
+        "sharpe": 0.43,
+        "max_dd_pct": 11.99,
+        "calmar": 0.8
+      },
+      "label": "v20.0.1 A/B #2: Dual-Stop (-6.5% + Close)"
+    },
+    {
+      "mode": "v20_dual_stop",
+      "slippage_bps": 10.0,
+      "overall": {
+        "days": 1637,
+        "end_equity": 159184.53,
+        "cagr_pct": 7.42,
+        "alpha_over_liquidbees_pct": 0.92,
+        "sharpe": 0.12,
+        "calmar": 0.67,
+        "max_dd_pct": 11.14,
+        "win_rate_pct": 57.94,
+        "profit_factor": 1.17,
+        "closed_legs": 252,
+        "total_friction": 20370.18,
+        "friction_pct_of_gross": 55.64,
+        "liquidbees_end": 150544.16
+      },
+      "in_sample_2020_2022": {
+        "cagr_pct": 8.17,
+        "sharpe": 0.2,
+        "max_dd_pct": 10.03,
+        "calmar": 0.81
+      },
+      "out_of_sample_2023_2026": {
+        "cagr_pct": 6.9,
+        "sharpe": 0.06,
+        "max_dd_pct": 11.14,
+        "calmar": 0.62
+      },
+      "label": "Stress: Dual-Stop @ 2x Slippage (10 bps)"
+    }
+  ],
+  "sensitivity": [
+    {
+      "Param": "step3_t1_r",
+      "Delta": "-15%",
+      "Value": 1.57,
+      "CAGR%": 7.43,
+      "Sharpe": 0.12,
+      "Calmar": 0.67,
+      "MaxDD%": 11.11
+    },
+    {
+      "Param": "step3_t1_r",
+      "Delta": "+15%",
+      "Value": 2.13,
+      "CAGR%": 9.71,
+      "Sharpe": 0.4,
+      "Calmar": 0.78,
+      "MaxDD%": 12.39
+    },
+    {
+      "Param": "step2_net_be_mfe_r",
+      "Delta": "-15%",
+      "Value": 1.15,
+      "CAGR%": 6.44,
+      "Sharpe": 0.0,
+      "Calmar": 0.53,
+      "MaxDD%": 12.17
+    },
+    {
+      "Param": "step2_net_be_mfe_r",
+      "Delta": "+15%",
+      "Value": 1.55,
+      "CAGR%": 9.02,
+      "Sharpe": 0.32,
+      "Calmar": 0.74,
+      "MaxDD%": 12.16
+    },
+    {
+      "Param": "atr_stop_mult",
+      "Delta": "-15%",
+      "Value": 1.15,
+      "CAGR%": 9.13,
+      "Sharpe": 0.33,
+      "Calmar": 0.76,
+      "MaxDD%": 12.01
+    },
+    {
+      "Param": "atr_stop_mult",
+      "Delta": "+15%",
+      "Value": 1.55,
+      "CAGR%": 9.3,
+      "Sharpe": 0.35,
+      "Calmar": 0.77,
+      "MaxDD%": 12.01
+    },
+    {
+      "Param": "t1_min_score",
+      "Delta": "-15%",
+      "Value": 61,
+      "CAGR%": 9.82,
+      "Sharpe": 0.4,
+      "Calmar": 0.96,
+      "MaxDD%": 10.28
+    },
+    {
+      "Param": "t1_min_score",
+      "Delta": "+15%",
+      "Value": 83,
+      "CAGR%": 10.12,
+      "Sharpe": 0.5,
+      "Calmar": 0.96,
+      "MaxDD%": 10.56
+    }
+  ]
+}

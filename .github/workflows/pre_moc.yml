@@ -1,0 +1,63 @@
+name: NSE v20 Pre-MOC Underwrite (15:10 IST)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '35 9 * * 1-5'  # Backup cron (09:35 UTC / 15:05 IST, Mon-Fri)
+
+concurrency:
+  group: nse-quant-state
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  pre_moc:
+    if: github.event_name == 'workflow_dispatch' || hashFiles('state/events.jsonl') != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore rolling EOD cache (<=400d, never >100MB backfill)
+        uses: actions/cache@v4
+        with:
+          path: data/nse_eod_cache_rolling_1y.csv.gz
+          key: nse-eod-rolling-${{ github.run_id }}
+          restore-keys: |
+            nse-eod-rolling-
+
+      - name: Run 15:10 IST Pre-MOC Event Underwriter & Push Sheet Bridge
+        env:
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          SHEET_BRIDGE_URL: ${{ secrets.SHEET_BRIDGE_URL }}
+          SHEET_BRIDGE_SECRET: ${{ secrets.SHEET_BRIDGE_SECRET }}
+        run: |
+          python -u scripts/v20/pre_moc_underwrite.py
+          python -u scripts/v20/sheet_bridge.py
+
+      - name: Safe rebase & commit state updates
+        run: |
+          git config user.name "nse-quant-bot"
+          git config user.email "botid038@gmail.com"
+          git add -A state/ data/nse_universe_meta.json
+          if git diff --cached --quiet; then
+            echo "No state changes to commit."
+            exit 0
+          fi
+          git commit -m "chore(v20): pre-MOC underwrite [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin main && exit 0
+            sleep $((i * 3))
+          done
+          exit 1

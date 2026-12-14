@@ -11,6 +11,13 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
+# Historical Bhavcopy binary/compressed archives (>100MB GitHub limit)
+data/*.csv.gz
+data/*.parquet
+!data/nse_eod_rolling.parquet
+data/*.pkl
+data/raw_bhav/
+
 # Local ops, agent guides & personal state
 AGENTS.md
 GEMINI.md
