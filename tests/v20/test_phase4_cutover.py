@@ -255,3 +255,8 @@ def test_export_v19_to_migrator_reconciles_within_1_rupee(tmp_path):
     rubicon = next(p for p in snap["open_positions"] if p["symbol"] == "RUBICON")
     assert rubicon["initial_stop"] == 1760.35
     assert rubicon["high_wm"] == 2012.50
+
+    # Verify Google Sheets serial-date unformatted values convert cleanly to YYYY-MM-DD
+    from scripts.v20.migrate_v19_to_v20 import _to_iso_date
+    assert _to_iso_date(46352) == "2026-11-26"
+    assert _to_iso_date(46370) == "2026-12-14"

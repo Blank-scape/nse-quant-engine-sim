@@ -12,7 +12,7 @@ import os
 import shutil
 import subprocess
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional
 
 import numpy as np
@@ -42,6 +42,18 @@ def _to_float(val: Any, default: float = 0.0) -> float:
 
 def _to_int(val: Any, default: int = 0) -> int:
     return int(round(_to_float(val, float(default))))
+
+
+def _to_iso_date(val: Any, fallback: str = "") -> str:
+    """Normalizes Google Sheets serial dates (days since 1899-12-30) and ISO/date strings to YYYY-MM-DD."""
+    if val is None or val == "":
+        return fallback
+    if isinstance(val, (int, float)) and 30000 <= float(val) <= 80000:
+        return (datetime(1899, 12, 30) + timedelta(days=int(val))).strftime("%Y-%m-%d")
+    s = str(val).strip()
+    if s.isdigit() and 30000 <= int(s) <= 80000:
+        return (datetime(1899, 12, 30) + timedelta(days=int(s))).strftime("%Y-%m-%d")
+    return s[:10] if len(s) >= 10 else (fallback or s)
 
 
 def _fetch_export_via_gsheets_cli(spreadsheet_id: str) -> Dict[str, Any]:
@@ -119,8 +131,8 @@ def parse_v19_export_to_events(
             events.append({
                 "event_type": "MIGRATED_CLOSED_TRADE",
                 "trade_id": str(row.get("Trade_ID", "")).strip(),
-                "date_issued": str(row.get("Date_Issued", "")).strip()[:10],
-                "date": str(row.get("Date_Exited", "")).strip()[:10],
+                "date_issued": _to_iso_date(row.get("Date_Issued")),
+                "date": _to_iso_date(row.get("Date_Exited")),
                 "symbol": sym,
                 "segment": str(row.get("Segment", "CNC_CASH (1x)")).strip(),
                 "direction": str(row.get("Direction", "LONG")).strip(),
@@ -174,7 +186,7 @@ def parse_v19_export_to_events(
             hi_wm = max(entry_px, cmp_px, prop_hi)
             lo_wm = min([x for x in (entry_px, cmp_px, prop_lo) if x > 0])
 
-            issued = str(row.get("Date_Issued", today_str)).strip()[:10]
+            issued = _to_iso_date(row.get("Date_Issued"), today_str)
             try:
                 td_held = max(1, int(np.busday_count(np.datetime64(issued), np.datetime64(today_str), holidays=holidays)))
             except Exception:
@@ -211,13 +223,18 @@ def parse_v19_export_to_events(
                 continue
             row = {v_cols[i]: (r[i] if i < len(r) else None) for i in range(len(v_cols))}
             sym = str(row.get("Symbol", "")).strip().upper()
-            vdate = str(row.get("Date", "")).strip()[:10] or str(row.get("Timestamp", ""))[:10]
+            vdate = _to_iso_date(row.get("Date")) or _to_iso_date(row.get("Timestamp"))
             if not sym or not vdate:
                 continue
+            ts_val = row.get("Timestamp", vdate)
+            if isinstance(ts_val, (int, float)) and 30000 <= float(ts_val) <= 80000:
+                ts_str = (datetime(1899, 12, 30) + timedelta(days=float(ts_val))).strftime("%Y-%m-%d %H:%M:%S")
+            else:
+                ts_str = str(ts_val).strip()
             events.append({
                 "event_type": "MIGRATED_VETO",
                 "veto_id": f"v19-{vdate}-{sym}",
-                "timestamp": str(row.get("Timestamp", vdate)).strip(),
+                "timestamp": ts_str,
                 "date": vdate,
                 "symbol": sym,
                 "cmp_at_veto": round(_to_float(row.get("CMP_At_Veto")), 2),
@@ -234,7 +251,13 @@ def parse_v19_export_to_events(
     state = materialize_state(events, starting_capital=starting_capital, mark_prices=mark_prices)
     fric = ZerodhaFrictionV20(params)
     open_est_fric = sum(
-        fric.calculate(pos["segment"], pos["qty"] * pos["entry_price"], pos["qty"] * pos["last_cmp"], pos["funded_loan"]).total
+        fric.calculate(
+            pos["segment"],
+            pos["qty"] * pos["entry_price"],
+            pos["qty"] * pos["last_cmp"],
+            pos["funded_loan"],
+            charge_dp=(pos.get("entry_date", "") < today_str),
+        ).total
         for pos in state["open_positions"]
     )
     migrated_net_equity_reconciled = round(state["current_net_equity"] - open_est_fric, 2)
