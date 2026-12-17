@@ -144,21 +144,44 @@ function renderV20Payload_(payload) {
     rngAll.setValues(padded).setFontFamily("Inter, Roboto, Arial").setFontSize(10).setVerticalAlignment("middle");
 
     const fmt = formats[tabName] || {};
-    ws.getRange(1, 1, 1, maxCols).merge().setFontWeight("bold").setFontSize(11).setBackground("#0F172A").setFontColor("#F8FAFC");
-    ws.setRowHeight(1, 30);
+    ws.getRange(fmt.title_merge || ("A1:" + columnToLetter_(maxCols) + "1")).merge()
+      .setFontWeight("bold").setFontSize(12).setBackground("#0B192C").setFontColor("#F8FAFC").setHorizontalAlignment("center");
+    ws.setRowHeight(1, 32);
     if (padded.length >= 2) {
-      ws.getRange(2, 1, 1, maxCols).setBackground("#F1F5F9").setFontColor("#334155").setFontStyle("italic");
+      ws.getRange(fmt.subtitle_merge || ("A2:" + columnToLetter_(maxCols) + "2")).merge()
+        .setBackground("#172554").setFontColor("#E2E8F0").setFontStyle("italic").setFontSize(9).setHorizontalAlignment("center");
       ws.setRowHeight(2, 24);
     }
+    (fmt.section_rows || []).forEach((rIdx) => {
+      if (rIdx <= padded.length) {
+        ws.getRange(rIdx, 1, 1, maxCols).merge().setFontWeight("bold").setFontSize(10).setBackground("#1D4ED8").setFontColor("#FFFFFF").setHorizontalAlignment("left");
+        ws.setRowHeight(rIdx, 26);
+      }
+    });
     (fmt.header_rows || []).forEach((rIdx) => {
       if (rIdx <= padded.length) {
-        ws.getRange(rIdx, 1, 1, maxCols).setFontWeight("bold").setBackground("#1E293B").setFontColor("#FFFFFF").setWrap(true);
+        ws.getRange(rIdx, 1, 1, maxCols).setFontWeight("bold").setBackground("#1E293B").setFontColor("#FFFFFF").setHorizontalAlignment("center").setWrap(true);
         ws.setRowHeight(rIdx, 28);
       }
     });
-    (fmt.number_ranges || []).forEach((a1) => ws.getRange(a1).setNumberFormat("#,##0.00").setHorizontalAlignment("right"));
-    (fmt.int_ranges || []).forEach((a1) => ws.getRange(a1).setNumberFormat("#,##0").setHorizontalAlignment("right"));
-    (fmt.currency_ranges || []).forEach((a1) => ws.getRange(a1).setNumberFormat("₹#,##0.00").setHorizontalAlignment("right"));
+    (fmt.merge_ranges || []).forEach((a1) => ws.getRange(a1).merge());
+    if (fmt.zebra_start && padded.length >= fmt.zebra_start) {
+      for (let r = fmt.zebra_start; r <= padded.length; r++) {
+        if ((r - fmt.zebra_start) % 2 === 1) ws.getRange(r, 1, 1, maxCols).setBackground("#F8FAFC");
+      }
+    }
+    (fmt.summary_rows || []).forEach((rIdx) => {
+      if (rIdx <= padded.length) ws.getRange(rIdx, 1, 1, maxCols).setFontWeight("bold").setBackground("#EFF6FF");
+    });
+    if (fmt.kpi_row && fmt.kpi_row <= padded.length) {
+      ws.getRange(fmt.kpi_row, 1, 1, maxCols).setFontWeight("bold").setFontSize(11).setHorizontalAlignment("center");
+      ws.setRowHeight(fmt.kpi_row, 30);
+    }
+    (fmt.number_ranges || []).forEach((a1) => ws.getRange(a1).setNumberFormat("#,##0.00"));
+    (fmt.pct_label_ranges || []).forEach((a1) => ws.getRange(a1).setNumberFormat('0.00"%"'));
+    (fmt.int_ranges || []).forEach((a1) => ws.getRange(a1).setNumberFormat("#,##0"));
+    (fmt.currency_ranges || []).forEach((a1) => ws.getRange(a1).setNumberFormat("₹#,##0.00"));
+    (fmt.centered_ranges || []).forEach((a1) => ws.getRange(a1).setHorizontalAlignment("center"));
     (fmt.pnl_ranges || []).forEach((a1) => {
       const r = ws.getRange(a1);
       r.getValues().forEach((rowVals, ri) => rowVals.forEach((v, ci) => {
@@ -167,22 +190,34 @@ function renderV20Payload_(payload) {
     });
     if (fmt.freeze_rows) ws.setFrozenRows(fmt.freeze_rows);
     if (tabName === "Portfolio_Dashboard") {
-      ws.getRange("J2:K2").setFontStyle("normal").setFontWeight("bold");
+      ws.getRange("J1:K2").setFontStyle("normal").setFontWeight("bold").setBackground("#0F172A").setFontColor("#F8FAFC");
+      ws.getRange("A6:B6").setFontWeight("bold").setBackground("#F8FAFC");
+      ws.setRowHeight(6, 34);
       if (payload.banner_severity === "WARNING") ws.getRange("K2").setBackground("#991B1B").setFontColor("#FFFFFF");
-      else ws.getRange("K2").setBackground("#DCFCE7").setFontColor("#166534");
+      else ws.getRange("K2").setBackground("#166534").setFontColor("#DCFCE7");
     }
     if (padded.length > 3) {
-      ws.getRange(4, 1, padded.length - 3, maxCols).setBorder(true, true, true, true, true, true, "#E2E8F0", SpreadsheetApp.BorderStyle.SOLID);
+      ws.getRange(3, 1, padded.length - 2, maxCols).setBorder(true, true, true, true, true, true, "#CBD5E1", SpreadsheetApp.BorderStyle.SOLID);
     }
-    ws.autoResizeColumns(1, maxCols);
+    const widths = fmt.col_widths || [];
     for (let c = 1; c <= maxCols; c++) {
-      const w = ws.getColumnWidth(c);
-      ws.setColumnWidth(c, Math.min(340, Math.max(95, w + 16)));
+      if (widths[c - 1]) ws.setColumnWidth(c, widths[c - 1]);
+      else ws.autoResizeColumn(c);
     }
     counts[tabName] = padded.length;
   });
   SpreadsheetApp.flush();
   return counts;
+}
+
+function columnToLetter_(col) {
+  let temp, letter = "";
+  while (col > 0) {
+    temp = (col - 1) % 26;
+    letter = String.fromCharCode(temp + 65) + letter;
+    col = (col - temp - 1) / 26;
+  }
+  return letter;
 }
 
 function exportV19State_(props) {

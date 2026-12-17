@@ -1,11 +1,11 @@
 {
   "version": "v20.0.2",
-  "generated_at_ist": "2026-12-17 20:25:35 IST",
+  "generated_at_ist": "2026-12-17 20:31:29 IST",
   "banner_severity": "OK",
   "tabs": {
     "Portfolio_Dashboard": [
       [
-        "NSE \u20b9100,000 QUANT MASTER LEDGER (v20.0.2 | K5_IC_CLEAN | ZERO-GCP BRIDGE)",
+        "NSE \u20b9100,000 SWING ENGINE (v20.0.2 \u2022 K5_IC_CLEAN \u2022 ZERO-GCP BRIDGE)",
         "",
         "",
         "",
@@ -15,10 +15,10 @@
         "",
         "",
         "Updated",
-        "2026-12-17 20:25:35 IST"
+        "2026-12-17 20:31:29 IST"
       ],
       [
-        "3-State Regime (NSE-500 Breadth + Nifty 50) | Dual-Stop [4%-8% / -10%] | T+2.25R -> 2.8x Chandelier | 0 MTF",
+        "3-State Regime (NSE-500 Breadth + Nifty 50) \u2022 Dual-Stop [4%-8% / -10%] \u2022 T1 +2.25R -> 2.8x Chandelier \u2022 Zero MTF",
         "",
         "",
         "",
@@ -27,79 +27,128 @@
         "",
         "",
         "",
-        "Data_Feed_Status",
+        "Feed Status",
         "OK | Official NSE Bhavcopy + Fail-Closed Meta Healthy"
       ],
-      [],
       [
-        "Starting_Capital",
-        "Current_Net_Equity",
-        "Realized_Net_PnL",
-        "Unrealized_MTM",
-        "LiquidBees_Yield_6.5pct",
-        "Portfolio_Return_Pct",
-        "Open_Heat_Pct",
-        "HWM_DD_Pct",
-        "Total_Friction_Drag",
-        "Audited_Legs",
-        "Win_Rate_Pct"
+        "PORTFOLIO PERFORMANCE & STATUTORY RISK OVERVIEW",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "Starting Capital",
+        "Current Net Equity",
+        "Realized Net P&L",
+        "Unrealized MTM",
+        "Statutory Friction",
+        "Portfolio Return %",
+        "Audited Legs",
+        "Win Rate %",
+        "Live Nifty 50",
+        "Breadth %",
+        "Regime"
       ],
       [
         100000.0,
         100753.39,
         -2899.17,
         3652.56,
-        0,
-        0.75,
-        1.32,
-        0.0,
         880.18,
+        0.75,
         8,
-        50.0
-      ],
-      [],
-      [
-        "3-STATE REGIME & PORTFOLIO CAPACITY",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        ""
-      ],
-      [
-        "Regime_Tier",
-        "NSE500_Breadth_Pct",
-        "Nifty_Close",
-        "Nifty_EMA50",
-        "Open_Slots",
-        "Max_Slots_Target",
-        "Used_Cash_Rs",
-        "Available_Cash_Rs",
-        "Sizing_Equity_Rs",
-        "Equity_HWM_Rs",
-        "DD_Throttle_Active"
-      ],
-      [
-        "RISK_ON",
-        48.09,
+        50.0,
         25500.0,
-        25000.0,
-        2,
-        5,
-        53147.34,
-        43953.49,
+        48.09,
+        "RISK_ON"
+      ],
+      [
+        "Equity Curve Sparkline:",
+        "",
+        "=SPARKLINE({100000.0,98659.44,99204.23,97654.92,97967.22,98020.45,96762.13,98271.74,97100.83,100753.39}, {\"charttype\",\"line\";\"color\",\"#0284C7\";\"linewidth\",2})",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "Open Heat: 1.32%",
+        "HWM DD: 0.00%"
+      ],
+      [
+        "1. PURE CNC SWING CAPACITY & 3-STATE REGIME THROTTLE",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "Sleeve / Bucket",
+        "Strategy Description & Risk Architecture",
+        "",
+        "",
+        "Target_Alloc",
+        "Sizing_Cap_Rs",
+        "Leverage",
+        "Max_Slots",
+        "Open_Slots",
+        "Deployed_Rs",
+        "Utilization_%"
+      ],
+      [
+        "CNC Swing Book",
+        "5x Equal-Weight Slots (20% max, IC_CLEAN T-1, DUAL_STOP -10%/4-8%)",
+        "",
+        "",
+        100.0,
         97100.83,
-        100000.0,
-        "NO"
+        "1x CNC",
+        5,
+        2,
+        53147.34,
+        54.73
       ],
-      [],
       [
-        "ZERODHA 2026 STATUTORY FRICTION BREAKDOWN",
+        "LiquidBees Reserve",
+        "Idle Cash Yield @ 6.5% p.a. (Accrued: \u20b90.00) | DD Throttle: OFF",
+        "",
+        "",
+        45.27,
+        43953.49,
+        "1x Cash",
+        0,
+        0,
+        43953.49,
+        45.27
+      ],
+      [
+        "Total Portfolio",
+        "Equity HWM: \u20b9100,000.00 | Nifty 50-EMA: 25,000.00 | Zero Intraday Margin",
+        "",
+        "",
+        100.0,
+        100753.39,
+        "-",
+        5,
+        2,
+        53147.34,
+        54.73
+      ],
+      [
+        "2. ZERODHA 2026 CNC STATUTORY FRICTION BREAKDOWN (ZERO BROKERAGE + EXACT STATUTORY TAXES)",
         "",
         "",
         "",
@@ -112,46 +161,181 @@
         ""
       ],
       [
-        "Brokerage_DP_Rs",
-        "STT_CTT_Rs",
-        "Exchange_Stamp_SEBI_Rs",
-        "GST_18Pct_Rs",
-        "MTF_Interest_Rs",
-        "Slippage_Rs",
-        "Total_Friction_Rs",
+        "Friction Component",
+        "Statutory Rate Basis (Zerodha 2026 Equity Delivery)",
         "",
         "",
+        "",
+        "",
+        "Cumulative Cost",
+        "Pct of Friction",
+        "Status",
         "",
         ""
       ],
       [
+        "Brokerage & CDSL DP Fees",
+        "\u20b90 CNC Brokerage + \u20b915.93 CDSL DP per ISIN per distinct sell day",
+        "",
+        "",
+        "",
+        "",
         127.44,
+        14.48,
+        "VERIFIED",
+        "",
+        ""
+      ],
+      [
+        "Securities Transaction Tax (STT)",
+        "0.10% Buy + Sell Delivery (rounded to nearest rupee)",
+        "",
+        "",
+        "",
+        "",
         467.09,
+        53.07,
+        "VERIFIED",
+        "",
+        ""
+      ],
+      [
+        "Exchange Turnover, Stamp & SEBI",
+        "0.00307% NSE (incl. IPFT) + 0.0001% SEBI + 0.015% Stamp (Buy)",
+        "",
+        "",
+        "",
+        "",
         49.51,
+        5.62,
+        "VERIFIED",
+        "",
+        ""
+      ],
+      [
+        "Goods & Services Tax (GST 18%)",
+        "18% on (Brokerage + Exchange Turnover + SEBI Fee)",
+        "",
+        "",
+        "",
+        "",
         2.58,
+        0.29,
+        "VERIFIED",
+        "",
+        ""
+      ],
+      [
+        "MTF Funded Loan Interest",
+        "0.04% / day (Strictly \u20b90.00 in Pure CNC Mode)",
+        "",
+        "",
+        "",
+        "",
         0.0,
+        0.0,
+        "VERIFIED",
+        "",
+        ""
+      ],
+      [
+        "Estimated Execution Slippage",
+        "0.05% per leg (5 bps realistic MOC close impact)",
+        "",
+        "",
+        "",
+        "",
         233.55,
-        880.18
-      ],
-      [],
-      [
-        "EXECUTION DRIFT AUDIT (15:25 SIM vs OFFICIAL NSE BHAVCOPY CLOSE)",
-        "Avg |Drift|: 0.0 bps"
+        26.53,
+        "VERIFIED",
+        "",
+        ""
       ],
       [
-        "Date",
-        "Symbol",
-        "Sim_Entry_1525",
-        "Official_Bhavcopy_Close",
-        "Drift_Bps"
+        "Total Cumulative Statutory Drag",
+        "All Statutory Levies, CDSL DP & Modeled Slippage",
+        "",
+        "",
+        "",
+        "",
+        880.18,
+        100.0,
+        "100% RECONCILED",
+        "",
+        ""
+      ],
+      [
+        "3. LIVE v20.0.2 EXECUTION, ENGINE DRIFT & EVENT AUDIT TELEMETRY",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "Date / Timestamp",
+        "Phase / Event",
+        "Status / Symbol",
+        "Execution, Drift & Regime Summary",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "2026-12-17",
+        "EOD_AUDIT",
+        "COMPLETED",
+        "llm_calls=0 | fills=0 | exits=0 | scored_vetoes=0",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "2026-12-17",
+        "REGIME",
+        "RISK_ON",
+        "NSE-500 Breadth=48.09% | Nifty=25500.0 vs 50EMA=25000.0",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "2026-12-17",
+        "REGIME",
+        "RISK_ON",
+        "NSE-500 Breadth=48.09% | Nifty=25660.25 vs 50EMA=25000.0",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
       ]
     ],
     "Active_Trade_Tickets": [
       [
-        "ACTIVE NSE CNC SWING TICKETS (v20.0.2 | OPEN POSITIONS ONLY | TRUE EVENT STATE)"
+        "ACTIVE NSE CNC SWING TICKETS (v20.0.2 \u2022 OPEN POSITIONS ONLY \u2022 TRUE EVENT STATE)"
       ],
       [
-        "Daytime prices wrapped in =IFERROR(GOOGLEFINANCE(\"NSE:\"&C6, \"price\"), fallback); Sheet values never overwrite Python."
+        "Daytime prices live via =IFERROR(GOOGLEFINANCE(\"NSE:\"&C6, \"price\"), fallback); Sheet formula values never overwrite Python."
       ],
       [],
       [],
@@ -171,7 +355,7 @@
         "High_WM",
         "Trading_Days",
         "Status",
-        "Net_Unrealized_MTM_Rs"
+        "Gross_Unrealized_MTM_Rs"
       ],
       [
         "20261126-MOC-3-86",
@@ -215,7 +399,7 @@
         "AUDITED LEDGER & ZERODHA 2026 STATUTORY FRICTION (v20.0.2)"
       ],
       [
-        "Complete closed trade history (migrated v19.0.12 + new v20.0.2 trades)."
+        "Complete closed trade history (migrated v19.0.12 + live v20.0.2 fills and exits)."
       ],
       [],
       [
@@ -455,10 +639,10 @@
     ],
     "Opportunity_Rotation_Matrix": [
       [
-        "OPPORTUNITY ROTATION MATRIX (v20.0.2 | IC_CLEAN RANKED STAGE-2 RADAR)"
+        "OPPORTUNITY ROTATION MATRIX (v20.0.2 \u2022 IC_CLEAN RANKED STAGE-2 RADAR)"
       ],
       [
-        "Queue Date:  | Status: NO_QUEUE | Regime: RISK_ON | Model: N/A"
+        "Queue Date: Next 15:10 IST | Status: NO_QUEUE | Regime: RISK_ON | Model: N/A"
       ],
       [],
       [
@@ -1003,33 +1187,97 @@
   },
   "formats": {
     "Portfolio_Dashboard": {
+      "title_merge": "A1:I1",
+      "subtitle_merge": "A2:I2",
+      "section_rows": [
+        3,
+        7,
+        12,
+        21
+      ],
       "header_rows": [
         4,
         8,
-        12,
-        16
+        13,
+        22
+      ],
+      "summary_rows": [
+        11,
+        20
+      ],
+      "merge_ranges": [
+        "A6:B6",
+        "C6:I6",
+        "B8:D8",
+        "B9:D9",
+        "B10:D10",
+        "B11:D11",
+        "B13:F13",
+        "I13:K13",
+        "D22:K22",
+        "B14:F14",
+        "B15:F15",
+        "B16:F16",
+        "B17:F17",
+        "B18:F18",
+        "B19:F19",
+        "B20:F20",
+        "I14:K14",
+        "I15:K15",
+        "I16:K16",
+        "I17:K17",
+        "I18:K18",
+        "I19:K19",
+        "I20:K20",
+        "D23:K23",
+        "D24:K24",
+        "D25:K25"
       ],
       "freeze_rows": 2,
       "currency_ranges": [
         "A5:E5",
-        "I5:I5",
-        "G9:J9",
-        "A13:G13",
-        "C17:D30"
+        "F9:F11",
+        "J9:J11",
+        "G14:G20"
+      ],
+      "pct_label_ranges": [
+        "F5:F5",
+        "H5:H5",
+        "J5:J5",
+        "E9:E11",
+        "K9:K11",
+        "H14:H20"
       ],
       "number_ranges": [
-        "F5:H5",
-        "K5:K5",
-        "B9:D9",
-        "E17:E30"
+        "I5:I5"
       ],
       "int_ranges": [
-        "J5:J5",
-        "E9:F9"
+        "G5:G5",
+        "H9:I11"
+      ],
+      "centered_ranges": [
+        "A4:K6",
+        "E8:K11",
+        "G13:K20",
+        "J1:K2"
       ],
       "pnl_ranges": [
         "C5:D5",
         "F5:F5"
+      ],
+      "kpi_row": 5,
+      "col_widths": [
+        205,
+        145,
+        130,
+        130,
+        125,
+        120,
+        120,
+        115,
+        120,
+        125,
+        155
       ]
     },
     "Active_Trade_Tickets": {
@@ -1037,6 +1285,7 @@
         5
       ],
       "freeze_rows": 5,
+      "zebra_start": 6,
       "currency_ranges": [
         "F6:J50",
         "L6:M50",
@@ -1046,8 +1295,32 @@
         "K6:K50",
         "N6:N50"
       ],
+      "centered_ranges": [
+        "A5:P5",
+        "B6:E50",
+        "K6:K50",
+        "N6:O50"
+      ],
       "pnl_ranges": [
         "P6:P50"
+      ],
+      "col_widths": [
+        155,
+        105,
+        105,
+        120,
+        85,
+        105,
+        110,
+        105,
+        105,
+        105,
+        70,
+        125,
+        105,
+        100,
+        145,
+        155
       ]
     },
     "Audited_Ledger_and_Friction": {
@@ -1055,20 +1328,52 @@
         4
       ],
       "freeze_rows": 4,
+      "zebra_start": 5,
       "currency_ranges": [
         "H5:L500",
         "N5:V500"
       ],
-      "number_ranges": [
+      "pct_label_ranges": [
         "W5:W500"
       ],
       "int_ranges": [
         "G5:G500",
         "M5:M500"
       ],
+      "centered_ranges": [
+        "A4:X4",
+        "B5:G500",
+        "M5:M500"
+      ],
       "pnl_ranges": [
         "L5:L500",
         "V5:W500"
+      ],
+      "col_widths": [
+        155,
+        100,
+        100,
+        105,
+        120,
+        80,
+        75,
+        100,
+        100,
+        115,
+        115,
+        105,
+        80,
+        100,
+        120,
+        90,
+        115,
+        95,
+        95,
+        105,
+        105,
+        105,
+        95,
+        220
       ]
     },
     "Opportunity_Rotation_Matrix": {
@@ -1076,17 +1381,43 @@
         4
       ],
       "freeze_rows": 4,
+      "zebra_start": 5,
       "currency_ranges": [
         "G5:G25"
       ],
+      "pct_label_ranges": [
+        "H5:I25",
+        "K5:K25"
+      ],
       "number_ranges": [
         "F5:F25",
-        "H5:K25",
+        "J5:J25",
         "N5:N25"
       ],
       "int_ranges": [
         "A5:A25",
         "M5:M25"
+      ],
+      "centered_ranges": [
+        "A4:N4",
+        "A5:B25",
+        "L5:N25"
+      ],
+      "col_widths": [
+        65,
+        110,
+        220,
+        165,
+        155,
+        115,
+        105,
+        105,
+        125,
+        100,
+        105,
+        130,
+        95,
+        95
       ]
     },
     "AI_Veto_Audit_Log": {
@@ -1094,12 +1425,13 @@
         4
       ],
       "freeze_rows": 4,
+      "zebra_start": 5,
       "currency_ranges": [
         "C5:C500",
         "G5:G500",
         "J5:J500"
       ],
-      "number_ranges": [
+      "pct_label_ranges": [
         "H2:H2",
         "H5:H500",
         "K5:K500"
@@ -1109,9 +1441,30 @@
         "D2:D2",
         "F2:F2"
       ],
+      "centered_ranges": [
+        "A4:L4",
+        "A5:B500",
+        "F5:F500",
+        "I5:I500",
+        "L5:L500"
+      ],
       "pnl_ranges": [
         "H5:H500",
         "K5:K500"
+      ],
+      "col_widths": [
+        155,
+        105,
+        105,
+        340,
+        220,
+        155,
+        95,
+        95,
+        115,
+        95,
+        95,
+        115
       ]
     }
   }

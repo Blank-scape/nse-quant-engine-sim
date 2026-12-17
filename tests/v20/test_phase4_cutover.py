@@ -113,9 +113,11 @@ def test_sheet_bridge_payload_googlefinance_and_unset_url_fallback(tmp_path, cap
         "AI_Veto_Audit_Log",
     }
 
-    # Dashboard surfaces BHAVCOPY_FALLBACK + execution drift + LiquidBees yield
+    # Dashboard surfaces BHAVCOPY_FALLBACK + execution drift + LiquidBees yield + Equity Sparkline + vertical friction table
     dash_text = json.dumps(tabs["Portfolio_Dashboard"])
     assert "BHAVCOPY_FALLBACK" in dash_text and "CEATLTD" in dash_text and "7.12" in dash_text
+    assert "=SPARKLINE(" in dash_text
+    assert "Brokerage & CDSL DP Fees" in dash_text
 
     # Active_Trade_Tickets wraps C6/C7 in IFERROR(GOOGLEFINANCE(...)) & zero PENDING_OPEN
     tickets = tabs["Active_Trade_Tickets"]
