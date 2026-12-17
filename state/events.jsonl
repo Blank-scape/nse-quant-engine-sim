@@ -43,3 +43,5 @@
 {"cmp_at_veto": 1622.0, "date": "2026-12-11", "event_type": "MIGRATED_VETO", "outcome": "VETOED_MOC_PURGE", "rationale": "Trading below intraday VWAP (z-score -0.50) and sector concentration risk against superior candidate SYMBIOTEC.", "symbol": "VIJAYA", "timestamp": "2026-12-11 14:46:43", "veto_id": "v19-2026-12-11-VIJAYA"}
 {"cmp_at_veto": 4956.0, "date": "2026-12-16", "event_type": "MIGRATED_VETO", "outcome": "VETOED_MOC_PURGE", "rationale": "Severe negative sector drag (NIFTY_IT -2.93%), weak intraday buying pressure (0.36), and elevated extension risk", "symbol": "DATAPATTNS", "timestamp": "2026-12-16 14:44:12", "veto_id": "v19-2026-12-16-DATAPATTNS"}
 {"date": "2026-12-17", "event_type": "REGIME_UPDATE", "payload": {"migrated_from": "v19.0.12", "nsei_close": 25660.25, "tier": "RISK_ON"}}
+{"date": "2026-12-17", "event_type": "REGIME_UPDATE", "payload": {"breadth_pct": 48.09, "nsei_close": 25500.0, "nsei_ema50": 25000.0, "tier": "RISK_ON"}}
+{"date": "2026-12-17", "event_type": "PHASE_COMPLETED", "phase": "EOD_AUDIT", "scored_vetoes": 0}

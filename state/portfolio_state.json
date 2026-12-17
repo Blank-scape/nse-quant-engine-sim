@@ -219,7 +219,12 @@
     }
   ],
   "closed_trades_count": 8,
-  "completed_phases": [],
+  "completed_phases": [
+    {
+      "date": "2026-12-17",
+      "phase": "EOD_AUDIT"
+    }
+  ],
   "current_net_equity": 100753.39,
   "equity_hwm": 100000.0,
   "open_heat_pct": 0.013241,
@@ -278,8 +283,9 @@
   "realized_equity": 97100.83,
   "realized_pnl": -2899.17,
   "regime": {
-    "migrated_from": "v19.0.12",
-    "nsei_close": 25660.25,
+    "breadth_pct": 48.09,
+    "nsei_close": 25500.0,
+    "nsei_ema50": 25000.0,
     "tier": "RISK_ON"
   },
   "sizing_equity": 97100.83,

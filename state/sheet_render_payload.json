@@ -1,6 +1,6 @@
 {
   "version": "v20.0.2",
-  "generated_at_ist": "2026-12-17 19:59:16 IST",
+  "generated_at_ist": "2026-12-17 20:13:43 IST",
   "banner_severity": "OK",
   "tabs": {
     "Portfolio_Dashboard": [
@@ -15,7 +15,7 @@
         "",
         "",
         "Updated",
-        "2026-12-17 19:59:16 IST"
+        "2026-12-17 20:13:43 IST"
       ],
       [
         "3-State Regime (NSE-500 Breadth + Nifty 50) | Dual-Stop [4%-8% / -10%] | T+2.25R -> 2.8x Chandelier | 0 MTF",
@@ -86,9 +86,9 @@
       ],
       [
         "RISK_ON",
-        0.0,
-        25660.25,
-        0.0,
+        48.09,
+        25500.0,
+        25000.0,
         2,
         5,
         53147.34,

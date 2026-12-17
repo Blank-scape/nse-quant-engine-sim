@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-13 13:03:01",
+  "updated_at": "2026-12-17 14:43:06",
   "whitelist": {
     "20MICRONS": {
       "series": "EQ",
@@ -887,6 +887,11 @@
       "remarks": "-"
     },
     "ATLASCYCLE": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
+    "ATOMBERG": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -2786,6 +2791,11 @@
       "band": "20",
       "remarks": "-"
     },
+    "FIBE": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
     "FIBERWEB": {
       "series": "EQ",
       "band": "20",
@@ -3277,11 +3287,6 @@
       "remarks": "-"
     },
     "GPTINFRA": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "GRANDOAK": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -3877,6 +3882,11 @@
       "remarks": "-"
     },
     "INA": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
+    "INCRDFIN": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -4851,6 +4861,11 @@
       "band": "20",
       "remarks": "-"
     },
+    "KRISHNAGVK": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
     "KRITI": {
       "series": "EQ",
       "band": "20",
@@ -5276,11 +5291,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "MANAKSIA": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "MANALIPETC": {
       "series": "EQ",
       "band": "20",
@@ -5546,6 +5556,11 @@
       "band": "20",
       "remarks": "-"
     },
+    "MILEGEARS": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
     "MINDACORP": {
       "series": "EQ",
       "band": "20",
@@ -5567,11 +5582,6 @@
       "remarks": "-"
     },
     "MITSU": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "MITTAL": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -6792,6 +6802,11 @@
       "remarks": "-"
     },
     "PRINCEPIPE": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
+    "PRISMOYO": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -8061,11 +8076,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "SKCIL": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "SKFINDIA": {
       "series": "EQ",
       "band": "20",
@@ -8157,11 +8167,6 @@
       "remarks": "-"
     },
     "SOMICONVEY": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "SONA": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -8616,11 +8621,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "TAJGVK": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "TALBROAUTO": {
       "series": "EQ",
       "band": "20",
@@ -8632,6 +8632,11 @@
       "remarks": "-"
     },
     "TANAA": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
+    "TANFACIND": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -9317,6 +9322,11 @@
       "remarks": "-"
     },
     "VENUSPIPES": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
+    "VERITASFIN": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -11586,17 +11596,7 @@
       "band": "NO BAND",
       "remarks": "-"
     },
-    "MOM100": {
-      "series": "EQ",
-      "band": "NO BAND",
-      "remarks": "-"
-    },
     "MOM30IETF": {
-      "series": "EQ",
-      "band": "NO BAND",
-      "remarks": "-"
-    },
-    "MOM50": {
       "series": "EQ",
       "band": "NO BAND",
       "remarks": "-"
@@ -11622,6 +11622,11 @@
       "remarks": "-"
     },
     "MOMGF": {
+      "series": "EQ",
+      "band": "NO BAND",
+      "remarks": "-"
+    },
+    "MOMID100": {
       "series": "EQ",
       "band": "NO BAND",
       "remarks": "-"
@@ -11657,6 +11662,11 @@
       "remarks": "-"
     },
     "MONEXT50": {
+      "series": "EQ",
+      "band": "NO BAND",
+      "remarks": "-"
+    },
+    "MONIFTY": {
       "series": "EQ",
       "band": "NO BAND",
       "remarks": "-"
@@ -15179,7 +15189,10 @@
       "isin": "INE738I01010"
     }
   },
-  "earnings_blackout": {},
+  "earnings_blackout": {
+    "TRAVELPLUS": "2026-12-21",
+    "NAGAFERT": "2026-12-19"
+  },
   "holidays": [
     "2026-01-15",
     "2026-01-26",
