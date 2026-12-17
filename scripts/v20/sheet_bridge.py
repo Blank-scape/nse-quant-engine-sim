@@ -11,15 +11,17 @@ import argparse
 import glob
 import json
 import os
+import sys
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
 import requests
 
-from .config_loader import REPO_ROOT, load_engine_params
-from .gemini_underwriter import summarize_veto_precision_30d
-from .state_store import EventStore
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from scripts.v20.config_loader import REPO_ROOT, load_engine_params
+from scripts.v20.gemini_underwriter import summarize_veto_precision_30d
+from scripts.v20.state_store import EventStore
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
