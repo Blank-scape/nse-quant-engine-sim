@@ -131,6 +131,7 @@ function renderV20Payload_(payload) {
   RENDER_TABS_.forEach((tabName) => {
     const rows = tabs[tabName] || [];
     let ws = ss.getSheetByName(tabName) || ss.insertSheet(tabName);
+    ws.getRange(1, 1, ws.getMaxRows(), ws.getMaxColumns()).breakApart();
     ws.clear();
     ws.clearFormats();
     if (!rows.length) {
@@ -139,19 +140,44 @@ function renderV20Payload_(payload) {
     }
     const maxCols = rows.reduce((m, r) => Math.max(m, r.length), 1);
     const padded = rows.map((r) => (r.length === maxCols ? r : r.concat(Array(maxCols - r.length).fill(""))));
-    ws.getRange(1, 1, padded.length, maxCols).setValues(padded);
+    const rngAll = ws.getRange(1, 1, padded.length, maxCols);
+    rngAll.setValues(padded).setFontFamily("Inter, Roboto, Arial").setFontSize(10).setVerticalAlignment("middle");
 
     const fmt = formats[tabName] || {};
-    ws.getRange(1, 1, 1, maxCols).setFontWeight("bold").setBackground("#111827").setFontColor("#F9FAFB");
+    ws.getRange(1, 1, 1, maxCols).merge().setFontWeight("bold").setFontSize(11).setBackground("#0F172A").setFontColor("#F8FAFC");
+    ws.setRowHeight(1, 30);
+    if (padded.length >= 2) {
+      ws.getRange(2, 1, 1, maxCols).setBackground("#F1F5F9").setFontColor("#334155").setFontStyle("italic");
+      ws.setRowHeight(2, 24);
+    }
     (fmt.header_rows || []).forEach((rIdx) => {
-      if (rIdx <= padded.length) ws.getRange(rIdx, 1, 1, maxCols).setFontWeight("bold").setBackground("#1F2937").setFontColor("#FFFFFF");
+      if (rIdx <= padded.length) {
+        ws.getRange(rIdx, 1, 1, maxCols).setFontWeight("bold").setBackground("#1E293B").setFontColor("#FFFFFF").setWrap(true);
+        ws.setRowHeight(rIdx, 28);
+      }
     });
-    (fmt.number_ranges || []).forEach((a1) => ws.getRange(a1).setNumberFormat("#,##0.00"));
-    (fmt.int_ranges || []).forEach((a1) => ws.getRange(a1).setNumberFormat("#,##0"));
-    (fmt.currency_ranges || []).forEach((a1) => ws.getRange(a1).setNumberFormat("₹#,##0.00"));
+    (fmt.number_ranges || []).forEach((a1) => ws.getRange(a1).setNumberFormat("#,##0.00").setHorizontalAlignment("right"));
+    (fmt.int_ranges || []).forEach((a1) => ws.getRange(a1).setNumberFormat("#,##0").setHorizontalAlignment("right"));
+    (fmt.currency_ranges || []).forEach((a1) => ws.getRange(a1).setNumberFormat("₹#,##0.00").setHorizontalAlignment("right"));
+    (fmt.pnl_ranges || []).forEach((a1) => {
+      const r = ws.getRange(a1);
+      r.getValues().forEach((rowVals, ri) => rowVals.forEach((v, ci) => {
+        if (typeof v === "number") r.getCell(ri + 1, ci + 1).setFontWeight("bold").setFontColor(v > 0 ? "#15803D" : (v < 0 ? "#B91C1C" : "#334155"));
+      }));
+    });
     if (fmt.freeze_rows) ws.setFrozenRows(fmt.freeze_rows);
-    if (tabName === "Portfolio_Dashboard" && payload.banner_severity === "WARNING") {
-      ws.getRange("K2").setBackground("#991B1B").setFontColor("#FFFFFF").setFontWeight("bold");
+    if (tabName === "Portfolio_Dashboard") {
+      ws.getRange("J2:K2").setFontStyle("normal").setFontWeight("bold");
+      if (payload.banner_severity === "WARNING") ws.getRange("K2").setBackground("#991B1B").setFontColor("#FFFFFF");
+      else ws.getRange("K2").setBackground("#DCFCE7").setFontColor("#166534");
+    }
+    if (padded.length > 3) {
+      ws.getRange(4, 1, padded.length - 3, maxCols).setBorder(true, true, true, true, true, true, "#E2E8F0", SpreadsheetApp.BorderStyle.SOLID);
+    }
+    ws.autoResizeColumns(1, maxCols);
+    for (let c = 1; c <= maxCols; c++) {
+      const w = ws.getColumnWidth(c);
+      ws.setColumnWidth(c, Math.min(340, Math.max(95, w + 16)));
     }
     counts[tabName] = padded.length;
   });

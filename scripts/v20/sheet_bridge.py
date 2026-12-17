@@ -209,6 +209,8 @@ def build_sheet_render_payload(
     ]
     radar_items = queue.get("ranked_top10") or queue.get("approved") or []
     dec_map = {str(d.get("symbol", "")).upper(): d for d in (queue.get("decisions") or queue.get("rankedDecisions") or [])}
+    if not radar_items:
+        radar_rows.append(["", "PENDING_1510", "First live v20.0.2 pre-MOC scan runs at 15:10 IST next trading day", "", "", "", "", "", "", "", "", "WAIT", "", ""])
     for i, c in enumerate(radar_items[:10], start=1):
         su = str(c.get("symbol", "")).upper()
         dec = dec_map.get(su, {})
@@ -283,17 +285,20 @@ def build_sheet_render_payload(
                 "currency_ranges": ["A5:E5", "I5:I5", "G9:J9", "A13:G13", "C17:D30"],
                 "number_ranges": ["F5:H5", "K5:K5", "B9:D9", "E17:E30"],
                 "int_ranges": ["J5:J5", "E9:F9"],
+                "pnl_ranges": ["C5:D5", "F5:F5"],
             },
             "Active_Trade_Tickets": {
                 "header_rows": [5], "freeze_rows": 5,
                 "currency_ranges": ["F6:J50", "L6:M50", "P6:P50"],
                 "int_ranges": ["K6:K50", "N6:N50"],
+                "pnl_ranges": ["P6:P50"],
             },
             "Audited_Ledger_and_Friction": {
                 "header_rows": [4], "freeze_rows": 4,
                 "currency_ranges": ["H5:L500", "N5:V500"],
                 "number_ranges": ["W5:W500"],
                 "int_ranges": ["G5:G500", "M5:M500"],
+                "pnl_ranges": ["L5:L500", "V5:W500"],
             },
             "Opportunity_Rotation_Matrix": {
                 "header_rows": [4], "freeze_rows": 4,
@@ -306,6 +311,7 @@ def build_sheet_render_payload(
                 "currency_ranges": ["C5:C500", "G5:G500", "J5:J500"],
                 "number_ranges": ["H2:H2", "H5:H500", "K5:K500"],
                 "int_ranges": ["B2:B2", "D2:D2", "F2:F2"],
+                "pnl_ranges": ["H5:H500", "K5:K500"],
             },
         },
     }
