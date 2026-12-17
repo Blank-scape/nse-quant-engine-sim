@@ -14,7 +14,6 @@ permissions:
 
 jobs:
   eod_audit:
-    if: github.event_name == 'workflow_dispatch' || hashFiles('state/events.jsonl') != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
