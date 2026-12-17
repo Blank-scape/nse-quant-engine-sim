@@ -1,7 +1,7 @@
 {
-  "available_cash": 43953.49,
-  "closed_trades": [
+  "archived_closed_trades": [
     {
+      "archived_pre_reset": true,
       "brokerage_dp_pledge": 15.93,
       "buy_turnover": 33316.14,
       "date": "2026-11-27",
@@ -29,6 +29,7 @@
       "trade_id": "20261125-MOC-2-80"
     },
     {
+      "archived_pre_reset": true,
       "brokerage_dp_pledge": 15.93,
       "buy_turnover": 31238.6,
       "date": "2026-12-04",
@@ -56,6 +57,7 @@
       "trade_id": "20261123-MOC-1-94"
     },
     {
+      "archived_pre_reset": true,
       "brokerage_dp_pledge": 15.93,
       "buy_turnover": 32563.44,
       "date": "2026-12-07",
@@ -83,6 +85,7 @@
       "trade_id": "20261130-MOC-3-80"
     },
     {
+      "archived_pre_reset": true,
       "brokerage_dp_pledge": 15.93,
       "buy_turnover": 33167.07,
       "date": "2026-12-11",
@@ -110,6 +113,7 @@
       "trade_id": "20261204-MOC-3-84"
     },
     {
+      "archived_pre_reset": true,
       "brokerage_dp_pledge": 15.93,
       "buy_turnover": 31161.36,
       "date": "2026-12-14",
@@ -137,6 +141,7 @@
       "trade_id": "20261207-MOC-3-80"
     },
     {
+      "archived_pre_reset": true,
       "brokerage_dp_pledge": 15.93,
       "buy_turnover": 32258.69,
       "date": "2026-12-15",
@@ -164,6 +169,7 @@
       "trade_id": "20261214-MOC-3-91"
     },
     {
+      "archived_pre_reset": true,
       "brokerage_dp_pledge": 15.93,
       "buy_turnover": 11139.96,
       "date": "2026-12-16",
@@ -191,6 +197,7 @@
       "trade_id": "20261126-MOC-3-86"
     },
     {
+      "archived_pre_reset": true,
       "brokerage_dp_pledge": 15.93,
       "buy_turnover": 29708.08,
       "date": "2026-12-17",
@@ -218,80 +225,34 @@
       "trade_id": "20261211-MOC-3-80"
     }
   ],
-  "closed_trades_count": 8,
+  "available_cash": 100000.0,
+  "closed_trades": [],
+  "closed_trades_count": 0,
   "completed_phases": [
     {
       "date": "2026-12-17",
       "phase": "EOD_AUDIT"
     }
   ],
-  "current_net_equity": 100753.39,
+  "current_net_equity": 100000.0,
   "equity_hwm": 100000.0,
-  "open_heat_pct": 0.013241,
-  "open_heat_rs": 1285.73,
-  "open_mtm": 3652.56,
-  "open_positions": [
-    {
-      "corp_action_hold": false,
-      "entry_date": "2026-11-26",
-      "entry_price": 1856.66,
-      "est_exit_friction_rs": 0.0,
-      "funded_loan": 0.0,
-      "high_wm": 2158.0,
-      "industry": "",
-      "initial_qty": 11,
-      "initial_stop": 1763.83,
-      "isin": "",
-      "last_cmp": 2158.0,
-      "low_wm": 1856.66,
-      "macro_sector": "",
-      "parabolic_mode": false,
-      "qty": 11,
-      "segment": "CNC_CASH (1x)",
-      "status": "PARTIAL_T1_BOOKED",
-      "stop_loss": 2031.35,
-      "symbol": "RUBICON",
-      "target1": 0.0,
-      "trade_id": "20261126-MOC-3-86",
-      "trading_days_held": 15
-    },
-    {
-      "corp_action_hold": false,
-      "entry_date": "2026-12-16",
-      "entry_price": 1722.32,
-      "est_exit_friction_rs": 0.0,
-      "funded_loan": 0.0,
-      "high_wm": 1740.1,
-      "industry": "",
-      "initial_qty": 19,
-      "initial_stop": 1654.65,
-      "isin": "",
-      "last_cmp": 1740.1,
-      "low_wm": 1722.32,
-      "macro_sector": "",
-      "parabolic_mode": false,
-      "qty": 19,
-      "segment": "CNC_CASH (1x)",
-      "status": "ACTIVE_LIVE",
-      "stop_loss": 1654.65,
-      "symbol": "PVRINOX",
-      "target1": 1840.74,
-      "trade_id": "20261216-MOC-3-99",
-      "trading_days_held": 1
-    }
-  ],
-  "realized_equity": 97100.83,
-  "realized_pnl": -2899.17,
+  "last_reset_date": "2026-12-17",
+  "open_heat_pct": 0.0,
+  "open_heat_rs": 0.0,
+  "open_mtm": 0.0,
+  "open_positions": [],
+  "realized_equity": 100000.0,
+  "realized_pnl": 0.0,
   "regime": {
     "breadth_pct": 48.09,
     "nsei_close": 25500.0,
     "nsei_ema50": 25000.0,
     "tier": "RISK_ON"
   },
-  "sizing_equity": 97100.83,
+  "sizing_equity": 100000.0,
   "starting_capital": 100000.0,
-  "total_friction": 880.18,
-  "used_cash": 53147.34,
+  "total_friction": 0.0,
+  "used_cash": 0.0,
   "veto_log": [],
   "warnings": []
 }

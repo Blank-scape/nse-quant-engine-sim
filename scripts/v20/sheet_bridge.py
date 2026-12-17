@@ -91,6 +91,13 @@ def build_sheet_render_payload(
         banner = "OK | Official NSE Bhavcopy + Fail-Closed Meta Healthy"
         banner_severity = "OK"
 
+    last_reset_idx = -1
+    for idx_ev, ev in enumerate(events):
+        if ev.get("event_type") == "CAPITAL_RESET":
+            last_reset_idx = idx_ev
+    post_reset_events = events[last_reset_idx + 1:] if last_reset_idx >= 0 else events
+    pre_reset_events = events[:last_reset_idx] if last_reset_idx >= 0 else []
+
     start_cap = float(state.get("starting_capital", cfg.get("starting_capital", 100000.0)))
     net_eq = float(state.get("current_net_equity", start_cap))
     realized_pnl = float(state.get("realized_pnl", 0.0))
@@ -101,7 +108,7 @@ def build_sheet_render_payload(
     open_heat_pct = round(float(state.get("open_heat_pct", 0.0)) * 100.0, 2)
     ret_pct = round(((net_eq / start_cap) - 1.0) * 100.0, 2) if start_cap > 0 else 0.0
     liquidbees_yield = round(
-        sum(float(e.get("interest_rs", 0.0) or 0.0) for e in events if e.get("event_type") == "LIQUIDBEES_ACCRUAL"),
+        sum(float(e.get("interest_rs", 0.0) or 0.0) for e in post_reset_events if e.get("event_type") == "LIQUIDBEES_ACCRUAL"),
         2,
     )
 
@@ -111,7 +118,8 @@ def build_sheet_render_payload(
     nsei_close = float(regime.get("nsei_close", 0.0) or 0.0)
     nsei_ema50 = float(regime.get("nsei_ema50", 0.0) or 0.0)
 
-    closed_events = [e for e in events if e.get("event_type") in ("MIGRATED_CLOSED_TRADE", "PARTIAL_EXIT", "FULL_EXIT")]
+    closed_events = [e for e in post_reset_events if e.get("event_type") in ("MIGRATED_CLOSED_TRADE", "PARTIAL_EXIT", "FULL_EXIT")]
+    pre_reset_closed = [e for e in pre_reset_events if e.get("event_type") in ("MIGRATED_CLOSED_TRADE", "PARTIAL_EXIT", "FULL_EXIT")]
     wins = sum(1 for e in closed_events if float(e.get("net_pnl", 0.0) or 0.0) > 0)
     win_rate = round((wins / len(closed_events)) * 100.0, 2) if closed_events else 0.0
 
@@ -162,7 +170,7 @@ def build_sheet_render_payload(
     # Populate Section 3 telemetry log (latest 10 operational events excluding raw migrated bulk)
     op_events = [
         e for e in events
-        if e.get("event_type") in ("PHASE_COMPLETED", "EXECUTION_DRIFT_AUDIT", "REGIME_UPDATE", "TRADE_OPEN", "PARTIAL_EXIT", "FULL_EXIT", "WARNING", "OVERRIDE_UNSUPPORTED_VETO")
+        if e.get("event_type") in ("CAPITAL_RESET", "PHASE_COMPLETED", "EXECUTION_DRIFT_AUDIT", "REGIME_UPDATE", "TRADE_OPEN", "PARTIAL_EXIT", "FULL_EXIT", "WARNING", "OVERRIDE_UNSUPPORTED_VETO")
         and e.get("migrated_from") != "v19.0.12"
     ]
     if not op_events:
@@ -171,7 +179,11 @@ def build_sheet_render_payload(
         for ev in op_events[-10:][::-1]:
             et = ev.get("event_type", "")
             dt = ev.get("date", "")
-            if et == "PHASE_COMPLETED":
+            if et == "CAPITAL_RESET":
+                cleared = ev.get("cleared_open_positions") or []
+                cleared_syms = ",".join(str(p.get("symbol", "")) for p in cleared) or "NONE"
+                dash_rows.append([dt, "CAPITAL_RESET", f"₹{float(ev.get('new_starting_capital', start_cap)):,.2f}", f"Clean reset to ₹{float(ev.get('new_starting_capital', start_cap)):,.0f} | cleared={cleared_syms} | {ev.get('note', 'Trade history kept for memory')}", "", "", "", "", "", "", ""])
+            elif et == "PHASE_COMPLETED":
                 dash_rows.append([dt, str(ev.get("phase", "")), str(ev.get("status", "COMPLETED")), f"llm_calls={ev.get('llm_calls', 0)} | fills={ev.get('fills', 0)} | exits={ev.get('exits', 0)} | scored_vetoes={ev.get('scored_vetoes', 0)}", "", "", "", "", "", "", ""])
             elif et == "EXECUTION_DRIFT_AUDIT":
                 dash_rows.append([dt, "DRIFT_AUDIT", str(ev.get("symbol", "")), f"15:25 Sim=₹{ev.get('sim_entry_1525', 0):.2f} vs Official Close=₹{ev.get('official_bhavcopy_close', 0):.2f} | Drift={ev.get('drift_bps', 0):.2f} bps", "", "", "", "", "", "", ""])
@@ -217,13 +229,22 @@ def build_sheet_render_payload(
         ])
 
     # TAB 3: Audited_Ledger_and_Friction
+    ledger_sub = (
+        f"Active ₹{start_cap:,.0f} book legs + archived pre-reset trades preserved for memory (Dashboard KPIs track post-reset book)."
+        if pre_reset_closed
+        else "Complete closed trade history (migrated v19.0.12 + live v20.0.2 fills and exits)."
+    )
     ledger_rows: List[List[Any]] = [
         [f"AUDITED LEDGER & ZERODHA 2026 STATUTORY FRICTION ({cfg.get('version', 'v20.0.2')})"],
-        ["Complete closed trade history (migrated v19.0.12 + live v20.0.2 fills and exits)."],
+        [ledger_sub],
         [],
         ["Trade_ID", "Date_Issued", "Date_Exited", "Symbol", "Segment", "Direction", "Exit_Qty", "Entry_Price", "Exit_Price", "Buy_Turnover", "Sell_Turnover", "Gross_PnL", "Hold_Days", "Funded_Loan", "Brokerage_DP_Pledge", "STT_CTT", "NSE_Stamp_SEBI", "GST_18pct", "MTF_Interest", "Slippage_Cost", "Total_Friction", "Net_PnL", "Net_ROI_Pct", "Audit_Resolution"],
     ]
-    for ev in closed_events:
+    ledger_display = list(closed_events) + [
+        {**ev, "reason": f"MEMORY_PRE_RESET | {ev.get('reason', ev.get('audit_resolution', ''))}"}
+        for ev in pre_reset_closed
+    ]
+    for ev in ledger_display:
         ledger_rows.append([
             ev.get("trade_id", ""),
             ev.get("date_issued", ev.get("entry_date", "")),

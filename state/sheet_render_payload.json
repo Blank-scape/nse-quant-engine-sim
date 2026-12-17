@@ -1,6 +1,6 @@
 {
   "version": "v20.0.2",
-  "generated_at_ist": "2026-12-17 22:44:46 IST",
+  "generated_at_ist": "2026-12-17 22:58:00 IST",
   "banner_severity": "OK",
   "tabs": {
     "Portfolio_Dashboard": [
@@ -15,7 +15,7 @@
         "",
         "",
         "Updated",
-        "2026-12-17 22:44:46 IST"
+        "2026-12-17 22:58:00 IST"
       ],
       [
         "3-State Regime (NSE-500 Breadth + Nifty 50) \u2022 Dual-Stop [4%-8% / -10%] \u2022 T1 +2.25R -> 2.8x Chandelier \u2022 Zero MTF",
@@ -58,13 +58,13 @@
       ],
       [
         100000.0,
-        100753.39,
-        -2899.17,
-        3652.56,
-        880.18,
-        0.75,
-        8,
-        50.0,
+        100000.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0,
+        0.0,
         25500.0,
         48.09,
         "RISK_ON"
@@ -72,14 +72,14 @@
       [
         "Equity Curve Sparkline:",
         "",
-        "=SPARKLINE({100000.0,98659.44,99204.23,97654.92,97967.22,98020.45,96762.13,98271.74,97100.83,100753.39}, {\"charttype\",\"line\";\"color\",\"#0284C7\";\"linewidth\",2})",
+        "=SPARKLINE({100000.0,100000.0}, {\"charttype\",\"line\";\"color\",\"#0284C7\";\"linewidth\",2})",
         "",
         "",
         "",
         "",
         "",
         "",
-        "Open Heat: 1.32%",
+        "Open Heat: 0.00%",
         "HWM DD: 0.00%"
       ],
       [
@@ -114,25 +114,25 @@
         "",
         "",
         100.0,
-        97100.83,
+        100000.0,
         "1x CNC",
         5,
-        2,
-        53147.34,
-        54.73
+        0,
+        0.0,
+        0.0
       ],
       [
         "LiquidBees Reserve",
         "Idle Cash Yield @ 6.5% p.a. (Accrued: \u20b90.00) | DD Throttle: OFF",
         "",
         "",
-        45.27,
-        43953.49,
+        100.0,
+        100000.0,
         "1x Cash",
         0,
         0,
-        43953.49,
-        45.27
+        100000.0,
+        100.0
       ],
       [
         "Total Portfolio",
@@ -140,12 +140,12 @@
         "",
         "",
         100.0,
-        100753.39,
+        100000.0,
         "-",
         5,
-        2,
-        53147.34,
-        54.73
+        0,
+        0.0,
+        0.0
       ],
       [
         "2. ZERODHA 2026 CNC STATUTORY FRICTION BREAKDOWN (ZERO BROKERAGE + EXACT STATUTORY TAXES)",
@@ -180,8 +180,8 @@
         "",
         "",
         "",
-        127.44,
-        14.48,
+        0,
+        0.0,
         "VERIFIED",
         "",
         ""
@@ -193,8 +193,8 @@
         "",
         "",
         "",
-        467.09,
-        53.07,
+        0,
+        0.0,
         "VERIFIED",
         "",
         ""
@@ -206,8 +206,8 @@
         "",
         "",
         "",
-        49.51,
-        5.62,
+        0,
+        0.0,
         "VERIFIED",
         "",
         ""
@@ -219,8 +219,8 @@
         "",
         "",
         "",
-        2.58,
-        0.29,
+        0,
+        0.0,
         "VERIFIED",
         "",
         ""
@@ -232,7 +232,7 @@
         "",
         "",
         "",
-        0.0,
+        0,
         0.0,
         "VERIFIED",
         "",
@@ -245,8 +245,8 @@
         "",
         "",
         "",
-        233.55,
-        26.53,
+        0,
+        0.0,
         "VERIFIED",
         "",
         ""
@@ -258,8 +258,8 @@
         "",
         "",
         "",
-        880.18,
-        100.0,
+        0.0,
+        0.0,
         "100% RECONCILED",
         "",
         ""
@@ -282,6 +282,19 @@
         "Phase / Event",
         "Status / Symbol",
         "Execution, Drift & Regime Summary",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "2026-12-17",
+        "CAPITAL_RESET",
+        "\u20b9100,000.00",
+        "Clean reset to \u20b9100,000 | cleared=RUBICON,PVRINOX | Reset capital to \u20b9100,000.00 & cleared sleeves for fresh start; prior trades preserved in memory",
         "",
         "",
         "",
@@ -356,42 +369,6 @@
         "Trading_Days",
         "Status",
         "Gross_Unrealized_MTM_Rs"
-      ],
-      [
-        "20261126-MOC-3-86",
-        "2026-11-26",
-        "RUBICON",
-        "CNC_CASH (1x)",
-        "LONG",
-        1856.66,
-        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C6, \"price\"), 2158.0)",
-        2031.35,
-        1763.83,
-        0.0,
-        11,
-        20423.26,
-        2158.0,
-        15,
-        "PARTIAL_T1_BOOKED",
-        3314.74
-      ],
-      [
-        "20261216-MOC-3-99",
-        "2026-12-16",
-        "PVRINOX",
-        "CNC_CASH (1x)",
-        "LONG",
-        1722.32,
-        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C7, \"price\"), 1740.1)",
-        1654.65,
-        1654.65,
-        1840.74,
-        19,
-        32724.08,
-        1740.1,
-        1,
-        "ACTIVE_LIVE",
-        337.82
       ]
     ],
     "Audited_Ledger_and_Friction": [
@@ -399,7 +376,7 @@
         "AUDITED LEDGER & ZERODHA 2026 STATUTORY FRICTION (v20.0.2)"
       ],
       [
-        "Complete closed trade history (migrated v19.0.12 + live v20.0.2 fills and exits)."
+        "Active \u20b9100,000 book legs + archived pre-reset trades preserved for memory (Dashboard KPIs track post-reset book)."
       ],
       [],
       [
@@ -452,7 +429,7 @@
         121.42,
         -1340.56,
         -4.02,
-        "CLOSED_SL"
+        "MEMORY_PRE_RESET | CLOSED_SL"
       ],
       [
         "20261123-MOC-1-94",
@@ -478,7 +455,7 @@
         117.61,
         544.79,
         1.74,
-        "CLOSED_SWING_STAGNATION_7D"
+        "MEMORY_PRE_RESET | CLOSED_SWING_STAGNATION_7D"
       ],
       [
         "20261130-MOC-3-80",
@@ -504,7 +481,7 @@
         118.67,
         -1549.31,
         -4.76,
-        "CLOSED_SL"
+        "MEMORY_PRE_RESET | CLOSED_SL"
       ],
       [
         "20261204-MOC-3-84",
@@ -530,7 +507,7 @@
         123.48,
         312.3,
         0.94,
-        "CLOSED_SWING_STAGNATION_7D"
+        "MEMORY_PRE_RESET | CLOSED_SWING_STAGNATION_7D"
       ],
       [
         "20261207-MOC-3-80",
@@ -556,7 +533,7 @@
         116.61,
         53.23,
         0.17,
-        "CLOSED_SWING_STAGNATION_7D"
+        "MEMORY_PRE_RESET | CLOSED_SWING_STAGNATION_7D"
       ],
       [
         "20261214-MOC-3-91",
@@ -582,7 +559,7 @@
         118.13,
         -1258.32,
         -3.9,
-        "CLOSED_SL"
+        "MEMORY_PRE_RESET | CLOSED_SL"
       ],
       [
         "20261126-MOC-3-86",
@@ -608,7 +585,7 @@
         54.23,
         1509.61,
         13.55,
-        "BOOKED_T1_35PCT"
+        "MEMORY_PRE_RESET | BOOKED_T1_35PCT"
       ],
       [
         "20261211-MOC-3-80",
@@ -634,7 +611,7 @@
         110.03,
         -1170.91,
         -3.94,
-        "CLOSED_SL"
+        "MEMORY_PRE_RESET | CLOSED_SL"
       ]
     ],
     "Opportunity_Rotation_Matrix": [
@@ -1231,7 +1208,8 @@
         "I20:K20",
         "D23:K23",
         "D24:K24",
-        "D25:K25"
+        "D25:K25",
+        "D26:K26"
       ],
       "freeze_rows": 2,
       "currency_ranges": [

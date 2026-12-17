@@ -183,3 +183,23 @@ def test_event_store_materialization_and_idempotency(tmp_path):
     assert state["sizing_equity"] == 100000.0  # min(realized, net)
     assert state["open_heat_rs"] == 1500.0  # 30 * (1000 - 950)
     assert state["available_cash"] == 70000.0
+
+    # Capital reset clears active sleeves & realized PnL while retaining closed trade memory
+    store.append_event({
+        "event_type": "FULL_EXIT", "date": "2026-12-11", "trade_id": "T1", "symbol": "RUBICON",
+        "reason": "CLOSED_SL", "exit_price": 950.0, "qty": 30, "friction": 100.0, "net_pnl": -1600.0,
+    })
+    store.append_event({
+        "event_type": "CAPITAL_RESET", "date": "2026-12-17", "new_starting_capital": 100000.0,
+        "cleared_open_positions": [], "note": "Fresh 1L reset",
+    })
+    reset_state = store.materialize(starting_capital=100000.0)
+    assert reset_state["starting_capital"] == 100000.0
+    assert reset_state["realized_pnl"] == 0.0
+    assert reset_state["total_friction"] == 0.0
+    assert reset_state["current_net_equity"] == 100000.0
+    assert reset_state["available_cash"] == 100000.0
+    assert reset_state["used_cash"] == 0.0
+    assert reset_state["open_positions"] == []
+    assert reset_state["closed_trades_count"] == 0
+    assert len(reset_state["archived_closed_trades"]) == 1

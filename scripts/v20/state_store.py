@@ -54,11 +54,13 @@ def materialize_state(
     total_friction = 0.0
     positions: Dict[str, Dict[str, Any]] = {}
     closed_trades: List[Dict[str, Any]] = []
+    archived_closed_trades: List[Dict[str, Any]] = []
     veto_log: List[Dict[str, Any]] = []
     completed_phases: List[Dict[str, str]] = []
     equity_hwm = float(starting_capital)
     regime_state: Dict[str, Any] = {"tier": "T1_FULL_RISK_ON"}
     warnings: List[str] = []
+    last_reset_date: Optional[str] = None
 
     for ev in events:
         etype = ev.get("event_type", "")
@@ -131,6 +133,20 @@ def materialize_state(
                 closed_trades.append(dict(ev))
                 if pos["qty"] == 0:
                     del positions[tid]
+        elif etype == "CAPITAL_RESET":
+            # Reset active capital & sleeves to a clean base while preserving prior legs for memory
+            for ct in closed_trades:
+                arch = dict(ct)
+                arch["archived_pre_reset"] = True
+                archived_closed_trades.append(arch)
+            closed_trades = []
+            positions = {}
+            starting_capital = float(ev.get("new_starting_capital", starting_capital) or starting_capital)
+            realized_pnl = 0.0
+            total_friction = 0.0
+            equity_hwm = float(starting_capital)
+            warnings = []
+            last_reset_date = str(ev.get("date", "")) or None
         elif etype == "FULL_EXIT":
             tid = str(ev["trade_id"])
             if tid in positions:
@@ -184,6 +200,8 @@ def materialize_state(
         "open_positions": list(positions.values()),
         "closed_trades_count": len(closed_trades),
         "closed_trades": closed_trades,
+        "archived_closed_trades": archived_closed_trades,
+        "last_reset_date": last_reset_date,
         "veto_log": veto_log,
         "completed_phases": completed_phases,
         "regime": regime_state,
