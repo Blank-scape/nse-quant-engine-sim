@@ -1,6 +1,6 @@
 {
   "version": "v20.0.2",
-  "generated_at_ist": "2026-12-17 20:13:43 IST",
+  "generated_at_ist": "2026-12-17 20:25:35 IST",
   "banner_severity": "OK",
   "tabs": {
     "Portfolio_Dashboard": [
@@ -15,7 +15,7 @@
         "",
         "",
         "Updated",
-        "2026-12-17 20:13:43 IST"
+        "2026-12-17 20:25:35 IST"
       ],
       [
         "3-State Regime (NSE-500 Breadth + Nifty 50) | Dual-Stop [4%-8% / -10%] | T+2.25R -> 2.8x Chandelier | 0 MTF",
@@ -476,6 +476,22 @@
         "Underwriter_Verdict",
         "Priority_Rank",
         "Sizing_Mult"
+      ],
+      [
+        "",
+        "PENDING_1510",
+        "First live v20.0.2 pre-MOC scan runs at 15:10 IST next trading day",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "WAIT",
+        "",
+        ""
       ]
     ],
     "AI_Veto_Audit_Log": [
@@ -1000,6 +1016,20 @@
         "G9:J9",
         "A13:G13",
         "C17:D30"
+      ],
+      "number_ranges": [
+        "F5:H5",
+        "K5:K5",
+        "B9:D9",
+        "E17:E30"
+      ],
+      "int_ranges": [
+        "J5:J5",
+        "E9:F9"
+      ],
+      "pnl_ranges": [
+        "C5:D5",
+        "F5:F5"
       ]
     },
     "Active_Trade_Tickets": {
@@ -1011,6 +1041,13 @@
         "F6:J50",
         "L6:M50",
         "P6:P50"
+      ],
+      "int_ranges": [
+        "K6:K50",
+        "N6:N50"
+      ],
+      "pnl_ranges": [
+        "P6:P50"
       ]
     },
     "Audited_Ledger_and_Friction": {
@@ -1021,6 +1058,17 @@
       "currency_ranges": [
         "H5:L500",
         "N5:V500"
+      ],
+      "number_ranges": [
+        "W5:W500"
+      ],
+      "int_ranges": [
+        "G5:G500",
+        "M5:M500"
+      ],
+      "pnl_ranges": [
+        "L5:L500",
+        "V5:W500"
       ]
     },
     "Opportunity_Rotation_Matrix": {
@@ -1030,6 +1078,15 @@
       "freeze_rows": 4,
       "currency_ranges": [
         "G5:G25"
+      ],
+      "number_ranges": [
+        "F5:F25",
+        "H5:K25",
+        "N5:N25"
+      ],
+      "int_ranges": [
+        "A5:A25",
+        "M5:M25"
       ]
     },
     "AI_Veto_Audit_Log": {
@@ -1041,6 +1098,20 @@
         "C5:C500",
         "G5:G500",
         "J5:J500"
+      ],
+      "number_ranges": [
+        "H2:H2",
+        "H5:H500",
+        "K5:K500"
+      ],
+      "int_ranges": [
+        "B2:B2",
+        "D2:D2",
+        "F2:F2"
+      ],
+      "pnl_ranges": [
+        "H5:H500",
+        "K5:K500"
       ]
     }
   }
