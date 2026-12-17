@@ -260,3 +260,17 @@ def test_export_v19_to_migrator_reconciles_within_1_rupee(tmp_path):
     from scripts.v20.migrate_v19_to_v20 import _to_iso_date
     assert _to_iso_date(46352) == "2026-11-26"
     assert _to_iso_date(46370) == "2026-12-14"
+
+
+def test_fetch_nsei_close_and_ema50_parsing(monkeypatch):
+    from scripts.v20.eod_bhavcopy_audit import fetch_nsei_close_and_ema50
+
+    class FakeResp:
+        status_code = 200
+        def json(self):
+            return {"chart": {"result": [{"indicators": {"quote": [{"close": [24000.0 + i * 20.0 for i in range(60)]}]}}]}}
+
+    monkeypatch.setattr("scripts.v20.eod_bhavcopy_audit.requests.get", lambda *a, **kw: FakeResp())
+    close_px, ema50 = fetch_nsei_close_and_ema50()
+    assert close_px == 25180.0
+    assert 24000.0 < ema50 < 25180.0

@@ -15,6 +15,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import pandas as pd
+import requests
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 from scripts.v20.config_loader import REPO_ROOT, load_engine_params
@@ -29,6 +30,26 @@ from scripts.v20.gemini_underwriter import score_counterfactual_vetoes
 from scripts.v20.state_store import EventStore
 
 IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def fetch_nsei_close_and_ema50(timeout: int = 10) -> Tuple[float, float]:
+    """Fetches 1y ^NSEI daily closes from Yahoo Finance and computes live close & 50-EMA."""
+    try:
+        url = "https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?interval=1d&range=1y"
+        r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=timeout)
+        if r.status_code != 200:
+            return 25500.0, 25000.0
+        res = (r.json().get("chart", {}).get("result") or [None])[0]
+        if not res:
+            return 25500.0, 25000.0
+        closes = [c for c in (res["indicators"]["quote"][0].get("close") or []) if c is not None]
+        if len(closes) < 50:
+            return 25500.0, 25000.0
+        s = pd.Series(closes, dtype=float)
+        ema50 = float(s.ewm(span=50, adjust=False).mean().iloc[-1])
+        return round(float(s.iloc[-1]), 2), round(ema50, 2)
+    except Exception:
+        return 25500.0, 25000.0
 
 
 def compute_3state_regime_from_eod(
@@ -133,7 +154,7 @@ def run_eod_bhavcopy_audit(
             store.append_event(sve)
 
     # 3. Recompute 3-State Regime & Materialize Portfolio State
-    n_close, n_ema50 = nsei_stats if nsei_stats else (25500.0, 25000.0)
+    n_close, n_ema50 = nsei_stats if nsei_stats else fetch_nsei_close_and_ema50()
     reg_payload = compute_3state_regime_from_eod(eod_df, list(meta.get("nifty500", {}).keys()), n_close, n_ema50)
     store.append_event({"event_type": "REGIME_UPDATE", "date": today_iso, "payload": reg_payload})
     store.append_event({"event_type": "PHASE_COMPLETED", "date": today_iso, "phase": "EOD_AUDIT", "scored_vetoes": len(scored_veto_events)})

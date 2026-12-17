@@ -132,6 +132,7 @@ function renderV20Payload_(payload) {
     const rows = tabs[tabName] || [];
     let ws = ss.getSheetByName(tabName) || ss.insertSheet(tabName);
     ws.clear();
+    ws.clearFormats();
     if (!rows.length) {
       counts[tabName] = 0;
       return;
@@ -145,6 +146,8 @@ function renderV20Payload_(payload) {
     (fmt.header_rows || []).forEach((rIdx) => {
       if (rIdx <= padded.length) ws.getRange(rIdx, 1, 1, maxCols).setFontWeight("bold").setBackground("#1F2937").setFontColor("#FFFFFF");
     });
+    (fmt.number_ranges || []).forEach((a1) => ws.getRange(a1).setNumberFormat("#,##0.00"));
+    (fmt.int_ranges || []).forEach((a1) => ws.getRange(a1).setNumberFormat("#,##0"));
     (fmt.currency_ranges || []).forEach((a1) => ws.getRange(a1).setNumberFormat("₹#,##0.00"));
     if (fmt.freeze_rows) ws.setFrozenRows(fmt.freeze_rows);
     if (tabName === "Portfolio_Dashboard" && payload.banner_severity === "WARNING") {
