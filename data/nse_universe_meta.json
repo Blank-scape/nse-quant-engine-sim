@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17 14:43:06",
+  "updated_at": "2026-12-18 13:30:59",
   "whitelist": {
     "20MICRONS": {
       "series": "EQ",
@@ -271,11 +271,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "AERONEU": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "AETHER": {
       "series": "EQ",
       "band": "20",
@@ -507,6 +502,11 @@
       "remarks": "-"
     },
     "AMBIKCO": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
+    "AMDIND": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -2157,6 +2157,11 @@
       "remarks": "-"
     },
     "DECNGOLD": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
+    "DEEP": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -5786,6 +5791,11 @@
       "band": "20",
       "remarks": "-"
     },
+    "MUKKA": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
     "MUKTAARTS": {
       "series": "EQ",
       "band": "20",
@@ -6932,6 +6942,11 @@
       "remarks": "-"
     },
     "RACLGEAR": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
+    "RADHIKAJWE": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -9432,11 +9447,6 @@
       "remarks": "-"
     },
     "VINNY": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "VINYLINDIA": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -15190,8 +15200,9 @@
     }
   },
   "earnings_blackout": {
-    "TRAVELPLUS": "2026-12-21",
-    "NAGAFERT": "2026-12-19"
+    "INTEGRIS": "2026-12-23",
+    "ANSALAPI": "2026-12-23",
+    "MATANGI": "2026-12-24"
   },
   "holidays": [
     "2026-01-15",

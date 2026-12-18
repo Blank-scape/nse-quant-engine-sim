@@ -236,6 +236,10 @@
     {
       "date": "2026-12-18",
       "phase": "MOC_EXEC"
+    },
+    {
+      "date": "2026-12-18",
+      "phase": "EOD_AUDIT"
     }
   ],
   "current_net_equity": 100000.0,
@@ -248,9 +252,9 @@
   "realized_equity": 100000.0,
   "realized_pnl": 0.0,
   "regime": {
-    "breadth_pct": 48.09,
-    "nsei_close": 25500.0,
-    "nsei_ema50": 25000.0,
+    "breadth_pct": 50.3,
+    "nsei_close": 25728.55,
+    "nsei_ema50": 24933.58,
     "tier": "RISK_ON"
   },
   "sizing_equity": 100000.0,

@@ -1,6 +1,6 @@
 {
   "version": "v20.0.2",
-  "generated_at_ist": "2026-12-18 15:24:58 IST",
+  "generated_at_ist": "2026-12-18 19:01:37 IST",
   "banner_severity": "OK",
   "tabs": {
     "Portfolio_Dashboard": [
@@ -15,7 +15,7 @@
         "",
         "",
         "Updated",
-        "2026-12-18 15:24:58 IST"
+        "2026-12-18 19:01:37 IST"
       ],
       [
         "3-State Regime (NSE-500 Breadth + Nifty 50) \u2022 Dual-Stop [4%-8% / -10%] \u2022 T1 +2.25R -> 2.8x Chandelier \u2022 Zero MTF",
@@ -65,8 +65,8 @@
         0.0,
         0,
         0.0,
-        25500.0,
-        48.09,
+        25728.55,
+        50.3,
         "RISK_ON"
       ],
       [
@@ -136,7 +136,7 @@
       ],
       [
         "Total Portfolio",
-        "Equity HWM: \u20b9100,000.00 | Nifty 50-EMA: 25,000.00 | Zero Intraday Margin",
+        "Equity HWM: \u20b9100,000.00 | Nifty 50-EMA: 24,933.58 | Zero Intraday Margin",
         "",
         "",
         100.0,
@@ -292,6 +292,32 @@
       ],
       [
         "2026-12-18",
+        "EOD_AUDIT",
+        "COMPLETED",
+        "llm_calls=0 | fills=0 | exits=0 | scored_vetoes=0",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "2026-12-18",
+        "REGIME",
+        "RISK_ON",
+        "NSE-500 Breadth=50.3% | Nifty=25728.55 vs 50EMA=24933.58",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "2026-12-18",
         "MOC_EXEC",
         "COMPLETED",
         "llm_calls=0 | fills=0 | exits=0 | scored_vetoes=0",
@@ -346,7 +372,7 @@
         "2026-12-17",
         "REGIME",
         "RISK_ON",
-        "NSE-500 Breadth=48.09% | Nifty=25660.25 vs 50EMA=25000.0",
+        "NSE-500 Breadth=50.3% | Nifty=25660.25 vs 50EMA=24933.58",
         "",
         "",
         "",
@@ -1223,7 +1249,9 @@
         "D24:K24",
         "D25:K25",
         "D26:K26",
-        "D27:K27"
+        "D27:K27",
+        "D28:K28",
+        "D29:K29"
       ],
       "freeze_rows": 2,
       "currency_ranges": [
