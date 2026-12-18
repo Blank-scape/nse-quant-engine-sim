@@ -1,6 +1,6 @@
 {
   "version": "v20.0.2",
-  "generated_at_ist": "2026-12-17 22:59:21 IST",
+  "generated_at_ist": "2026-12-18 15:24:58 IST",
   "banner_severity": "OK",
   "tabs": {
     "Portfolio_Dashboard": [
@@ -15,7 +15,7 @@
         "",
         "",
         "Updated",
-        "2026-12-17 22:59:21 IST"
+        "2026-12-18 15:24:58 IST"
       ],
       [
         "3-State Regime (NSE-500 Breadth + Nifty 50) \u2022 Dual-Stop [4%-8% / -10%] \u2022 T1 +2.25R -> 2.8x Chandelier \u2022 Zero MTF",
@@ -282,6 +282,19 @@
         "Phase / Event",
         "Status / Symbol",
         "Execution, Drift & Regime Summary",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "2026-12-18",
+        "MOC_EXEC",
+        "COMPLETED",
+        "llm_calls=0 | fills=0 | exits=0 | scored_vetoes=0",
         "",
         "",
         "",
@@ -1209,7 +1222,8 @@
         "D23:K23",
         "D24:K24",
         "D25:K25",
-        "D26:K26"
+        "D26:K26",
+        "D27:K27"
       ],
       "freeze_rows": 2,
       "currency_ranges": [

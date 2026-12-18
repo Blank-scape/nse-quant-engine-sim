@@ -232,6 +232,10 @@
     {
       "date": "2026-12-17",
       "phase": "EOD_AUDIT"
+    },
+    {
+      "date": "2026-12-18",
+      "phase": "MOC_EXEC"
     }
   ],
   "current_net_equity": 100000.0,
