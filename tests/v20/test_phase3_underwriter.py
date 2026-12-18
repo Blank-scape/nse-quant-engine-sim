@@ -344,3 +344,34 @@ def test_step1_step2_120s_wall_clock_cap():
         )
     # 4 calls x 30s = 120s hard stop (Step 1 stops early to reserve budget, Step 2 stops at 120s)
     assert t_now[0] <= 120.0
+
+
+def test_pre_moc_underwrite_imports_and_runs_cleanly(tmp_path):
+    import shutil
+    from typing import get_type_hints
+    from scripts.v20.pre_moc_underwrite import _slots_for_regime, run_pre_moc_underwrite
+
+    assert get_type_hints(_slots_for_regime)
+    assert get_type_hints(run_pre_moc_underwrite)
+    assert _slots_for_regime("RISK_ON") == (5, 1.0, 80)
+    assert _slots_for_regime("CAUTION") == (2, 0.50, 76)
+    assert _slots_for_regime("CASH_SHIELD") == (0, 0.0, 100)
+
+    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    cfg_dir = tmp_path / "config"
+    state_dir = tmp_path / "state"
+    data_dir = tmp_path / "data"
+    cfg_dir.mkdir()
+    state_dir.mkdir()
+    data_dir.mkdir()
+    shutil.copy2(os.path.join(repo_root, "config", "engine_params.json"), cfg_dir / "engine_params.json")
+    (data_dir / "nse_universe_meta.json").write_text(json.dumps({"whitelist": {"TESTA": {}}, "nifty500": {}}), encoding="utf-8")
+
+    res = run_pre_moc_underwrite(
+        date_iso="2026-12-18",
+        base_dir=str(tmp_path),
+        tv_fetcher=lambda: [],
+        alerts_fetcher=lambda syms: {},
+    )
+    assert res["status"] == "NO_CANDIDATES"
+    assert res["llm_calls_made"] == 0

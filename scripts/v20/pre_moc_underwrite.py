@@ -9,7 +9,7 @@ import json
 import os
 import sys
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 from scripts.v20.config_loader import REPO_ROOT, load_engine_params
@@ -43,9 +43,6 @@ def _slots_for_regime(regime_tier: str) -> Tuple[int, float, int]:
     if t in ("CAUTION", "T2_SELECTIVE_TREND", "T3_DEFENSIVE_CHOP"):
         return 2, 0.50, 76
     return 5, 1.0, 80
-
-
-from typing import Tuple  # keep explicit for python <3.10 type hint compatibility
 
 
 def run_pre_moc_underwrite(
