@@ -168,6 +168,43 @@ def test_split_bonus_backward_adjustment():
     assert filter_non_etf_equities(mix)["SYMBOL"].tolist() == ["TCS", "BEL"]
 
 
+    # Authoritative INE* ISIN + EQUITY_L.csv filter (catches SBISILVER/AXISILVER/SILVER/etc.)
+    from scripts.v20.data_feeds import filter_non_etf_equities, is_pure_equity_isin, parse_equity_l_csv
+    eq_l_raw = (
+        "SYMBOL,NAME OF COMPANY, SERIES, DATE OF LISTING, PAID UP VALUE, MARKET LOT, ISIN NUMBER, FACE VALUE\n"
+        "TCS,Tata Consultancy Services Ltd,EQ,25-AUG-2004,1,1,INE467B01029,1\n"
+        "BEL,Bharat Electronics Ltd,EQ,19-JUL-2000,1,1,INE263A01024,1\n"
+        "SBISILVER,SBI Silver ETF,EQ,01-JAN-2024,1,1,INF200KA1T99,1\n"
+        "AXISILVER,Axis Silver ETF,EQ,01-JAN-2024,1,1,INF846K011K8,1\n"
+        "BECO,Some BE Stock,BE,01-JAN-2024,1,1,INE000X01011,1\n"
+    ).encode("utf-8")
+    eq_map = parse_equity_l_csv(eq_l_raw)
+    assert set(eq_map.keys()) == {"TCS", "BEL"}
+    assert is_pure_equity_isin("INE467B01029") is True
+    assert is_pure_equity_isin("INF200KA1T99") is False
+
+    # Rejects INF* ETFs both via ISIN column AND via EQUITY_L map when ISIN column is absent
+    with_isin = pd.DataFrame([
+        {"SYMBOL": "TCS", "ISIN": "INE467B01029"},
+        {"SYMBOL": "SBISILVER", "ISIN": "INF200KA1T99"},
+        {"SYMBOL": "AXISILVER", "ISIN": "INF846K011K8"},
+        {"SYMBOL": "SILVER", "ISIN": "INF109KC1Y56"},
+        {"SYMBOL": "BEL", "ISIN": ""},
+    ])
+    assert filter_non_etf_equities(with_isin, equity_isin_map=eq_map)["SYMBOL"].tolist() == ["TCS", "BEL"]
+
+    no_isin = pd.DataFrame([
+        {"SYMBOL": "TCS"},
+        {"SYMBOL": "SBISILVER"},
+        {"SYMBOL": "AXISILVER"},
+        {"SYMBOL": "SBIGOLD"},
+        {"SYMBOL": "HDFCGOLD"},
+        {"SYMBOL": "DEFENCE"},
+        {"SYMBOL": "BEL"},
+    ])
+    assert filter_non_etf_equities(no_isin, equity_isin_map=eq_map)["SYMBOL"].tolist() == ["TCS", "BEL"]
+
+
 def test_fail_closed_universe_meta(tmp_path):
     meta_file = tmp_path / "nse_universe_meta.json"
     with open(meta_file, "w", encoding="utf-8") as f:

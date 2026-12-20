@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 from scripts.v20.config_loader import REPO_ROOT, load_engine_params
 from scripts.v20.data_feeds import (
     download_nse_eod_day,
+    filter_non_etf_equities,
     load_or_build_eod_cache,
     refresh_universe_meta,
     resolve_rolling_eod_cache_path,
@@ -120,6 +121,8 @@ def run_eod_bhavcopy_audit(
     if day_df is None or day_df.empty:
         store.append_event({"event_type": "WARNING", "date": today_iso, "message": f"BHAVCOPY_FALLBACK: no NSE official file for {today_iso}"})
     else:
+        eq_isin_map = meta.get("equity_l_isin", {})
+        day_df = filter_non_etf_equities(day_df, equity_isin_map=eq_isin_map if eq_isin_map else None)
         eod_df = pd.concat([eod_df[eod_df["DATE"] != today_iso], day_df], ignore_index=True) if not eod_df.empty else day_df.copy()
         keep_dates = set(sorted(eod_df["DATE"].unique().tolist())[-400:])
         eod_df = eod_df[eod_df["DATE"].isin(keep_dates)].sort_values(["SYMBOL", "DATE"]).reset_index(drop=True)

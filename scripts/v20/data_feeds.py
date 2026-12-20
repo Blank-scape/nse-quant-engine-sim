@@ -337,18 +337,80 @@ def download_nse_eod_day(
 ETF_EXCLUDE_TOKENS = ("BEES", "ETF", "NIFTY", "SENSEX", "MON100", "LIQUID", "GILT", "BHARAT22", "CPSEETF", "ICICIB22")
 
 
+def parse_equity_l_csv(raw_bytes: bytes) -> Dict[str, str]:
+    """
+    Parses official NSE `EQUITY_L.csv` into `{SYMBOL: ISIN}` keeping ONLY
+    `SERIES == 'EQ'` securities whose ISIN starts with `INE` (corporate equities;
+    excludes all `INF*` ETFs, liquid funds, gold/silver ETFs, and mutual funds).
+    """
+    text = raw_bytes.decode("utf-8", errors="replace")
+    reader = csv.DictReader(io.StringIO(text))
+    out: Dict[str, str] = {}
+    for row in reader:
+        clean = {_strip_clean(k).upper(): _strip_clean(v) for k, v in row.items() if k is not None}
+        sym = clean.get("SYMBOL", "").upper()
+        ser = clean.get("SERIES", "EQ").upper()
+        isin = clean.get("ISIN NUMBER", clean.get("ISIN", "")).upper()
+        if sym and ser == "EQ" and isin.startswith("INE"):
+            out[sym] = isin
+    if not out:
+        raise ValueError("No valid INE EQ symbols parsed from EQUITY_L.csv")
+    return out
+
+
+def is_pure_equity_isin(isin: str) -> bool:
+    """Authoritative NSE check: corporate equities use `INE*`; ETFs/MFs use `INF*`."""
+    return _strip_clean(isin).upper().startswith("INE")
+
+
 def is_etf_symbol(sym: str) -> bool:
-    """Returns True for NSE ETFs, liquid funds, gilt/gold/silver ETFs, and index trackers."""
+    """Fallback heuristic ONLY when neither `ISIN` nor `EQUITY_L.csv` map is available."""
     su = str(sym or "").strip().upper()
     if any(tok in su for tok in ETF_EXCLUDE_TOKENS):
         return True
     return su.endswith("IETF") or su.endswith("ADD")
 
 
-def filter_non_etf_equities(df: pd.DataFrame) -> pd.DataFrame:
+def filter_non_etf_equities(
+    df: pd.DataFrame,
+    equity_isin_map: Optional[Dict[str, str]] = None,
+) -> pd.DataFrame:
+    """
+    Authoritative pure-equity filter:
+    1. If `df` has an `ISIN` column, keeps rows with `ISIN` starting with `INE` (when present)
+       and falls back to `equity_isin_map` for any blank-ISIN rows.
+    2. Otherwise, if `equity_isin_map` (from `EQUITY_L.csv` / UDiFF `INE*` registry) is provided,
+       keeps only symbols mapped to an `INE*` ISIN (rejects all `INF*` ETFs like SBISILVER/AXISILVER).
+    3. Only falls back to `is_etf_symbol()` if neither `ISIN` nor `equity_isin_map` is available.
+    """
     if df.empty or "SYMBOL" not in df.columns:
         return df.copy()
-    mask = ~df["SYMBOL"].astype(str).apply(is_etf_symbol)
+    syms = df["SYMBOL"].astype(str).str.strip().str.upper()
+    eq_map = {str(k).strip().upper(): str(v).strip().upper() for k, v in (equity_isin_map or {}).items()}
+    has_isin_col = "ISIN" in df.columns
+    if has_isin_col:
+        isins = df["ISIN"].fillna("").astype(str).str.strip().str.upper()
+        any_isin = bool((isins != "").any())
+    else:
+        isins = None
+        any_isin = False
+
+    if any_isin and isins is not None:
+        keep = []
+        for s, isn in zip(syms, isins):
+            if isn:
+                keep.append(isn.startswith("INE"))
+            elif eq_map:
+                keep.append(eq_map.get(s, "").startswith("INE"))
+            else:
+                keep.append(not is_etf_symbol(s))
+        return df.loc[pd.Series(keep, index=df.index)].copy()
+
+    if eq_map:
+        mask = syms.map(lambda s: eq_map.get(s, "").startswith("INE"))
+        return df.loc[mask].copy()
+
+    mask = ~syms.apply(is_etf_symbol)
     return df.loc[mask].copy()
 
 
@@ -743,11 +805,18 @@ def refresh_universe_meta(
     except Exception:
         nifty500 = prev_meta.get("nifty500", {})
 
+    try:
+        eql_bytes = cli.get_bytes("https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv")
+        equity_l_isin = parse_equity_l_csv(eql_bytes)
+    except Exception:
+        equity_l_isin = prev_meta.get("equity_l_isin", {})
+
     earnings = fetch_upcoming_earnings_blackout(cli) or prev_meta.get("earnings_blackout", {})
 
     meta = {
         "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "whitelist": whitelist,
+        "equity_l_isin": equity_l_isin,
         "nifty500": nifty500,
         "earnings_blackout": earnings,
         "holidays": holidays,
