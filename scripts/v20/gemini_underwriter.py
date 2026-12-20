@@ -453,10 +453,11 @@ def score_counterfactual_vetoes(
     new_events: List[Dict[str, Any]] = []
 
     for ev in events:
-        if ev.get("event_type") != "VETO_RECORDED":
+        if ev.get("event_type") not in ("VETO_RECORDED", "MIGRATED_VETO"):
             continue
         vid = ev.get("veto_id") or f"{ev.get('date')}-{ev.get('symbol')}"
-        vdate = str(ev.get("date", ""))
+        raw_dt = str(ev.get("date") or ev.get("timestamp") or "").strip()
+        vdate = raw_dt[:10]
         sym = str(ev.get("symbol", "")).upper()
         cmp_veto = float(ev.get("cmp_at_veto", 0.0) or 0.0)
         if vdate not in date_pos or cmp_veto <= 0:

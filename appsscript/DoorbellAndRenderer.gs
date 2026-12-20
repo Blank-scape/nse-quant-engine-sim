@@ -206,6 +206,10 @@ function renderV20Payload_(payload) {
     }
     counts[tabName] = padded.length;
   });
+  const legacyTab = ss.getSheetByName("Evolutionary_Rulebook_Memory");
+  if (legacyTab && !legacyTab.isSheetHidden()) {
+    legacyTab.hideSheet();
+  }
   SpreadsheetApp.flush();
   return counts;
 }

@@ -122,7 +122,7 @@ def run_moc_execute(
                 "funded_loan": res.get("new_funded_loan", 0.0),
             })
         elif act in ("HOLD_UPDATE", "HOLD_CORP_ACTION", "DEFER_LOWER_CIRCUIT"):
-            store.append_event({
+            upd_ev = {
                 "event_type": "POSITION_UPDATE", "date": today_iso, "trade_id": pos["trade_id"],
                 "stop_loss": res.get("new_stop", pos["stop_loss"]),
                 "high_wm": res.get("high_wm", pos["high_wm"]),
@@ -130,7 +130,10 @@ def run_moc_execute(
                 "parabolic_mode": res.get("parabolic_mode", pos.get("parabolic_mode", False)),
                 "corp_action_hold": (act == "HOLD_CORP_ACTION"),
                 "trading_days_held": td_held,
-            })
+            }
+            if act == "HOLD_UPDATE":
+                upd_ev["last_close"] = float(res.get("last_close", q["cmp"]))
+            store.append_event(upd_ev)
 
     # Re-materialize post-exit state before filling new slots
     post_exit_state = store.materialize(starting_capital=float(params.get("starting_capital", 100000.0)), mark_prices=live_marks)

@@ -100,6 +100,7 @@ def materialize_state(
                 "status": str(ev.get("status", "ACTIVE_LIVE")),
                 "high_wm": float(ev.get("high_wm", ev["entry_price"])),
                 "low_wm": float(ev.get("low_wm", ev["entry_price"])),
+                "last_close": float(ev.get("last_close", ev["entry_price"])),
                 "trading_days_held": int(ev.get("trading_days_held", 0)),
                 "corp_action_hold": bool(ev.get("corp_action_hold", False)),
                 "parabolic_mode": bool(ev.get("parabolic_mode", False)),
@@ -110,7 +111,7 @@ def materialize_state(
             if tid in positions:
                 pos = positions[tid]
                 for k in (
-                    "stop_loss", "high_wm", "low_wm", "trading_days_held",
+                    "stop_loss", "high_wm", "low_wm", "last_close", "trading_days_held",
                     "corp_action_hold", "parabolic_mode", "status", "funded_loan",
                 ):
                     if k in ev:

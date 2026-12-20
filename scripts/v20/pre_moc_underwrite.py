@@ -53,6 +53,7 @@ def run_pre_moc_underwrite(
     llm_transport: Optional[Any] = None,
     news_fetcher: Optional[Any] = None,
     force: bool = False,
+    dry_run: bool = False,
 ) -> Dict[str, Any]:
     root = base_dir or REPO_ROOT
     today_iso = date_iso or datetime.now(IST).strftime("%Y-%m-%d")
@@ -64,7 +65,7 @@ def run_pre_moc_underwrite(
     snap_path = os.path.join(state_dir, "portfolio_state.json")
     store = EventStore(events_path, snap_path)
 
-    if not force and store.has_phase_completed(today_iso, "PRE_MOC"):
+    if not force and not dry_run and store.has_phase_completed(today_iso, "PRE_MOC"):
         return {"status": "IDEMPOTENT_SKIP", "date": today_iso, "phase": "PRE_MOC", "llm_calls_made": 0}
 
     events = store.load_events()
@@ -77,6 +78,8 @@ def run_pre_moc_underwrite(
 
     queue_path = os.path.join(state_dir, f"moc_queue_{today_iso.replace('-', '')}.json")
     if open_slots <= 0 or regime_tier in ("CASH_SHIELD", "T4_CASH_SHIELD"):
+        if dry_run:
+            return {"status": "DRY_RUN_SKIPPED_NO_DEMAND", "date": today_iso, "open_slots": open_slots, "regime": regime_tier, "llm_calls_made": 0}
         out_q = {"date": today_iso, "status": "SKIPPED_NO_DEMAND", "open_slots": open_slots, "regime": regime_tier, "finalists": [], "approved": []}
         os.makedirs(state_dir, exist_ok=True)
         with open(queue_path, "w", encoding="utf-8") as f:
@@ -125,6 +128,29 @@ def run_pre_moc_underwrite(
         reference_universe=full_eligible,
     )
     finalists = filter_and_diversify_ranked(scored, open_positions, float(min_score), params)[:6]
+
+    if dry_run:
+        return {
+            "status": "DRY_RUN_OK",
+            "date": today_iso,
+            "regime": regime_tier,
+            "open_slots": open_slots,
+            "tv_rows_count": len(tv_rows),
+            "full_eligible_count": len(full_eligible),
+            "scanned_eligible_count": len(scanned_eligible),
+            "finalists_count": len(finalists),
+            "finalists": [
+                {
+                    "symbol": c["symbol"],
+                    "score": c.get("swing_alpha_score"),
+                    "macro_sector": c.get("macro_sector"),
+                    "close": c.get("close"),
+                    "deliv_pct_5d": c.get("deliv_pct_5d"),
+                }
+                for c in finalists
+            ],
+            "llm_calls_made": 0,
+        }
 
     if not finalists:
         out_q = {"date": today_iso, "status": "NO_QUALIFYING_CANDIDATES", "open_slots": open_slots, "regime": regime_tier, "finalists": [], "approved": []}
@@ -204,8 +230,9 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--date", default=None)
     p.add_argument("--force", action="store_true")
+    p.add_argument("--dry-run", action="store_true")
     args = p.parse_args()
-    res = run_pre_moc_underwrite(date_iso=args.date, force=args.force)
+    res = run_pre_moc_underwrite(date_iso=args.date, force=args.force, dry_run=args.dry_run)
     print(json.dumps(res, indent=2))
 
 

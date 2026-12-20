@@ -276,6 +276,34 @@ def test_counterfactual_veto_scorer_t5_and_t10():
     assert summary["false_vetoes_count"] == 2
     assert summary["precision_pct"] == 50.0
 
+    # Regression: MIGRATED_VETO with YYYY-MM-DD HH:MM:SS timestamp must also score T+5/T+10
+    mig_events = [
+        {
+            "event_type": "MIGRATED_VETO",
+            "veto_id": "v19-mig-1",
+            "timestamp": f"{dates[0]} 14:46:43",
+            "symbol": "VIJAYA",
+            "cmp_at_veto": 1000.0,
+            "rationale": "Legacy migrated veto",
+        },
+        {
+            "event_type": "MIGRATED_VETO",
+            "veto_id": "v19-mig-2",
+            "date": f"{dates[0]} 14:44:12",
+            "symbol": "DHOOTTRANS",
+            "cmp_at_veto": 1000.0,
+            "rationale": "Legacy migrated veto with datetime date field",
+        },
+    ]
+    mig_px = {
+        ("VIJAYA", dates[5]): 960.0,
+        ("DHOOTTRANS", dates[5]): 1060.0,
+    }
+    mig_scored = score_counterfactual_vetoes(mig_events, mig_px, dates[:7])
+    assert len(mig_scored) == 2
+    m_map = {s["symbol"]: s["classification"] for s in mig_scored}
+    assert m_map == {"VIJAYA": "GOOD_SAVE", "DHOOTTRANS": "FALSE_VETO"}
+
 
 def test_step1_429_rotates_all_5_keys_and_fails_over_models():
     attempts = []
