@@ -334,10 +334,30 @@ def download_nse_eod_day(
     return df
 
 
+ETF_EXCLUDE_TOKENS = ("BEES", "ETF", "NIFTY", "SENSEX", "MON100", "LIQUID", "GILT", "BHARAT22", "CPSEETF", "ICICIB22")
+
+
+def is_etf_symbol(sym: str) -> bool:
+    """Returns True for NSE ETFs, liquid funds, gilt/gold/silver ETFs, and index trackers."""
+    su = str(sym or "").strip().upper()
+    if any(tok in su for tok in ETF_EXCLUDE_TOKENS):
+        return True
+    return su.endswith("IETF") or su.endswith("ADD")
+
+
+def filter_non_etf_equities(df: pd.DataFrame) -> pd.DataFrame:
+    if df.empty or "SYMBOL" not in df.columns:
+        return df.copy()
+    mask = ~df["SYMBOL"].astype(str).apply(is_etf_symbol)
+    return df.loc[mask].copy()
+
+
 def apply_split_bonus_adjustments(df: pd.DataFrame, ratio_tol: float = 0.005) -> pd.DataFrame:
     """
     Backward-adjusts historical OHLCV for splits, bonuses, and demergers directly from NSE Bhavcopy
-    using `ratio_t = PREV_CLOSE[t] / CLOSE[t-1]` whenever `abs(ratio_t - 1.0) > ratio_tol`.
+    using `ratio_t = PREV_CLOSE[t] / CLOSE[t-1]` whenever `abs(ratio_t - 1.0) > ratio_tol`, PLUS an
+    `open_cliff_fallback` (`OPEN[t] / CLOSE[t-1]` <= 0.68 or >= 2.20) for ex-split/ex-bonus days
+    where NSE `sec_bhavdata_full` leaves `PREV_CLOSE` unadjusted (e.g., BEL, HDFCBANK, ANANDRATHI).
     Works per-symbol assuming sorted by DATE ascending; preserves rupee turnover (`CLOSE * VOLUME`).
     """
     if df.empty:
@@ -355,6 +375,7 @@ def apply_split_bonus_adjustments(df: pd.DataFrame, ratio_tol: float = 0.005) ->
     syms = out["SYMBOL"].to_numpy()
     raw_close = out["CLOSE"].to_numpy(dtype=np.float64)
     raw_prev = out["PREV_CLOSE"].to_numpy(dtype=np.float64)
+    raw_open = out["OPEN"].to_numpy(dtype=np.float64)
 
     adj_factors = np.ones(len(out), dtype=np.float64)
     n = len(out)
@@ -369,10 +390,18 @@ def apply_split_bonus_adjustments(df: pd.DataFrame, ratio_tol: float = 0.005) ->
         for k in range(j - 1, i, -1):
             prev_day_close = raw_close[k - 1]
             cur_prev_close = raw_prev[k]
+            cur_open = raw_open[k]
+            ratio_k = 1.0
             if prev_day_close > 0 and cur_prev_close > 0:
-                ratio_k = cur_prev_close / prev_day_close
-                if abs(ratio_k - 1.0) > ratio_tol and 0.005 <= ratio_k <= 100.0:
-                    cum *= ratio_k
+                rk = cur_prev_close / prev_day_close
+                if abs(rk - 1.0) > ratio_tol and 0.005 <= rk <= 100.0:
+                    ratio_k = rk
+            if ratio_k == 1.0 and prev_day_close > 0 and cur_open > 0:
+                ok = cur_open / prev_day_close
+                if (0.02 <= ok <= 0.68) or (2.20 <= ok <= 25.0):
+                    ratio_k = ok
+            if ratio_k != 1.0:
+                cum *= ratio_k
             adj_factors[k - 1] = cum
         i = j
 

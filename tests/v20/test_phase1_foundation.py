@@ -147,6 +147,26 @@ def test_split_bonus_backward_adjustment():
     adj_ext = apply_split_bonus_adjustments(df_ext)
     assert adj_ext.loc[0, "CLOSE"] == pytest.approx(12.0)
 
+    # Unadjusted PREV_CLOSE ex-bonus cliff (HDFCBANK / BEL / ANANDRATHI quirk)
+    df_cliff = pd.DataFrame([
+        {"DATE": "2025-08-25", "SYMBOL": "HDFCBANK", "PREV_CLOSE": 1964.6, "OPEN": 1960.2, "HIGH": 1970.0, "LOW": 1955.0, "CLOSE": 1964.1, "VOLUME": 8759022.0, "DELIV_QTY": 5000000.0},
+        {"DATE": "2025-08-26", "SYMBOL": "HDFCBANK", "PREV_CLOSE": 1964.1, "OPEN": 979.5, "HIGH": 985.0, "LOW": 970.0, "CLOSE": 973.4, "VOLUME": 16917731.0, "DELIV_QTY": 9000000.0},
+    ])
+    adj_cliff = apply_split_bonus_adjustments(df_cliff)
+    assert adj_cliff.loc[0, "CLOSE"] == pytest.approx(979.5, abs=0.1)
+    assert adj_cliff.loc[1, "CLOSE"] == pytest.approx(973.4, abs=0.1)
+
+    # ETF exclusion helper
+    from scripts.v20.data_feeds import filter_non_etf_equities, is_etf_symbol
+    assert is_etf_symbol("NIFTYBEES") is True
+    assert is_etf_symbol("MON100") is True
+    assert is_etf_symbol("GOLDBEES") is True
+    assert is_etf_symbol("LIQUIDBEES") is True
+    assert is_etf_symbol("HDFCBANK") is False
+    assert is_etf_symbol("BEL") is False
+    mix = pd.DataFrame([{"SYMBOL": "NIFTYBEES"}, {"SYMBOL": "TCS"}, {"SYMBOL": "MON100"}, {"SYMBOL": "BEL"}])
+    assert filter_non_etf_equities(mix)["SYMBOL"].tolist() == ["TCS", "BEL"]
+
 
 def test_fail_closed_universe_meta(tmp_path):
     meta_file = tmp_path / "nse_universe_meta.json"
