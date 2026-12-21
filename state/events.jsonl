@@ -49,3 +49,4 @@
 {"date": "2026-12-18", "event_type": "PHASE_COMPLETED", "exits": 0, "fills": 0, "phase": "MOC_EXEC"}
 {"date": "2026-12-18", "event_type": "REGIME_UPDATE", "payload": {"breadth_pct": 50.3, "nsei_close": 25728.55, "nsei_ema50": 24933.58, "tier": "RISK_ON"}}
 {"date": "2026-12-18", "event_type": "PHASE_COMPLETED", "phase": "EOD_AUDIT", "scored_vetoes": 0}
+{"date": "2026-12-21", "event_type": "PHASE_COMPLETED", "exits": 0, "fills": 0, "phase": "MOC_EXEC"}
