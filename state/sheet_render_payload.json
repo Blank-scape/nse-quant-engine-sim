@@ -1,7 +1,7 @@
 {
   "version": "v20.0.2",
-  "generated_at_ist": "2026-12-22 00:58:48 IST",
-  "banner_severity": "OK",
+  "generated_at_ist": "2026-12-22 03:19:41 IST",
+  "banner_severity": "WARNING",
   "tabs": {
     "Portfolio_Dashboard": [
       [
@@ -15,7 +15,7 @@
         "",
         "",
         "Updated",
-        "2026-12-22 00:58:48 IST"
+        "2026-12-22 03:19:41 IST"
       ],
       [
         "3-State Regime (NSE-500 Breadth + Nifty 50) \u2022 Dual-Stop [4%-8% / -10%] \u2022 T1 +2.25R -> 2.8x Chandelier \u2022 Zero MTF",
@@ -28,7 +28,7 @@
         "",
         "",
         "Feed Status",
-        "OK | Official NSE Bhavcopy + Fail-Closed Meta Healthy"
+        "WARNING: BHAVCOPY_FALLBACK: no NSE official file for 2026-12-22"
       ],
       [
         "PORTFOLIO PERFORMANCE & STATUTORY RISK OVERVIEW",
@@ -65,8 +65,8 @@
         0.0,
         0,
         0.0,
-        25562.55,
-        45.67,
+        25728.55,
+        49.3,
         "RISK_ON"
       ],
       [
@@ -136,7 +136,7 @@
       ],
       [
         "Total Portfolio",
-        "Equity HWM: \u20b9100,000.00 | Nifty 50-EMA: 24,958.26 | Zero Intraday Margin",
+        "Equity HWM: \u20b9100,000.00 | Nifty 50-EMA: 24,933.60 | Zero Intraday Margin",
         "",
         "",
         100.0,
@@ -292,6 +292,45 @@
       ],
       [
         "2026-12-22",
+        "EOD_AUDIT",
+        "COMPLETED",
+        "llm_calls=0 | fills=0 | exits=0 | scored_vetoes=0",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "2026-12-22",
+        "REGIME",
+        "RISK_ON",
+        "NSE-500 Breadth=49.3% | Nifty=25728.55 vs 50EMA=24933.6",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "2026-12-22",
+        "WARNING",
+        "SYSTEM",
+        "BHAVCOPY_FALLBACK: no NSE official file for 2026-12-22",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ],
+      [
+        "2026-12-22",
         "MOC_EXEC",
         "COMPLETED",
         "llm_calls=0 | fills=0 | exits=0 | scored_vetoes=0",
@@ -373,45 +412,6 @@
         "MOC_EXEC",
         "COMPLETED",
         "llm_calls=0 | fills=0 | exits=0 | scored_vetoes=0",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        ""
-      ],
-      [
-        "2026-12-17",
-        "CAPITAL_RESET",
-        "\u20b9100,000.00",
-        "Clean reset to \u20b9100,000 | cleared=RUBICON,PVRINOX | Reset capital to \u20b9100,000.00 & cleared sleeves for fresh start; prior trades preserved in memory",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        ""
-      ],
-      [
-        "2026-12-17",
-        "EOD_AUDIT",
-        "COMPLETED",
-        "llm_calls=0 | fills=0 | exits=0 | scored_vetoes=0",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        ""
-      ],
-      [
-        "2026-12-17",
-        "REGIME",
-        "RISK_ON",
-        "NSE-500 Breadth=48.09% | Nifty=25500.0 vs 50EMA=25000.0",
         "",
         "",
         "",
