@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-21 21:49:08",
+  "updated_at": "2026-12-22 13:44:06",
   "whitelist": {
     "20MICRONS": {
       "series": "EQ",
@@ -5696,6 +5696,11 @@
       "band": "20",
       "remarks": "-"
     },
+    "MONOMARK": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
     "MONTECARLO": {
       "series": "EQ",
       "band": "20",
@@ -8547,6 +8552,11 @@
       "remarks": "-"
     },
     "SUYOG": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
+    "SVATANTRA": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"

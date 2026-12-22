@@ -1,14 +1,14 @@
 {
   "version": "v21.0-APEX-CORE",
-  "updated_at": "2026-12-22 19:12:16",
+  "updated_at": "2026-12-22 13:44:41",
   "starting_capital": 100000.0,
-  "cash": 100000.0,
+  "cash": 100025.79,
   "invested_value": 0.0,
-  "net_equity": 100000.0,
-  "hwm_equity": 100000.0,
+  "net_equity": 100025.79,
+  "hwm_equity": 100025.79,
   "drawdown_pct": 0.0,
-  "realized_pnl": 0.0,
-  "liquidbees_yield_total": 0.0,
+  "realized_pnl": 25.79,
+  "liquidbees_yield_total": 25.79,
   "open_mtm": 0.0,
   "total_friction": 0.0,
   "friction_breakdown": {
@@ -244,13 +244,13 @@
     }
   ],
   "regime_state": {
-    "regime_tier": "RISK_ON",
-    "cont_scale": 1.0,
-    "breadth50_pct": 50.0,
-    "breadth200_pct": 50.0,
-    "regime_date": ""
+    "regime_tier": "CAUTION",
+    "cont_scale": 0.795,
+    "breadth50_pct": 42.86,
+    "breadth200_pct": 49.68,
+    "regime_date": "2026-12-22"
   },
-  "rebalance_counter": 20,
+  "rebalance_counter": 21,
   "vetoed_all_retries": 0,
   "days_until_next_rebalance": 0,
   "last_rebalance_date": "",
