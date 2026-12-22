@@ -327,7 +327,10 @@ def run_underwriter_pipeline(
                 break
             llm_calls += 1
             req_timeout = max(5, min(25, int(rem_s - step1_reserve_for_step2 + 5)))
-            code, body = call_fn(mdl, key, step1_payload, req_timeout)
+            try:
+                code, body = call_fn(mdl, key, step1_payload, req_timeout)
+            except Exception as exc:
+                code, body = 599, {"error": str(exc)}
             if code == 200:
                 txt = _extract_candidate_text(body)
                 if txt:
@@ -390,7 +393,10 @@ def run_underwriter_pipeline(
                 break
             llm_calls += 1
             req_timeout = max(5, min(45, int(rem_s)))
-            code, body = call_fn(mdl, key, payload, req_timeout)
+            try:
+                code, body = call_fn(mdl, key, payload, req_timeout)
+            except Exception as exc:
+                code, body = 599, {"error": str(exc)}
             if code == 200:
                 txt = _extract_candidate_text(body)
                 try:

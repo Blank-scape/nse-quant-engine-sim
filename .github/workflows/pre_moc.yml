@@ -1,9 +1,13 @@
-name: NSE v20 Pre-MOC Underwrite (15:10 IST)
+name: NSE v21 Pre-MOC Underwrite (15:10 IST)
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '35 9 * * 1-5'  # Backup cron (09:35 UTC / 15:05 IST, Mon-Fri)
+    inputs:
+      force:
+        description: 'Bypass IST window and idempotency guards'
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: nse-quant-state
@@ -36,25 +40,29 @@ jobs:
           restore-keys: |
             nse-eod-rolling-
 
-      - name: Run 15:10 IST Pre-MOC Event Underwriter & Push Sheet Bridge
+      - name: Run 15:10 IST v21.0 APEX-CORE Pre-MOC Underwriter
         env:
           GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
           SHEET_BRIDGE_URL: ${{ secrets.SHEET_BRIDGE_URL }}
           SHEET_BRIDGE_SECRET: ${{ secrets.SHEET_BRIDGE_SECRET }}
         run: |
-          python -u scripts/v20/pre_moc_underwrite.py
-          python -u scripts/v20/sheet_bridge.py
+          FORCE_FLAG=""
+          if [ "${{ inputs.force }}" = "true" ]; then
+            FORCE_FLAG="--force"
+          fi
+          python -u -m scripts.v21.pre_moc_underwrite $FORCE_FLAG
 
       - name: Safe rebase & commit state updates
         run: |
           git config user.name "nse-quant-bot"
           git config user.email "botid038@gmail.com"
           git add -A state/ data/nse_universe_meta.json
+          if [ -f data/indices_cache.json ]; then git add data/indices_cache.json; fi
           if git diff --cached --quiet; then
             echo "No state changes to commit."
             exit 0
           fi
-          git commit -m "chore(v20): pre-MOC underwrite [skip ci]"
+          git commit -m "chore(v21): pre-MOC underwrite [skip ci]"
           for i in 1 2 3; do
             git pull --rebase origin main && git push origin main && exit 0
             sleep $((i * 3))

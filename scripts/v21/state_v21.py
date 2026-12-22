@@ -40,23 +40,28 @@ def materialize_v21_state(
         "regime_date": "",
     }
     rebalance_counter = 0
+    vetoed_all_retries = 0
     last_rebalance_date = ""
     last_warning = ""
     hwm_equity = float(starting_capital)
     drift_audits: List[Dict[str, Any]] = []
+    archived_closed_trades: List[Dict[str, Any]] = []
     last_eod_date = ""
 
     for ev in events:
         et = str(ev.get("event_type", "")).upper()
         if et == "CAPITAL_RESET":
-            cash = float(ev.get("starting_capital", starting_capital))
+            cash = float(ev.get("starting_capital", ev.get("new_starting_capital", starting_capital)))
             realized_pnl = 0.0
             total_friction = 0.0
             liquidbees_yield_total = 0.0
             open_positions = {}
             hwm_equity = cash
-            rebalance_counter = 0
+            rebalance_counter = int(ev.get("rebalance_counter", 0))
+            vetoed_all_retries = 0
             last_rebalance_date = ""
+        elif et == "MIGRATED_CLOSED_TRADE":
+            archived_closed_trades.append(ev)
         elif et == "TRADE_OPEN":
             tid = str(ev["trade_id"])
             sym = str(ev["symbol"]).upper()
@@ -118,6 +123,11 @@ def materialize_v21_state(
         elif et == "POSITION_UPDATE":
             tid = str(ev.get("trade_id", ""))
             if tid in open_positions:
+                if "qty" in ev and ev["qty"] is not None:
+                    open_positions[tid]["qty"] = int(ev["qty"])
+                if "entry_price" in ev and ev["entry_price"] is not None:
+                    open_positions[tid]["entry_price"] = float(ev["entry_price"])
+                    open_positions[tid]["cost_basis"] = round(open_positions[tid]["qty"] * open_positions[tid]["entry_price"], 2)
                 if "last_close" in ev and ev["last_close"] is not None:
                     open_positions[tid]["last_close"] = float(ev["last_close"])
                 if "status" in ev and ev["status"]:
@@ -140,6 +150,13 @@ def materialize_v21_state(
             }
         elif et == "REBALANCE_EXECUTED":
             rebalance_counter = 0
+            vetoed_all_retries = 0
+            last_rebalance_date = str(ev.get("date", ""))
+        elif et == "VETOED_ALL_RETRY":
+            vetoed_all_retries += 1
+        elif et == "VETOED_ALL_EXHAUSTED":
+            rebalance_counter = 0
+            vetoed_all_retries = 0
             last_rebalance_date = str(ev.get("date", ""))
         elif et == "EOD_DAY_TICK":
             d_str = str(ev.get("date", ""))
@@ -195,8 +212,10 @@ def materialize_v21_state(
         "open_count": len(open_list),
         "closed_trades": closed_trades,
         "closed_count": len(closed_trades),
+        "archived_closed_trades": archived_closed_trades,
         "regime_state": regime_state,
         "rebalance_counter": rebalance_counter,
+        "vetoed_all_retries": vetoed_all_retries,
         "days_until_next_rebalance": days_until_rebal,
         "last_rebalance_date": last_rebalance_date,
         "drift_audits_count": len(drift_audits),

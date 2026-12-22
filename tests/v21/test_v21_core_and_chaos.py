@@ -368,3 +368,105 @@ def test_45_day_multi_rebalance_chaos_replay(tmp_path, monkeypatch):
     assert "LiquidBees Yield" in flat
     assert "Days to Rebal" in flat
     assert "Cont Scale %" in flat
+
+
+def test_v21_ist_windows_tv_pagination_veto_retries_corp_action_and_sheet_schema(tmp_path, monkeypatch):
+    """Regression coverage for all 7 pre-cutover v21.0 fixes."""
+    from scripts.v21.data_feeds import check_ist_window, fetch_live_eligible_prices_tv, fetch_index_series_with_cache, save_indices_cache
+    monkeypatch.delenv("SHEET_BRIDGE_URL", raising=False)
+    monkeypatch.delenv("SHEET_BRIDGE_SECRET", raising=False)
+
+    # 1. IST window guards
+    assert check_ist_window(1510, 1455, 1522) is True
+    assert check_ist_window(53, 1455, 1522) is False   # 00:53 IST lagged cron
+    assert check_ist_window(318, 1830, 2355) is False  # 03:18 IST lagged cron
+    assert check_ist_window(1905, 1830, 2355) is True
+
+    pm_oob = run_pre_moc_v21(base_dir=str(tmp_path), now_ist_hhmm=53)
+    mc_oob = run_moc_execute_v21(base_dir=str(tmp_path), now_ist_hhmm=58, push_sheet=False)
+    ea_oob = run_eod_audit_v21(base_dir=str(tmp_path), now_ist_hhmm=318, push_sheet=False)
+    assert pm_oob["status"] == "OUT_OF_WINDOW_SKIP" and pm_oob["llm_calls_made"] == 0
+    assert mc_oob["status"] == "OUT_OF_WINDOW_SKIP"
+    assert ea_oob["status"] == "OUT_OF_WINDOW_SKIP"
+
+    # 2. Paginated TradingView scan (> 1000 rows across 2 pages)
+    class FakeTVClient:
+        def __init__(self):
+            self.ranges = []
+        def post_json(self, url, payload):
+            s, e = payload["range"]
+            self.ranges.append((s, e))
+            n = 900 if s == 0 else 350
+            rows = [{"d": [f"SYM{s+i}", f"Company {s+i}", 500.0, 500.0, 505.0, 495.0, 500000.0, 500000.0, "IT", "Software"]} for i in range(n)]
+            return {"totalCount": 1250, "data": rows}
+
+    tv_cli = FakeTVClient()
+    tv_res = fetch_live_eligible_prices_tv(min_adv_cr=12.0, limit=1800, page_size=900, client=tv_cli)
+    assert tv_cli.ranges == [(0, 900), (900, 1800)]
+    assert len(tv_res) == 1250
+
+    # 3. Indices cache fallback
+    idx_cache = str(tmp_path / "data" / "indices_cache.json")
+    save_indices_cache(idx_cache, {"^NSEI": pd.Series({"2026-12-21": 25562.55, "2026-12-22": 25465.20})})
+    class BrokenIdxClient:
+        def get_bytes(self, url, extra_headers=None):
+            raise RuntimeError("Yahoo down")
+    fb_s = fetch_index_series_with_cache("^NSEI", idx_cache, client=BrokenIdxClient())
+    assert float(fb_s["2026-12-22"]) == 25465.20
+
+    # 4. VETOED_ALL 3-retry cap (does not sleep 20 TD until retry #3 exhausted!)
+    cfg = load_v21_params()
+    os.makedirs(tmp_path / "config", exist_ok=True)
+    os.makedirs(tmp_path / "state", exist_ok=True)
+    os.makedirs(tmp_path / "data", exist_ok=True)
+    with open(tmp_path / "config" / "v21_params.json", "w", encoding="utf-8") as f:
+        json.dump(cfg, f)
+    with open(tmp_path / "data" / "nse_universe_meta.json", "w", encoding="utf-8") as f:
+        json.dump({"whitelist": {"TCS": {"series": "EQ", "band": "NO BAND"}}, "equity_l_isin": {"TCS": "INE467B01029"}, "holidays": []}, f)
+    store = EventStore(str(tmp_path / "state" / "events.jsonl"), str(tmp_path / "state" / "portfolio_state.json"))
+    store.append_event({"event_type": "CAPITAL_RESET", "date": "2026-12-22", "starting_capital": 100000.0, "rebalance_counter": 20})
+
+    for day_k, dt_s in enumerate(["2026-12-23", "2026-12-24", "2026-12-28"]):
+        q_p = tmp_path / "state" / f"v21_rebalance_queue_{dt_s.replace('-', '')}.json"
+        with open(q_p, "w", encoding="utf-8") as f:
+            json.dump({"status": "VETOED_ALL", "cont_scale": 1.0, "target_slots": 10, "planned_exits": [], "buy_candidates": [], "vetoed_symbols": []}, f)
+        run_moc_execute_v21(base_dir=str(tmp_path), date_iso=dt_s, live_tv_fetcher=lambda: {}, push_sheet=False)
+        st_k = materialize_v21_state(store.load_events(), rebalance_td=20)
+        if day_k < 2:
+            assert st_k["rebalance_counter"] == 20
+            assert st_k["vetoed_all_retries"] == day_k + 1
+        else:
+            assert st_k["rebalance_counter"] == 0
+            assert st_k["vetoed_all_retries"] == 0
+
+    # 5. CORP_ACTION_HOLD split rescale vs real-crash auto-clear
+    store.append_event({"event_type": "TRADE_OPEN", "date": "2026-12-28", "trade_id": "T_SPLIT", "symbol": "SPLITCO", "entry_price": 1000.0, "last_close": 1000.0, "qty": 10, "buy_friction": 10.0})
+    store.append_event({"event_type": "POSITION_UPDATE", "date": "2026-12-29", "trade_id": "T_SPLIT", "symbol": "SPLITCO", "status": "CORP_ACTION_HOLD", "last_close": 1000.0})
+    store.append_event({"event_type": "TRADE_OPEN", "date": "2026-12-28", "trade_id": "T_CRASH", "symbol": "CRASHCO", "entry_price": 500.0, "last_close": 500.0, "qty": 10, "buy_friction": 5.0})
+    store.append_event({"event_type": "POSITION_UPDATE", "date": "2026-12-29", "trade_id": "T_CRASH", "symbol": "CRASHCO", "status": "CORP_ACTION_HOLD", "last_close": 500.0})
+
+    def bhav_ca(_d):
+        return pd.DataFrame([
+            {"DATE": "2026-12-29", "SYMBOL": "SPLITCO", "ISIN": "INE000101011", "PREV_CLOSE": 500.0, "OPEN": 502.0, "HIGH": 510.0, "LOW": 495.0, "CLOSE": 505.0, "VOLUME": 2e5, "TURNOVER_RS": 1e8, "DELIV_QTY": 1e5, "DELIV_PER": 50.0, "DELIV_VALUE_RS": 5e7},
+            {"DATE": "2026-12-29", "SYMBOL": "CRASHCO", "ISIN": "INE000201011", "PREV_CLOSE": 500.0, "OPEN": 400.0, "HIGH": 405.0, "LOW": 390.0, "CLOSE": 395.0, "VOLUME": 2e5, "TURNOVER_RS": 8e7, "DELIV_QTY": 1e5, "DELIV_PER": 50.0, "DELIV_VALUE_RS": 4e7},
+        ])
+    meta_ca = lambda _p, h: ({"whitelist": {}, "equity_l_isin": {"SPLITCO": "INE000101011", "CRASHCO": "INE000201011"}, "holidays": h}, None)
+    run_eod_audit_v21(base_dir=str(tmp_path), date_iso="2026-12-29", bhav_downloader=bhav_ca, meta_refresher=meta_ca, index_fetcher=lambda _s: pd.Series({"2026-12-29": 25000.0}), push_sheet=False)
+    st_ca = materialize_v21_state(store.load_events(), rebalance_td=20)
+    by_s = {p["symbol"]: p for p in st_ca["open_positions"]}
+    assert by_s["SPLITCO"]["status"] == "ACTIVE_CNC"
+    assert by_s["SPLITCO"]["qty"] == 20
+    assert by_s["SPLITCO"]["entry_price"] == 500.0
+    assert by_s["CRASHCO"]["status"] == "ACTIVE_CNC"
+    assert by_s["CRASHCO"]["qty"] == 10
+
+    # 6. Sheet renderer A:K schema alignment with DoorbellAndRenderer.gs
+    payload = build_v21_sheet_payload(st_ca, store.load_events(), params=cfg)
+    assert payload["banner_severity"] in ("OK", "WARNING")
+    pf = payload["formats"]["Portfolio_Dashboard"]
+    for req_key in ("title_merge", "subtitle_merge", "kpi_row", "section_rows", "header_rows", "summary_rows", "currency_ranges", "pct_label_ranges", "int_ranges", "pnl_ranges", "col_widths", "freeze_rows"):
+        assert req_key in pf, f"Missing format key: {req_key}"
+    assert len(payload["tabs"]["Portfolio_Dashboard"][0]) == 11
+    assert len(pf["col_widths"]) == 11
+    assert payload["tabs"]["Portfolio_Dashboard"][5][0] == "Feed / Audit Note"  # No row-6 collision!
+

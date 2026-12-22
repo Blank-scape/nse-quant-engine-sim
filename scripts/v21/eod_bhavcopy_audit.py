@@ -24,8 +24,9 @@ from scripts.v21.data_feeds import (
     REPO_ROOT,
     apply_split_bonus_adjustments,
     build_panel_from_eod_df,
+    check_ist_window,
     download_nse_eod_day,
-    fetch_index_series_yahoo,
+    fetch_index_series_with_cache,
     filter_non_etf_equities,
     load_or_build_eod_cache,
     load_v21_params,
@@ -47,9 +48,16 @@ def run_eod_audit_v21(
     index_fetcher: Optional[Callable[[str], pd.Series]] = None,
     push_sheet: bool = True,
     force: bool = False,
+    now_ist_hhmm: Optional[int] = None,
 ) -> Dict[str, Any]:
     root = base_dir or REPO_ROOT
-    today_iso = date_iso or datetime.now(IST).strftime("%Y-%m-%d")
+    now_ist = datetime.now(IST)
+    today_iso = date_iso or now_ist.strftime("%Y-%m-%d")
+    hhmm = int(now_ist_hhmm) if now_ist_hhmm is not None else int(now_ist.strftime("%H%M"))
+    if not force and now_ist_hhmm is None and date_iso is not None:
+        pass
+    elif not force and not check_ist_window(hhmm, 1830, 2355):
+        return {"status": "OUT_OF_WINDOW_SKIP", "date": today_iso, "phase": "V21_EOD_AUDIT", "ist_hhmm": hhmm}
     params = load_v21_params(os.path.join(root, "config", "v21_params.json"))
 
     state_dir = os.path.join(root, "state")
@@ -105,7 +113,16 @@ def run_eod_audit_v21(
                 })
                 drift_count += 1
 
-    # 2. Update last_close on open holdings (for tomorrow's CORP_ACTION_HOLD baseline!)
+    # 2. Update last_close & auto-clear CORP_ACTION_HOLD (rescaling qty/entry_price on verified split/bonus!)
+    day_row_map: Dict[str, Dict[str, float]] = {}
+    if day_df is not None and not day_df.empty:
+        for _, r in day_df.iterrows():
+            day_row_map[str(r["SYMBOL"]).upper()] = {
+                "close": float(r["CLOSE"]),
+                "prev_close": float(r.get("PREV_CLOSE", r["CLOSE"])),
+                "open": float(r.get("OPEN", r["CLOSE"])),
+            }
+
     state_pre = materialize_v21_state(
         events,
         starting_capital=float(params["starting_capital_rs"]),
@@ -114,14 +131,32 @@ def run_eod_audit_v21(
     )
     for pos in state_pre["open_positions"]:
         sym = pos["symbol"]
-        if sym in day_close_map:
-            store.append_event({
-                "event_type": "POSITION_UPDATE",
-                "date": today_iso,
-                "trade_id": pos["trade_id"],
-                "symbol": sym,
-                "last_close": round(day_close_map[sym], 2),
-            })
+        if sym not in day_close_map:
+            continue
+        upd: Dict[str, Any] = {
+            "event_type": "POSITION_UPDATE",
+            "date": today_iso,
+            "trade_id": pos["trade_id"],
+            "symbol": sym,
+            "last_close": round(day_close_map[sym], 2),
+        }
+        if pos.get("status") == "CORP_ACTION_HOLD":
+            info = day_row_map.get(sym, {})
+            old_lc = float(pos.get("last_close", pos["entry_price"]))
+            off_prev = float(info.get("prev_close", 0.0))
+            off_open = float(info.get("open", 0.0))
+            ratio = 1.0
+            if old_lc > 0 and off_prev > 0 and abs(off_prev / old_lc - 1.0) > 0.05:
+                ratio = off_prev / old_lc
+            elif old_lc > 0 and off_open > 0 and ((0.02 <= off_open / old_lc <= 0.68) or (2.20 <= off_open / old_lc <= 25.0)):
+                ratio = off_open / old_lc
+            if ratio != 1.0 and 0.02 <= ratio <= 25.0:
+                new_qty = max(1, int(round(pos["qty"] / ratio)))
+                new_ent = round((pos["qty"] * pos["entry_price"]) / new_qty, 2)
+                upd["qty"] = new_qty
+                upd["entry_price"] = new_ent
+            upd["status"] = "ACTIVE_CNC"
+        store.append_event(upd)
 
     # 3. Credit daily LiquidBees yield (6.5% / 252 on actual idle cash)
     annual_yield = float(params["portfolio"].get("liquidbees_annual_yield", 0.065))
@@ -137,7 +172,8 @@ def run_eod_audit_v21(
 
     # 4. Recompute tomorrow's strict T-1 regime & cont_scale from official EOD cache
     if not eod_df.empty:
-        idx_fn = index_fetcher or (lambda sym: fetch_index_series_yahoo(sym, range_str="2y"))
+        idx_cache_path = os.path.join(data_dir, "indices_cache.json")
+        idx_fn = index_fetcher or (lambda sym: fetch_index_series_with_cache(sym, idx_cache_path, range_str="2y"))
         nsei_s = idx_fn("^NSEI")
         mid50_s = idx_fn("^NSEMDCP50")
         u_cfg = params["universe"]

@@ -31,7 +31,8 @@
     "max_zero_range_lock_freq_20d": 0.25,
     "allowed_circuit_bands": ["20", "NO BAND"],
     "tv_broad_scan_min_adv_cr": 12.0,
-    "tv_broad_scan_limit": 450
+    "tv_broad_scan_limit": 1800,
+    "tv_page_size": 900
   },
   "alpha": {
     "method": "EQUAL_RANK",

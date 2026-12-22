@@ -18,6 +18,7 @@ from scripts.v20.state_store import EventStore
 from scripts.v21.data_feeds import (
     REPO_ROOT,
     calc_apex_cnc_friction,
+    check_ist_window,
     fetch_live_eligible_prices_tv,
     fetch_yahoo_quote_fallback,
     load_v21_params,
@@ -35,9 +36,16 @@ def run_moc_execute_v21(
     yahoo_fallback_fetcher: Optional[Callable[[List[str]], Dict[str, Dict[str, float]]]] = None,
     push_sheet: bool = True,
     force: bool = False,
+    now_ist_hhmm: Optional[int] = None,
 ) -> Dict[str, Any]:
     root = base_dir or REPO_ROOT
-    today_iso = date_iso or datetime.now(IST).strftime("%Y-%m-%d")
+    now_ist = datetime.now(IST)
+    today_iso = date_iso or now_ist.strftime("%Y-%m-%d")
+    hhmm = int(now_ist_hhmm) if now_ist_hhmm is not None else int(now_ist.strftime("%H%M"))
+    if not force and now_ist_hhmm is None and date_iso is not None:
+        pass
+    elif not force and not check_ist_window(hhmm, 1518, 1535):
+        return {"status": "OUT_OF_WINDOW_SKIP", "date": today_iso, "phase": "V21_MOC_EXEC", "ist_hhmm": hhmm}
     yyyymmdd = today_iso.replace("-", "")
     params = load_v21_params(os.path.join(root, "config", "v21_params.json"))
 
@@ -54,11 +62,12 @@ def run_moc_execute_v21(
         rebalance_td=int(params["portfolio"]["rebalance_td"]),
     )
 
-    # Fetch live 15:24 prices (broad TV + Yahoo fallback for held)
+    # Fetch live 15:24 prices (paginated broad TV + Yahoo fallback for held)
     u_cfg = params["universe"]
     tv_fn = live_tv_fetcher or (lambda: fetch_live_eligible_prices_tv(
         min_adv_cr=float(u_cfg.get("tv_broad_scan_min_adv_cr", 12.0)),
-        limit=int(u_cfg.get("tv_broad_scan_limit", 450)),
+        limit=int(u_cfg.get("tv_broad_scan_limit", 1800)),
+        page_size=int(u_cfg.get("tv_page_size", 900)),
     ))
     live_prices = tv_fn()
 
@@ -192,12 +201,29 @@ def run_moc_execute_v21(
                     held_now.add(sym)
                     buys_done.append({"symbol": sym, "qty": qty, "entry_price": round(px, 2), "rank": int(cand.get("rank", 0))})
 
-            store.append_event({
-                "event_type": "REBALANCE_EXECUTED",
-                "date": today_iso,
-                "sells": len(sells_done),
-                "buys": len(buys_done),
-            })
+            if queue.get("status") == "VETOED_ALL" and len(buys_done) == 0 and len(held_now) < target_slots:
+                prior_retries = int(state.get("vetoed_all_retries", 0))
+                if prior_retries + 1 >= 3:
+                    store.append_event({
+                        "event_type": "VETOED_ALL_EXHAUSTED",
+                        "date": today_iso,
+                        "sells": len(sells_done),
+                        "retries": prior_retries + 1,
+                    })
+                else:
+                    store.append_event({
+                        "event_type": "VETOED_ALL_RETRY",
+                        "date": today_iso,
+                        "sells": len(sells_done),
+                        "retry_num": prior_retries + 1,
+                    })
+            else:
+                store.append_event({
+                    "event_type": "REBALANCE_EXECUTED",
+                    "date": today_iso,
+                    "sells": len(sells_done),
+                    "buys": len(buys_done),
+                })
 
     store.append_event({"event_type": "PHASE_COMPLETED", "date": today_iso, "phase": "V21_MOC_EXEC", "rebalanced": rebal_executed})
 

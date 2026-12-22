@@ -260,3 +260,22 @@ def test_event_store_materialization_and_idempotency(tmp_path):
     assert reset_state["open_positions"] == []
     assert reset_state["closed_trades_count"] == 0
     assert len(reset_state["archived_closed_trades"]) == 1
+
+
+def test_resolve_rolling_eod_cache_prefers_max_date_over_mtime(tmp_path):
+    """Even when git checkout gives parquet a newer mtime, max DATE wins!"""
+    import time
+    from scripts.v20.data_feeds import resolve_rolling_eod_cache_path
+
+    gz_path = tmp_path / "nse_eod_cache_rolling_1y.csv.gz"
+    pq_path = tmp_path / "nse_eod_rolling.parquet"
+
+    pd.DataFrame([{"DATE": "2026-12-21", "SYMBOL": "TCS", "CLOSE": 4000.0}]).to_csv(gz_path, index=False, compression="gzip")
+    pd.DataFrame([{"DATE": "2026-12-11", "SYMBOL": "TCS", "CLOSE": 3900.0}]).to_parquet(pq_path, index=False)
+
+    now = time.time()
+    os.utime(gz_path, (now - 3600, now - 3600))
+    os.utime(pq_path, (now, now))
+
+    chosen = resolve_rolling_eod_cache_path(str(tmp_path))
+    assert os.path.basename(chosen) == "nse_eod_cache_rolling_1y.csv.gz"

@@ -624,19 +624,37 @@ def project_live_indicators(completed_ind: Dict[str, Any], live_cmp: float) -> D
     return proj
 
 
+def _cache_max_date(path: str) -> str:
+    """Returns the max ISO `DATE` string stored inside a parquet or csv.gz EOD cache."""
+    if not os.path.exists(path):
+        return ""
+    try:
+        if path.endswith(".parquet"):
+            import pyarrow.parquet as pq
+            tbl = pq.read_table(path, columns=["DATE"])
+            vals = tbl.column("DATE").to_pylist()
+            return str(max(v for v in vals if v)) if vals else ""
+        df_d = pd.read_csv(path, usecols=["DATE"], dtype=str)
+        vals = df_d["DATE"].dropna()
+        return str(vals.max()) if not vals.empty else ""
+    except Exception:
+        return ""
+
+
 def resolve_rolling_eod_cache_path(data_dir: str) -> str:
     """
-    Picks the freshest available EOD cache path cleanly:
-    prefers whichever of `nse_eod_cache_rolling_1y.csv.gz` (actions/cache) vs
-    `nse_eod_rolling.parquet` (400d baseline) has a newer mtime, falling back
-    to the local 2020-2026 archive if neither exists.
+    Picks the freshest available EOD cache path by ACTUAL MAX `DATE` inside each file
+    (never `os.path.getmtime`, which `git checkout` resets on committed parquet files!),
+    preferring `nse_eod_cache_rolling_1y.csv.gz` on ties.
     """
     rolling_gz = os.path.join(data_dir, "nse_eod_cache_rolling_1y.csv.gz")
     rolling_pq = os.path.join(data_dir, "nse_eod_rolling.parquet")
     full_gz = os.path.join(data_dir, "nse_eod_cache_2020_2026.csv.gz")
     candidates = [p for p in (rolling_gz, rolling_pq) if os.path.exists(p)]
     if candidates:
-        return max(candidates, key=os.path.getmtime)
+        scored = [(_cache_max_date(p), 1 if p == rolling_gz else 0, p) for p in candidates]
+        scored.sort(reverse=True)
+        return scored[0][2]
     if os.path.exists(full_gz):
         return full_gz
     return rolling_gz

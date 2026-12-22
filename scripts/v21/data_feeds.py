@@ -37,62 +37,129 @@ def load_v21_params(path: Optional[str] = None) -> Dict[str, Any]:
 
 def fetch_live_eligible_prices_tv(
     min_adv_cr: float = 12.0,
-    limit: int = 450,
+    limit: int = 1800,
     client: Optional[HttpClientWithBackoff] = None,
     min_price: float = 100.0,
     max_price: float = 6000.0,
+    page_size: int = 900,
 ) -> Dict[str, Dict[str, Any]]:
     """
-    Single broad TradingView `/india/scan` pulling live `close`, `open`, `high`, `low`,
-    `volume`, `company_name`, and `industry` for the entire liquid NSE equity universe.
-    Returns `{SYMBOL: {"close": ..., "open": ..., "high": ..., "low": ..., "volume": ..., "company_name": ..., "industry": ...}}`.
+    Broad paginated TradingView `/india/scan` (`[0, 900]`, `[900, 1800]`, ...) pulling live
+    prices for ~100% of all eligible >= Rs 15 Cr NSE equities (eliminates the old 450-row blind spot).
     """
     cli = client or HttpClientWithBackoff(timeout=15, max_retries=2)
     min_adv_rs = float(min_adv_cr) * 1e7
-    payload = {
-        "filter": [
-            {"left": "exchange", "operation": "equal", "right": "NSE"},
-            {"left": "Value.Traded", "operation": "greater", "right": 0},
-            {"left": "close", "operation": "in_range", "right": [float(min_price), float(max_price)]},
-        ],
-        "options": {"lang": "en"},
-        "markets": ["india"],
-        "symbols": {"query": {"types": ["stock"]}, "tickers": []},
-        "columns": [
-            "name", "description", "close", "open", "high", "low",
-            "volume", "average_volume_30d_calc", "sector", "industry",
-        ],
-        "sort": {"sortBy": "Value.Traded", "sortOrder": "desc"},
-        "range": [0, int(limit)],
-    }
-    data = cli.post_json("https://scanner.tradingview.com/india/scan", payload)
     out: Dict[str, Dict[str, Any]] = {}
-    for item in data.get("data", []):
-        d = item.get("d", [])
-        if len(d) < 10 or not d[0]:
-            continue
-        sym = str(d[0]).strip().upper()
-        close_px = float(d[2]) if d[2] is not None else 0.0
-        if close_px <= 0:
-            continue
-        avg_vol30 = float(d[7]) if d[7] is not None else 0.0
-        adv_rs = avg_vol30 * close_px
-        if adv_rs < min_adv_rs and len(out) >= 200:
-            # Allow slightly lower live ADV for borderline >=15Cr stocks, still capture top 200+
-            continue
-        out[sym] = {
-            "symbol": sym,
-            "company_name": str(d[1] or sym).strip(),
-            "close": close_px,
-            "open": float(d[3]) if d[3] is not None else close_px,
-            "high": float(d[4]) if d[4] is not None else close_px,
-            "low": float(d[5]) if d[5] is not None else close_px,
-            "volume": float(d[6]) if d[6] is not None else 0.0,
-            "adv30_est_cr": adv_rs / 1e7,
-            "sector": str(d[8] or "").strip(),
-            "industry": str(d[9] or "").strip(),
+    start = 0
+    step = max(100, min(int(page_size), int(limit)))
+    max_rows = int(limit)
+
+    while start < max_rows:
+        end = min(start + step, max_rows)
+        payload = {
+            "filter": [
+                {"left": "exchange", "operation": "equal", "right": "NSE"},
+                {"left": "Value.Traded", "operation": "greater", "right": 0},
+                {"left": "close", "operation": "in_range", "right": [float(min_price), float(max_price)]},
+            ],
+            "options": {"lang": "en"},
+            "markets": ["india"],
+            "symbols": {"query": {"types": ["stock"]}, "tickers": []},
+            "columns": [
+                "name", "description", "close", "open", "high", "low",
+                "volume", "average_volume_30d_calc", "sector", "industry",
+            ],
+            "sort": {"sortBy": "Value.Traded", "sortOrder": "desc"},
+            "range": [start, end],
         }
+        data = cli.post_json("https://scanner.tradingview.com/india/scan", payload)
+        rows = data.get("data", []) or []
+        total_cnt = int(data.get("totalCount") or 0)
+        if not rows:
+            break
+        for item in rows:
+            d = item.get("d", [])
+            if len(d) < 10 or not d[0]:
+                continue
+            sym = str(d[0]).strip().upper()
+            close_px = float(d[2]) if d[2] is not None else 0.0
+            if close_px <= 0:
+                continue
+            avg_vol30 = float(d[7]) if d[7] is not None else 0.0
+            adv_rs = avg_vol30 * close_px
+            if adv_rs < min_adv_rs:
+                continue
+            out[sym] = {
+                "symbol": sym,
+                "company_name": str(d[1] or sym).strip(),
+                "close": close_px,
+                "open": float(d[3]) if d[3] is not None else close_px,
+                "high": float(d[4]) if d[4] is not None else close_px,
+                "low": float(d[5]) if d[5] is not None else close_px,
+                "volume": float(d[6]) if d[6] is not None else 0.0,
+                "adv30_est_cr": adv_rs / 1e7,
+                "sector": str(d[8] or "").strip(),
+                "industry": str(d[9] or "").strip(),
+            }
+        start = end
+        if total_cnt > 0 and start >= total_cnt:
+            break
+        if len(rows) < (end - (start - step)):
+            break
     return out
+
+
+def load_indices_cache(cache_path: str) -> Dict[str, Dict[str, float]]:
+    if os.path.exists(cache_path):
+        try:
+            with open(cache_path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return {}
+    return {}
+
+
+def save_indices_cache(cache_path: str, data: Dict[str, pd.Series]) -> None:
+    existing = load_indices_cache(cache_path)
+    for sym, ser in data.items():
+        if ser is not None and not ser.empty:
+            merged = dict(existing.get(sym, {}))
+            for k, v in ser.items():
+                if np.isfinite(float(v)):
+                    merged[str(k)] = round(float(v), 4)
+            # Keep last 600 trading days
+            keys = sorted(merged.keys())[-600:]
+            existing[sym] = {k: merged[k] for k in keys}
+    os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+    with open(cache_path, "w", encoding="utf-8") as f:
+        json.dump(existing, f, indent=2, sort_keys=True)
+
+
+def fetch_index_series_with_cache(
+    symbol: str,
+    cache_path: str,
+    range_str: str = "2y",
+    client: Optional[HttpClientWithBackoff] = None,
+) -> pd.Series:
+    """Fetches `^NSEI` / `^NSEMDCP50` live from Yahoo and falls back to `data/indices_cache.json` on failure."""
+    try:
+        ser = fetch_index_series_yahoo(symbol, range_str=range_str, client=client)
+        if not ser.empty:
+            save_indices_cache(cache_path, {symbol: ser})
+            return ser
+    except Exception:
+        pass
+    cached = load_indices_cache(cache_path).get(symbol, {})
+    return pd.Series(cached, dtype=np.float64).sort_index() if cached else pd.Series(dtype=np.float64)
+
+
+def check_ist_window(
+    now_ist_hhmm: int,
+    start_hhmm: int,
+    end_hhmm: int,
+) -> bool:
+    """Returns True iff `start_hhmm <= now_ist_hhmm <= end_hhmm` (e.g. 1455..1522 IST)."""
+    return int(start_hhmm) <= int(now_ist_hhmm) <= int(end_hhmm)
 
 
 def fetch_yahoo_quote_fallback(

@@ -31,7 +31,8 @@ from scripts.v21.apex_engine import (
 from scripts.v21.data_feeds import (
     REPO_ROOT,
     build_panel_from_eod_df,
-    fetch_index_series_yahoo,
+    check_ist_window,
+    fetch_index_series_with_cache,
     fetch_live_eligible_prices_tv,
     fetch_yahoo_quote_fallback,
     load_or_build_eod_cache,
@@ -53,9 +54,17 @@ def run_pre_moc_v21(
     dry_run: bool = False,
     force: bool = False,
     api_keys: Optional[List[str]] = None,
+    now_ist_hhmm: Optional[int] = None,
 ) -> Dict[str, Any]:
     root = base_dir or REPO_ROOT
-    today_iso = date_iso or datetime.now(IST).strftime("%Y-%m-%d")
+    now_ist = datetime.now(IST)
+    today_iso = date_iso or now_ist.strftime("%Y-%m-%d")
+    hhmm = int(now_ist_hhmm) if now_ist_hhmm is not None else int(now_ist.strftime("%H%M"))
+    if not dry_run and not force and now_ist_hhmm is None and date_iso is not None:
+        # Backtest/chaos caller explicitly passed date_iso -> allow directly
+        pass
+    elif not dry_run and not force and not check_ist_window(hhmm, 1455, 1522):
+        return {"status": "OUT_OF_WINDOW_SKIP", "date": today_iso, "phase": "V21_PRE_MOC", "ist_hhmm": hhmm, "llm_calls_made": 0}
     yyyymmdd = today_iso.replace("-", "")
     params = load_v21_params(os.path.join(root, "config", "v21_params.json"))
 
@@ -99,11 +108,12 @@ def run_pre_moc_v21(
     eod_df = load_or_build_eod_cache(eod_path)
     lagged_df = eod_df[eod_df["DATE"] < today_iso].copy()
 
-    # Fetch broad live prices across entire eligible universe
+    # Fetch broad live prices across entire eligible universe (paginated [0,900] + [900,1800])
     u_cfg = params["universe"]
     tv_fn = live_tv_fetcher or (lambda: fetch_live_eligible_prices_tv(
         min_adv_cr=float(u_cfg.get("tv_broad_scan_min_adv_cr", 12.0)),
-        limit=int(u_cfg.get("tv_broad_scan_limit", 450)),
+        limit=int(u_cfg.get("tv_broad_scan_limit", 1800)),
+        page_size=int(u_cfg.get("tv_page_size", 900)),
     ))
     live_prices = tv_fn()
 
@@ -116,7 +126,8 @@ def run_pre_moc_v21(
         for s, q in fb_quotes.items():
             live_prices[s] = {"symbol": s, "company_name": s, "industry": "", **q}
 
-    idx_fn = index_fetcher or (lambda sym: fetch_index_series_yahoo(sym, range_str="2y"))
+    idx_cache_path = os.path.join(data_dir, "indices_cache.json")
+    idx_fn = index_fetcher or (lambda sym: fetch_index_series_with_cache(sym, idx_cache_path, range_str="2y"))
     nsei_s = idx_fn("^NSEI")
     mid50_s = idx_fn("^NSEMDCP50")
 
@@ -169,16 +180,28 @@ def run_pre_moc_v21(
         ]
         uw_call = underwriter_fn or run_underwriter_pipeline
         prec = summarize_veto_precision_30d(events, today_iso)
-        llm_res = uw_call(
-            open_holdings=state["open_positions"],
-            open_slots_available=plan["needed_slots"],
-            regime_state=snapshot["regime_tier"],
-            finalists=uw_finalists,
-            nse_bse_alerts={},
-            veto_precision_summary=prec,
-            api_keys=keys,
-            max_wall_clock_seconds=float(params["underwriter"]["max_wall_clock_seconds"]),
-        )
+        try:
+            llm_res = uw_call(
+                open_holdings=state["open_positions"],
+                open_slots_available=plan["needed_slots"],
+                regime_state=snapshot["regime_tier"],
+                finalists=uw_finalists,
+                nse_bse_alerts={},
+                veto_precision_summary=prec,
+                api_keys=keys,
+                max_wall_clock_seconds=float(params["underwriter"]["max_wall_clock_seconds"]),
+            )
+        except Exception as exc:
+            warn_txt = f"UNDERWRITER_FALLBACK_ERROR: {str(exc)[:180]}"
+            store.append_event({"event_type": "WARNING", "date": today_iso, "message": warn_txt})
+            llm_res = {
+                "llm_calls_made": 0,
+                "status": "UNDERWRITER_FALLBACK_APPROVE",
+                "approvedSymbols": [c["symbol"] for c in buy_cands],
+                "vetoedEntries": [],
+                "overrides": [],
+                "error": str(exc)[:300],
+            }
     elif dry_run:
         llm_res["status"] = "DRY_RUN_NO_LLM"
 
