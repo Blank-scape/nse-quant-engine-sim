@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-22 13:44:06",
+  "updated_at": "2026-12-23 13:30:54",
   "whitelist": {
     "20MICRONS": {
       "series": "EQ",
@@ -307,11 +307,6 @@
       "remarks": "-"
     },
     "AGI": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "AGIIL": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -637,6 +632,11 @@
       "remarks": "-"
     },
     "APOLSINHOT": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
+    "APPLCONTNR": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -1912,11 +1912,6 @@
       "remarks": "-"
     },
     "COMPUSOFT": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "COMSYN": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -3736,11 +3731,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "HUBTOWN": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "HUDCO": {
       "series": "EQ",
       "band": "20",
@@ -5281,11 +5271,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "MANAKCOAT": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "MANALIPETC": {
       "series": "EQ",
       "band": "20",
@@ -5372,11 +5357,6 @@
       "remarks": "-"
     },
     "MARKSANS": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "MARSONS": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -5571,11 +5551,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "MIRZAINT": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "MITCON": {
       "series": "EQ",
       "band": "20",
@@ -5681,11 +5656,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "MOMSBELIEF": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "MONARCH": {
       "series": "EQ",
       "band": "20",
@@ -5707,11 +5677,6 @@
       "remarks": "-"
     },
     "MOSCHIP": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "MOTISONS": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -5872,11 +5837,6 @@
       "remarks": "-"
     },
     "NAHARSPING": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "NARMADA": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -7066,11 +7026,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "RATNAVEER": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "RAYMONDLSL": {
       "series": "EQ",
       "band": "20",
@@ -7447,11 +7402,6 @@
       "remarks": "-"
     },
     "SAHYADRI": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "SAICAPI": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -8461,11 +8411,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "SUNSHINE": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "SUNTECK": {
       "series": "EQ",
       "band": "20",
@@ -9122,6 +9067,11 @@
       "remarks": "-"
     },
     "UGROCAP": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
+    "UJINPHARMA": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -10387,6 +10337,11 @@
       "remarks": "-"
     },
     "DATAPATTNS": {
+      "series": "EQ",
+      "band": "NO BAND",
+      "remarks": "-"
+    },
+    "DEFENCBEES": {
       "series": "EQ",
       "band": "NO BAND",
       "remarks": "-"
@@ -12865,6 +12820,7 @@
     "ARCHIES": "INE731A01020",
     "ARCIL": "INE148G01016",
     "ARCL": "INE372M01010",
+    "ARCOTECH": "INE574I01035",
     "ARDEE": "INE0XNF01022",
     "ARE&M": "INE885A01032",
     "ARFIN": "INE784R01023",
@@ -13069,7 +13025,7 @@
     "BORORENEW": "INE666D01022",
     "BOROSCI": "INE02L001032",
     "BOSCH-HCIL": "INE782A01015",
-    "BOSCHLTD": "INE323A01026",
+    "BOSCHLTD": "INE323A01034",
     "BPCL": "INE029A01011",
     "BPL": "INE110A01019",
     "BPLPHARMA": "INE365Y01019",
@@ -13270,7 +13226,6 @@
     "DIGIDRIVE": "INE0PSC01024",
     "DIGISPICE": "INE927C01020",
     "DIGITIDE": "INE0U4701011",
-    "DIGJAMLMTD": "INE731U01028",
     "DISAQ": "INE131C01011",
     "DISHTV": "INE836F01026",
     "DIVGIITTS": "INE753U01022",
@@ -14015,7 +13970,6 @@
     "MAMATA": "INE0TO701015",
     "MANAKALUCO": "INE859Q01017",
     "MANAKCOAT": "INE830Q01018",
-    "MANAKSIA": "INE015D01022",
     "MANAKSTEEL": "INE824Q01011",
     "MANALIPETC": "INE201A01024",
     "MANAPPURAM": "INE522D01027",
@@ -14118,6 +14072,7 @@
     "MONARCH": "INE903D01011",
     "MONEYBOXX": "INE296Q01012",
     "MONEYVIEW": "INE0PTN01011",
+    "MONOMARK": "INE1WHW01011",
     "MONTECARLO": "INE950M01013",
     "MOSCHIP": "INE935B01025",
     "MOTHERSON": "INE775A01035",
@@ -14690,6 +14645,7 @@
     "SIL": "INE173A01025",
     "SILGO": "INE01II01013",
     "SILINV": "INE923A01015",
+    "SILLVERTON": "INE1C2101020",
     "SILVERTUC": "INE625X01026",
     "SIMPLEXINF": "INE059B01024",
     "SIMPLXREA": "INE167H01014",
@@ -14827,6 +14783,7 @@
     "SUVIDHAA": "INE018401013",
     "SUYOG": "INE442P01014",
     "SUZLON": "INE040H01021",
+    "SVATANTRA": "INE00MX01016",
     "SVGLOBAL": "INE159L01013",
     "SVLL": "INE00CE01017",
     "SVPGLOB": "INE308E01029",
@@ -15599,7 +15556,7 @@
     "BOSCHLTD": {
       "industry": "Automobile and Auto Components",
       "company_name": "Bosch Ltd.",
-      "isin": "INE323A01026"
+      "isin": "INE323A01034"
     },
     "FIRSTCRY": {
       "industry": "Consumer Services",

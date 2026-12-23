@@ -103,3 +103,23 @@
 {"adv30_cr": 64.16, "buy_friction": 16.6, "company_name": "Alembic Pharmaceuticals Limited", "date": "2026-12-23", "entry_price": 1199.4, "entry_rank": 9, "entry_score": 0.867967, "event_type": "TRADE_OPEN", "friction_breakdown": {"brokerage": 0.0, "dp_charges": 0.0, "exch_stamp_sebi": 1.74, "gst": 0.05, "mtf_interest": 0.0, "slippage": 4.8, "stt": 10.0}, "last_close": 1199.4, "qty": 8, "sim_fill_1524": 1199.4, "symbol": "APLLTD", "trade_id": "V21_20261223_APLLTD"}
 {"buys": 8, "date": "2026-12-23", "event_type": "REBALANCE_EXECUTED", "sells": 0}
 {"date": "2026-12-23", "event_type": "PHASE_COMPLETED", "phase": "V21_MOC_EXEC", "rebalanced": true}
+{"date": "2026-12-23", "drift_bps": 13.42, "event_type": "EXECUTION_DRIFT_AUDIT", "official_bhavcopy_close": 410.5, "sim_fill_1524": 409.95, "symbol": "ETERNAL"}
+{"date": "2026-12-23", "drift_bps": -76.43, "event_type": "EXECUTION_DRIFT_AUDIT", "official_bhavcopy_close": 1999.6, "sim_fill_1524": 2015.0, "symbol": "RPEL"}
+{"date": "2026-12-23", "drift_bps": -9.53, "event_type": "EXECUTION_DRIFT_AUDIT", "official_bhavcopy_close": 576.35, "sim_fill_1524": 576.9, "symbol": "HONASA"}
+{"date": "2026-12-23", "drift_bps": -21.12, "event_type": "EXECUTION_DRIFT_AUDIT", "official_bhavcopy_close": 3355.4, "sim_fill_1524": 3362.5, "symbol": "GLAND"}
+{"date": "2026-12-23", "drift_bps": -8.27, "event_type": "EXECUTION_DRIFT_AUDIT", "official_bhavcopy_close": 724.65, "sim_fill_1524": 725.25, "symbol": "INDGN"}
+{"date": "2026-12-23", "drift_bps": -26.53, "event_type": "EXECUTION_DRIFT_AUDIT", "official_bhavcopy_close": 2217.9, "sim_fill_1524": 2223.8, "symbol": "SAILIFE"}
+{"date": "2026-12-23", "drift_bps": 49.28, "event_type": "EXECUTION_DRIFT_AUDIT", "official_bhavcopy_close": 978.8, "sim_fill_1524": 974.0, "symbol": "SONACOMS"}
+{"date": "2026-12-23", "drift_bps": -4.17, "event_type": "EXECUTION_DRIFT_AUDIT", "official_bhavcopy_close": 1198.9, "sim_fill_1524": 1199.4, "symbol": "APLLTD"}
+{"date": "2026-12-23", "event_type": "POSITION_UPDATE", "last_close": 1198.9, "symbol": "APLLTD", "trade_id": "V21_20261223_APLLTD"}
+{"date": "2026-12-23", "event_type": "POSITION_UPDATE", "last_close": 410.5, "symbol": "ETERNAL", "trade_id": "V21_20261223_ETERNAL"}
+{"date": "2026-12-23", "event_type": "POSITION_UPDATE", "last_close": 3355.4, "symbol": "GLAND", "trade_id": "V21_20261223_GLAND"}
+{"date": "2026-12-23", "event_type": "POSITION_UPDATE", "last_close": 576.35, "symbol": "HONASA", "trade_id": "V21_20261223_HONASA"}
+{"date": "2026-12-23", "event_type": "POSITION_UPDATE", "last_close": 724.65, "symbol": "INDGN", "trade_id": "V21_20261223_INDGN"}
+{"date": "2026-12-23", "event_type": "POSITION_UPDATE", "last_close": 1999.6, "symbol": "RPEL", "trade_id": "V21_20261223_RPEL"}
+{"date": "2026-12-23", "event_type": "POSITION_UPDATE", "last_close": 2217.9, "symbol": "SAILIFE", "trade_id": "V21_20261223_SAILIFE"}
+{"date": "2026-12-23", "event_type": "POSITION_UPDATE", "last_close": 978.8, "symbol": "SONACOMS", "trade_id": "V21_20261223_SONACOMS"}
+{"amount_rs": 7.17, "date": "2026-12-23", "event_type": "LIQUIDBEES_YIELD", "idle_cash": 27801.25}
+{"breadth200_pct": 51.36, "breadth50_pct": 46.01, "cont_scale": 0.822, "date": "2026-12-23", "event_type": "REGIME_UPDATE", "regime_tier": "RISK_ON"}
+{"date": "2026-12-23", "event_type": "EOD_DAY_TICK", "was_rebalance_day": true}
+{"date": "2026-12-23", "event_type": "PHASE_COMPLETED", "phase": "V21_EOD_AUDIT"}
