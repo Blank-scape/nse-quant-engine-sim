@@ -92,3 +92,4 @@
 {"classification": "NEUTRAL", "close_at_horizon": 636.65, "cmp_at_veto": 624.9, "event_type": "VETO_COUNTERFACTUAL_SCORED", "fwd_ret_pct": 1.88, "horizon": "T+5", "scored_date": "2026-12-22", "symbol": "STARHEALTH", "veto_date": "2026-12-08", "veto_id": "v19-2026-12-08-STARHEALTH", "veto_reason": "LOWER_HIGHS_BEARISH tape structure in a lagging NIFTY_BANK sector (+0.15%)"}
 {"date": "2026-12-22", "event_type": "EOD_DAY_TICK", "was_rebalance_day": false}
 {"date": "2026-12-22", "event_type": "PHASE_COMPLETED", "phase": "V21_EOD_AUDIT"}
+{"date": "2026-12-23", "event_type": "PHASE_COMPLETED", "phase": "V21_PRE_MOC", "status": "READY"}

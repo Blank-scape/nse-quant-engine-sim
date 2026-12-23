@@ -1,0 +1,287 @@
+{
+  "version": "v21.0-APEX-CORE",
+  "date": "2026-12-23",
+  "status": "READY",
+  "regime_tier": "CAUTION",
+  "regime_date": "2026-12-22",
+  "cont_scale": 0.795,
+  "breadth50_pct": 42.86,
+  "breadth200_pct": 49.68,
+  "target_slots": 8,
+  "needed_slots": 8,
+  "eligible_count": 629,
+  "scored_count": 568,
+  "live_tv_count": 773,
+  "planned_exits": [],
+  "buy_candidates": [
+    {
+      "rank": 2,
+      "symbol": "ETERNAL",
+      "score": 0.903505,
+      "close": 409.7,
+      "ema50": 363.96,
+      "above_ema50": true,
+      "adv30_cr": 883.26,
+      "whitelist_ok": true,
+      "earnings_ok": true,
+      "pillars": {
+        "Vol_Adj_Mom_12M": 0.7747,
+        "Pct_From_52W_High": 0.9904,
+        "Inst_Delivery_Conviction": 0.9809,
+        "Deliv_Pct_20D": 0.8392,
+        "Idio_Mom_6M": 0.9323
+      }
+    },
+    {
+      "rank": 3,
+      "symbol": "RPEL",
+      "score": 0.891403,
+      "close": 2001.8,
+      "ema50": 1702.31,
+      "above_ema50": true,
+      "adv30_cr": 22.82,
+      "whitelist_ok": true,
+      "earnings_ok": true,
+      "pillars": {
+        "Vol_Adj_Mom_12M": 0.9168,
+        "Pct_From_52W_High": 0.9315,
+        "Inst_Delivery_Conviction": 0.9841,
+        "Deliv_Pct_20D": 0.6449,
+        "Idio_Mom_6M": 0.9797
+      }
+    },
+    {
+      "rank": 4,
+      "symbol": "HONASA",
+      "score": 0.890695,
+      "close": 576.85,
+      "ema50": 548.92,
+      "above_ema50": true,
+      "adv30_cr": 91.22,
+      "whitelist_ok": true,
+      "earnings_ok": true,
+      "pillars": {
+        "Vol_Adj_Mom_12M": 0.9653,
+        "Pct_From_52W_High": 0.8742,
+        "Inst_Delivery_Conviction": 0.9443,
+        "Deliv_Pct_20D": 0.8439,
+        "Idio_Mom_6M": 0.8257
+      }
+    },
+    {
+      "rank": 5,
+      "symbol": "GLAND",
+      "score": 0.883478,
+      "close": 3348.8,
+      "ema50": 3234.02,
+      "above_ema50": true,
+      "adv30_cr": 118.38,
+      "whitelist_ok": true,
+      "earnings_ok": true,
+      "pillars": {
+        "Vol_Adj_Mom_12M": 0.9792,
+        "Pct_From_52W_High": 0.8567,
+        "Inst_Delivery_Conviction": 0.8392,
+        "Deliv_Pct_20D": 0.8185,
+        "Idio_Mom_6M": 0.9239
+      }
+    },
+    {
+      "rank": 6,
+      "symbol": "INDGN",
+      "score": 0.87517,
+      "close": 721.9,
+      "ema50": 655.43,
+      "above_ema50": true,
+      "adv30_cr": 47.54,
+      "whitelist_ok": true,
+      "earnings_ok": true,
+      "pillars": {
+        "Vol_Adj_Mom_12M": 0.714,
+        "Pct_From_52W_High": 0.9968,
+        "Inst_Delivery_Conviction": 0.8965,
+        "Deliv_Pct_20D": 0.8869,
+        "Idio_Mom_6M": 0.8816
+      }
+    },
+    {
+      "rank": 7,
+      "symbol": "SAILIFE",
+      "score": 0.874128,
+      "close": 2196.0,
+      "ema50": 1841.34,
+      "above_ema50": true,
+      "adv30_cr": 296.1,
+      "whitelist_ok": true,
+      "earnings_ok": true,
+      "pillars": {
+        "Vol_Adj_Mom_12M": 0.9757,
+        "Pct_From_52W_High": 0.9952,
+        "Inst_Delivery_Conviction": 0.9745,
+        "Deliv_Pct_20D": 0.4522,
+        "Idio_Mom_6M": 0.9729
+      }
+    },
+    {
+      "rank": 8,
+      "symbol": "SONACOMS",
+      "score": 0.872084,
+      "close": 972.9,
+      "ema50": 900.02,
+      "above_ema50": true,
+      "adv30_cr": 182.08,
+      "whitelist_ok": true,
+      "earnings_ok": true,
+      "pillars": {
+        "Vol_Adj_Mom_12M": 0.9688,
+        "Pct_From_52W_High": 0.957,
+        "Inst_Delivery_Conviction": 0.7277,
+        "Deliv_Pct_20D": 0.7627,
+        "Idio_Mom_6M": 0.9442
+      }
+    },
+    {
+      "rank": 9,
+      "symbol": "APLLTD",
+      "score": 0.867967,
+      "close": 1194.8,
+      "ema50": 1065.71,
+      "above_ema50": true,
+      "adv30_cr": 64.16,
+      "whitelist_ok": true,
+      "earnings_ok": true,
+      "pillars": {
+        "Vol_Adj_Mom_12M": 0.5806,
+        "Pct_From_52W_High": 0.992,
+        "Inst_Delivery_Conviction": 0.9586,
+        "Deliv_Pct_20D": 0.922,
+        "Idio_Mom_6M": 0.8866
+      }
+    },
+    {
+      "rank": 11,
+      "symbol": "LENSKART",
+      "score": 0.860257,
+      "close": 714.6,
+      "ema50": 713.24,
+      "above_ema50": true,
+      "adv30_cr": 438.36,
+      "whitelist_ok": true,
+      "earnings_ok": true,
+      "pillars": {
+        "Vol_Adj_Mom_12M": 0.9809,
+        "Pct_From_52W_High": 0.7834,
+        "Inst_Delivery_Conviction": 0.7086,
+        "Deliv_Pct_20D": 0.9586,
+        "Idio_Mom_6M": 0.8697
+      }
+    },
+    {
+      "rank": 12,
+      "symbol": "ALIVUS",
+      "score": 0.857403,
+      "close": 1516.6,
+      "ema50": 1486.2,
+      "above_ema50": true,
+      "adv30_cr": 54.61,
+      "whitelist_ok": true,
+      "earnings_ok": true,
+      "pillars": {
+        "Vol_Adj_Mom_12M": 0.9376,
+        "Pct_From_52W_High": 0.742,
+        "Inst_Delivery_Conviction": 0.8662,
+        "Deliv_Pct_20D": 0.8917,
+        "Idio_Mom_6M": 0.8494
+      }
+    },
+    {
+      "rank": 13,
+      "symbol": "NYKAA",
+      "score": 0.8571,
+      "close": 373.3,
+      "ema50": 361.84,
+      "above_ema50": true,
+      "adv30_cr": 205.53,
+      "whitelist_ok": true,
+      "earnings_ok": true,
+      "pillars": {
+        "Vol_Adj_Mom_12M": 0.8821,
+        "Pct_From_52W_High": 0.8869,
+        "Inst_Delivery_Conviction": 0.8169,
+        "Deliv_Pct_20D": 0.8535,
+        "Idio_Mom_6M": 0.846
+      }
+    },
+    {
+      "rank": 15,
+      "symbol": "GLENMARK",
+      "score": 0.841831,
+      "close": 3328.3,
+      "ema50": 2889.85,
+      "above_ema50": true,
+      "adv30_cr": 271.47,
+      "whitelist_ok": true,
+      "earnings_ok": true,
+      "pillars": {
+        "Vol_Adj_Mom_12M": 0.8648,
+        "Pct_From_52W_High": 0.9857,
+        "Inst_Delivery_Conviction": 0.949,
+        "Deliv_Pct_20D": 0.5111,
+        "Idio_Mom_6M": 0.8985
+      }
+    }
+  ],
+  "underwriter_verdicts": {
+    "ETERNAL": {
+      "verdict": "APPROVE",
+      "verifiableRedFlags": []
+    },
+    "RPEL": {
+      "verdict": "APPROVE",
+      "verifiableRedFlags": []
+    },
+    "HONASA": {
+      "verdict": "APPROVE",
+      "verifiableRedFlags": []
+    },
+    "GLAND": {
+      "verdict": "APPROVE",
+      "verifiableRedFlags": []
+    },
+    "INDGN": {
+      "verdict": "APPROVE",
+      "verifiableRedFlags": []
+    },
+    "SAILIFE": {
+      "verdict": "APPROVE",
+      "verifiableRedFlags": []
+    },
+    "SONACOMS": {
+      "verdict": "APPROVE",
+      "verifiableRedFlags": []
+    },
+    "APLLTD": {
+      "verdict": "APPROVE",
+      "verifiableRedFlags": []
+    },
+    "LENSKART": {
+      "verdict": "APPROVE",
+      "verifiableRedFlags": []
+    },
+    "ALIVUS": {
+      "verdict": "APPROVE",
+      "verifiableRedFlags": []
+    },
+    "NYKAA": {
+      "verdict": "APPROVE",
+      "verifiableRedFlags": []
+    },
+    "GLENMARK": {
+      "verdict": "APPROVE",
+      "verifiableRedFlags": []
+    }
+  },
+  "vetoed_symbols": [],
+  "llm_calls_made": 22,
+  "underwriter_status": "APPROVED_SET"
+}
