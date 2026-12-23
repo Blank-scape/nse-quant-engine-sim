@@ -1,6 +1,6 @@
 {
   "version": "v21.0-APEX-CORE",
-  "generated_at_ist": "2026-12-22 19:14:41 IST",
+  "generated_at_ist": "2026-12-23 15:24:49 IST",
   "banner_severity": "OK",
   "tabs": {
     "Portfolio_Dashboard": [
@@ -15,7 +15,7 @@
         "",
         "",
         "Updated",
-        "2026-12-22 19:14:41 IST"
+        "2026-12-23 15:24:49 IST"
       ],
       [
         "5-Pillar EQUAL_RANK \u2022 Continuous Breadth/Trend Scaler (79.5%) \u2022 20-TD Rebalance \u2022 6.5% LiquidBees Yield \u2022 Strict <= T-1 Signals",
@@ -48,16 +48,16 @@
       ],
       [
         100000.0,
-        100025.79,
+        99891.0,
         25.79,
         25.79,
         0.0,
-        0.0,
-        0.03,
+        134.79,
+        -0.11,
         0,
         0.0,
-        0,
-        0.0
+        20,
+        72.17
       ],
       [
         "Feed / Audit Note",
@@ -105,14 +105,14 @@
         "Open Slots / Cap",
         "",
         "",
-        "0 / 10",
+        "8 / 10",
         "Cash (LiquidBees)",
         "",
         "",
-        100025.79,
+        27801.25,
         "Invested Value",
         "",
-        0.0
+        72089.75
       ],
       [
         "NSE-500 > 50-EMA %",
@@ -125,7 +125,7 @@
         49.68,
         "Drawdown from HWM %",
         "",
-        0.0
+        0.11
       ],
       [
         "3. ZERODHA 2026 CNC STATUTORY FRICTION BREAKDOWN (ZERO MTF INTEREST)"
@@ -163,8 +163,8 @@
         "",
         "",
         "",
-        0.0,
-        0.0,
+        73.0,
+        54.2,
         "VERIFIED",
         "",
         ""
@@ -176,8 +176,8 @@
         "",
         "",
         "",
-        0.0,
-        0.0,
+        13.09,
+        9.7,
         "VERIFIED",
         "",
         ""
@@ -189,8 +189,8 @@
         "",
         "",
         "",
-        0.0,
-        0.0,
+        0.42,
+        0.3,
         "VERIFIED",
         "",
         ""
@@ -215,8 +215,8 @@
         "",
         "",
         "",
-        0.0,
-        0.0,
+        48.28,
+        35.8,
         "VERIFIED",
         "",
         ""
@@ -228,8 +228,8 @@
         "",
         "",
         "",
-        0.0,
-        0.0,
+        134.79,
+        100.0,
         "RECONCILED",
         "",
         ""
@@ -242,6 +242,24 @@
         "Event / Phase",
         "Status",
         "Details"
+      ],
+      [
+        "2026-12-23",
+        "PHASE_COMPLETED",
+        "OK",
+        "phase=V21_MOC_EXEC status=OK"
+      ],
+      [
+        "2026-12-23",
+        "REBALANCE_EXECUTED",
+        "OK",
+        "sells=0 buys=8"
+      ],
+      [
+        "2026-12-23",
+        "PHASE_COMPLETED",
+        "READY",
+        "phase=V21_PRE_MOC status=READY"
       ],
       [
         "2026-12-22",
@@ -267,7 +285,7 @@
         "ACTIVE PURE-INE* CNC POSITIONS (v21.0 APEX-CORE)"
       ],
       [
-        "Slots Active: 0 / 10 | Deployed: 0.0% | Idle Cash (LiquidBees 6.5%): Rs 100,025.79 | Next Rebalance: 0 TD"
+        "Slots Active: 8 / 10 | Deployed: 72.17% | Idle Cash (LiquidBees 6.5%): Rs 27,801.25 | Next Rebalance: 20 TD"
       ],
       [
         "Trade_ID",
@@ -281,6 +299,110 @@
         "Unrealized_%",
         "Entry_Rank",
         "Status"
+      ],
+      [
+        "V21_20261223_APLLTD",
+        "2026-12-23",
+        "APLLTD",
+        8,
+        1199.4,
+        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C4, \"price\"), 1199.4)",
+        9595.2,
+        0.0,
+        0.0,
+        9,
+        "ACTIVE_CNC"
+      ],
+      [
+        "V21_20261223_ETERNAL",
+        "2026-12-23",
+        "ETERNAL",
+        24,
+        409.95,
+        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C5, \"price\"), 409.95)",
+        9838.8,
+        0.0,
+        0.0,
+        2,
+        "ACTIVE_CNC"
+      ],
+      [
+        "V21_20261223_GLAND",
+        "2026-12-23",
+        "GLAND",
+        2,
+        3362.5,
+        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C6, \"price\"), 3362.5)",
+        6725.0,
+        0.0,
+        0.0,
+        5,
+        "ACTIVE_CNC"
+      ],
+      [
+        "V21_20261223_HONASA",
+        "2026-12-23",
+        "HONASA",
+        17,
+        576.9,
+        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C7, \"price\"), 576.9)",
+        9807.3,
+        0.0,
+        0.0,
+        4,
+        "ACTIVE_CNC"
+      ],
+      [
+        "V21_20261223_INDGN",
+        "2026-12-23",
+        "INDGN",
+        13,
+        725.25,
+        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C8, \"price\"), 725.25)",
+        9428.25,
+        0.0,
+        0.0,
+        6,
+        "ACTIVE_CNC"
+      ],
+      [
+        "V21_20261223_RPEL",
+        "2026-12-23",
+        "RPEL",
+        4,
+        2015.0,
+        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C9, \"price\"), 2015.0)",
+        8060.0,
+        0.0,
+        0.0,
+        3,
+        "ACTIVE_CNC"
+      ],
+      [
+        "V21_20261223_SAILIFE",
+        "2026-12-23",
+        "SAILIFE",
+        4,
+        2223.8,
+        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C10, \"price\"), 2223.8)",
+        8895.2,
+        0.0,
+        0.0,
+        7,
+        "ACTIVE_CNC"
+      ],
+      [
+        "V21_20261223_SONACOMS",
+        "2026-12-23",
+        "SONACOMS",
+        10,
+        974.0,
+        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C11, \"price\"), 974.0)",
+        9740.0,
+        0.0,
+        0.0,
+        8,
+        "ACTIVE_CNC"
       ]
     ],
     "Audited_Ledger_and_Friction": [
@@ -288,7 +410,7 @@
         "AUDITED CLOSED TRADE LEDGER (v21.0 APEX-CORE + ARCHIVED v19/v20 MEMORY)"
       ],
       [
-        "v21 Closed: 0 | Archived v19/v20: 8 | v21 Realized P&L (incl. LiquidBees): Rs 25.79 | Total Friction: Rs 0.00"
+        "v21 Closed: 0 | Archived v19/v20: 8 | v21 Realized P&L (incl. LiquidBees): Rs 25.79 | Total Friction: Rs 134.79"
       ],
       [
         "Trade_ID",
@@ -413,7 +535,7 @@
         "OPPORTUNITY ROTATION MATRIX (EQUAL_RANK 5-PILLAR PURE INE*)"
       ],
       [
-        "Queue Date: N/A | Rebalance Status: IDLE | Days Until Next Rebalance: 0 | Universe Scored: 0"
+        "Queue Date: 2026-12-23 | Rebalance Status: READY | Days Until Next Rebalance: 20 | Universe Scored: 568"
       ],
       [
         "Rank",
@@ -425,6 +547,138 @@
         "ADV30_Cr",
         "Underwriter_Verdict",
         "Red_Flags"
+      ],
+      [
+        2,
+        "ETERNAL",
+        0.903505,
+        409.7,
+        363.96,
+        "YES",
+        883.26,
+        "APPROVE",
+        ""
+      ],
+      [
+        3,
+        "RPEL",
+        0.891403,
+        2001.8,
+        1702.31,
+        "YES",
+        22.82,
+        "APPROVE",
+        ""
+      ],
+      [
+        4,
+        "HONASA",
+        0.890695,
+        576.85,
+        548.92,
+        "YES",
+        91.22,
+        "APPROVE",
+        ""
+      ],
+      [
+        5,
+        "GLAND",
+        0.883478,
+        3348.8,
+        3234.02,
+        "YES",
+        118.38,
+        "APPROVE",
+        ""
+      ],
+      [
+        6,
+        "INDGN",
+        0.87517,
+        721.9,
+        655.43,
+        "YES",
+        47.54,
+        "APPROVE",
+        ""
+      ],
+      [
+        7,
+        "SAILIFE",
+        0.874128,
+        2196.0,
+        1841.34,
+        "YES",
+        296.1,
+        "APPROVE",
+        ""
+      ],
+      [
+        8,
+        "SONACOMS",
+        0.872084,
+        972.9,
+        900.02,
+        "YES",
+        182.08,
+        "APPROVE",
+        ""
+      ],
+      [
+        9,
+        "APLLTD",
+        0.867967,
+        1194.8,
+        1065.71,
+        "YES",
+        64.16,
+        "APPROVE",
+        ""
+      ],
+      [
+        11,
+        "LENSKART",
+        0.860257,
+        714.6,
+        713.24,
+        "YES",
+        438.36,
+        "APPROVE",
+        ""
+      ],
+      [
+        12,
+        "ALIVUS",
+        0.857403,
+        1516.6,
+        1486.2,
+        "YES",
+        54.61,
+        "APPROVE",
+        ""
+      ],
+      [
+        13,
+        "NYKAA",
+        0.8571,
+        373.3,
+        361.84,
+        "YES",
+        205.53,
+        "APPROVE",
+        ""
+      ],
+      [
+        15,
+        "GLENMARK",
+        0.841831,
+        3328.3,
+        2889.85,
+        "YES",
+        271.47,
+        "APPROVE",
+        ""
       ]
     ],
     "AI_Veto_Audit_Log": [
@@ -909,7 +1163,10 @@
         "D22:K22",
         "D23:K23",
         "D24:K24",
-        "D25:K25"
+        "D25:K25",
+        "D26:K26",
+        "D27:K27",
+        "D28:K28"
       ],
       "freeze_rows": 2,
       "kpi_row": 5,
