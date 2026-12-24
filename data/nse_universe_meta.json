@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-23 13:30:54",
+  "updated_at": "2026-12-24 13:31:24",
   "whitelist": {
     "20MICRONS": {
       "series": "EQ",
@@ -107,11 +107,6 @@
       "remarks": "-"
     },
     "ABFRL": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "ABINFRA": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -447,6 +442,11 @@
       "remarks": "-"
     },
     "ALLTIME": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
+    "ALMONDZ": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -1937,6 +1937,11 @@
       "remarks": "-"
     },
     "CORALFINAC": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
+    "CORDSCABLE": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -5561,6 +5566,11 @@
       "band": "20",
       "remarks": "-"
     },
+    "MITTAL": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
     "MKEXIM": {
       "series": "EQ",
       "band": "20",
@@ -7751,11 +7761,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "SHALPAINTS": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "SHANKARA": {
       "series": "EQ",
       "band": "20",
@@ -8806,6 +8811,11 @@
       "band": "20",
       "remarks": "-"
     },
+    "TIERAMET": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
     "TIGERLOGS": {
       "series": "EQ",
       "band": "20",
@@ -9037,6 +9047,11 @@
       "remarks": "-"
     },
     "UBL": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
+    "UCAL": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -9417,6 +9432,11 @@
       "remarks": "-"
     },
     "VISACHROME": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
+    "VISAKAIND": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -10212,6 +10232,11 @@
       "remarks": "-"
     },
     "CANBK": {
+      "series": "EQ",
+      "band": "NO BAND",
+      "remarks": "-"
+    },
+    "CAPITALMKT": {
       "series": "EQ",
       "band": "NO BAND",
       "remarks": "-"
@@ -11167,6 +11192,11 @@
       "remarks": "-"
     },
     "IVZINNIFTY": {
+      "series": "EQ",
+      "band": "NO BAND",
+      "remarks": "-"
+    },
+    "IVZITETF": {
       "series": "EQ",
       "band": "NO BAND",
       "remarks": "-"
@@ -12216,6 +12246,11 @@
       "band": "NO BAND",
       "remarks": "-"
     },
+    "SBIMSCIETF": {
+      "series": "EQ",
+      "band": "NO BAND",
+      "remarks": "-"
+    },
     "SBIN": {
       "series": "EQ",
       "band": "NO BAND",
@@ -12814,6 +12849,7 @@
     "APOLLOTYRE": "INE438A01022",
     "APOLSINHOT": "INE451F01024",
     "APOORVA": "INE217S01014",
+    "APPLCONTNR": "INE1HT701013",
     "APTECHT": "INE266F01018",
     "APTUS": "INE852O01025",
     "ARCHIDPLY": "INE877I01016",
@@ -12988,6 +13024,7 @@
     "BIGBLOC": "INE412U01025",
     "BIKAJI": "INE00E101023",
     "BIL": "INE828A01016",
+    "BILVYAPAR": "INE071A01013",
     "BIMETAL": "INE469A01019",
     "BIOCON": "INE376G01013",
     "BIOFILCHEM": "INE829A01014",
@@ -13062,6 +13099,7 @@
     "CAPLIPOINT": "INE475E01026",
     "CARBORUNIV": "INE120A01034",
     "CARERATING": "INE752H01013",
+    "CARLINDIA": "INE2PJK01022",
     "CARRARO": "INE0V7W01012",
     "CARTRADE": "INE290S01011",
     "CARYSIL": "INE482D01024",
@@ -13261,7 +13299,6 @@
     "EASEMYTRIP": "INE07O001026",
     "EASTWEST": "INE595R01023",
     "EBGNG": "INE18JU01028",
-    "EBIX": "INE432F01032",
     "ECLERX": "INE738I01010",
     "ECORECO": "INE316A01038",
     "ECOSMOBLTY": "INE06HJ01020",
@@ -13429,7 +13466,6 @@
     "GLASSWALL": "INE644Q01039",
     "GLAXO": "INE159A01016",
     "GLENMARK": "INE935A01035",
-    "GLFL": "INE540A01017",
     "GLOBALE": "INE0URU01010",
     "GLOBALVECT": "INE792H01019",
     "GLOBE": "INE581X01021",
@@ -13578,6 +13614,7 @@
     "HONAUT": "INE671A01010",
     "HONDAPOWER": "INE634A01018",
     "HORIZONIND": "INE685T01010",
+    "HOTELPOLO": "INE2HMM01011",
     "HPAL": "INE0GSL01024",
     "HPIL": "INE05X901010",
     "HPL": "INE495S01016",
@@ -14009,7 +14046,6 @@
     "MAZDOCK": "INE249Z01020",
     "MBAPL": "INE900L01028",
     "MBEL": "INE08N601015",
-    "MBLINFRA": "INE912H01013",
     "MCCHRLS-B": "INE435D01014",
     "MCL": "INE813V01022",
     "MCLEODRUSS": "INE942G01012",
@@ -14045,7 +14081,6 @@
     "MINALIND": "INE097E01028",
     "MINDACORP": "INE842C01021",
     "MINDTECK": "INE110B01017",
-    "MIRZAINT": "INE771A01026",
     "MITCON": "INE828O01033",
     "MITSU": "INE317V01016",
     "MKEXIM": "INE227F01010",
@@ -14862,7 +14897,6 @@
     "THOMASCOOK": "INE332A01027",
     "THYROCARE": "INE594H01019",
     "TI": "INE133E01013",
-    "TICL": "INE388G01026",
     "TIGERLOGS": "INE906O01029",
     "TIIL": "INE545H01011",
     "TIINDIA": "INE974X01010",
@@ -14931,6 +14965,7 @@
     "UFLEX": "INE516A01017",
     "UFO": "INE527H01019",
     "UGROCAP": "INE583D01011",
+    "UJINPHARMA": "INE2J9C01014",
     "UJJIVANSFB": "INE551W01018",
     "ULTRACEMCO": "INE481G01011",
     "ULTRAMAR": "INE405A01021",
@@ -17615,9 +17650,8 @@
     }
   },
   "earnings_blackout": {
-    "INTEGRIS": "2026-12-23",
-    "ANSALAPI": "2026-12-23",
-    "MATANGI": "2026-12-24"
+    "SRGHFL": "2026-12-31",
+    "UJINPHARMA": "2026-12-30"
   },
   "holidays": [
     "2026-01-15",

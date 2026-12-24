@@ -125,3 +125,17 @@
 {"date": "2026-12-23", "event_type": "PHASE_COMPLETED", "phase": "V21_EOD_AUDIT"}
 {"date": "2026-12-24", "event_type": "PHASE_COMPLETED", "phase": "V21_PRE_MOC", "status": "SKIPPED_NON_REBALANCE_DAY"}
 {"date": "2026-12-24", "event_type": "PHASE_COMPLETED", "phase": "V21_MOC_EXEC", "rebalanced": false}
+{"date": "2026-12-24", "event_type": "POSITION_UPDATE", "last_close": 1176.0, "symbol": "APLLTD", "trade_id": "V21_20261223_APLLTD"}
+{"date": "2026-12-24", "event_type": "POSITION_UPDATE", "last_close": 407.15, "symbol": "ETERNAL", "trade_id": "V21_20261223_ETERNAL"}
+{"date": "2026-12-24", "event_type": "POSITION_UPDATE", "last_close": 3362.1, "symbol": "GLAND", "trade_id": "V21_20261223_GLAND"}
+{"date": "2026-12-24", "event_type": "POSITION_UPDATE", "last_close": 575.35, "symbol": "HONASA", "trade_id": "V21_20261223_HONASA"}
+{"date": "2026-12-24", "event_type": "POSITION_UPDATE", "last_close": 706.15, "symbol": "INDGN", "trade_id": "V21_20261223_INDGN"}
+{"date": "2026-12-24", "event_type": "POSITION_UPDATE", "last_close": 1995.4, "symbol": "RPEL", "trade_id": "V21_20261223_RPEL"}
+{"date": "2026-12-24", "event_type": "POSITION_UPDATE", "last_close": 2250.6, "symbol": "SAILIFE", "trade_id": "V21_20261223_SAILIFE"}
+{"date": "2026-12-24", "event_type": "POSITION_UPDATE", "last_close": 973.95, "symbol": "SONACOMS", "trade_id": "V21_20261223_SONACOMS"}
+{"amount_rs": 7.17, "date": "2026-12-24", "event_type": "LIQUIDBEES_YIELD", "idle_cash": 27808.42}
+{"breadth200_pct": 47.9, "breadth50_pct": 41.8, "cont_scale": 0.781, "date": "2026-12-24", "event_type": "REGIME_UPDATE", "regime_tier": "CAUTION"}
+{"classification": "GOOD_SAVE", "close_at_horizon": 1581.0, "cmp_at_veto": 1615.9, "event_type": "VETO_COUNTERFACTUAL_SCORED", "fwd_ret_pct": -2.16, "horizon": "T+5", "scored_date": "2026-12-24", "symbol": "PIDILITIND", "veto_date": "2026-12-10", "veto_id": "v19-2026-12-10-PIDILITIND", "veto_reason": "Adverse event risk due to recent GST penalty order disclosure."}
+{"classification": "NEUTRAL", "close_at_horizon": 544.4, "cmp_at_veto": 536.4, "event_type": "VETO_COUNTERFACTUAL_SCORED", "fwd_ret_pct": 1.49, "horizon": "T+5", "scored_date": "2026-12-24", "symbol": "ARVIND", "veto_date": "2026-12-10", "veto_id": "v19-2026-12-10-ARVIND", "veto_reason": "Sub-par volume expansion (VDU 0.56) and negative VWAP Z-Score (-0.94)."}
+{"date": "2026-12-24", "event_type": "EOD_DAY_TICK", "was_rebalance_day": false}
+{"date": "2026-12-24", "event_type": "PHASE_COMPLETED", "phase": "V21_EOD_AUDIT"}
