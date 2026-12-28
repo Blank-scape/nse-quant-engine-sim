@@ -1,15 +1,15 @@
 {
   "version": "v21.0-APEX-CORE",
-  "updated_at": "2026-12-24 13:31:58",
+  "updated_at": "2026-12-28 09:54:56",
   "starting_capital": 100000.0,
   "cash": 27815.59,
-  "invested_value": 71588.2,
-  "net_equity": 99403.79,
+  "invested_value": 71728.3,
+  "net_equity": 99543.89,
   "hwm_equity": 100000.0,
-  "drawdown_pct": 0.6,
+  "drawdown_pct": 0.46,
   "realized_pnl": 40.13,
   "liquidbees_yield_total": 40.13,
-  "open_mtm": -501.55,
+  "open_mtm": -361.45,
   "total_friction": 134.79,
   "friction_breakdown": {
     "brokerage": 0.0,
@@ -20,7 +20,7 @@
     "slippage": 48.28,
     "mtf_interest": 0.0
   },
-  "deployed_pct": 72.02,
+  "deployed_pct": 72.06,
   "open_positions": [
     {
       "trade_id": "V21_20261223_APLLTD",
@@ -37,10 +37,10 @@
       "sim_fill_1524": 1199.4,
       "last_close": 1176.0,
       "status": "ACTIVE_CNC",
-      "cmp": 1176.0,
-      "market_value": 9408.0,
-      "unrealized_mtm": -187.2,
-      "unrealized_pct": -1.95
+      "cmp": 1177.4,
+      "market_value": 9419.2,
+      "unrealized_mtm": -176.0,
+      "unrealized_pct": -1.83
     },
     {
       "trade_id": "V21_20261223_ETERNAL",
@@ -57,10 +57,10 @@
       "sim_fill_1524": 409.95,
       "last_close": 407.15,
       "status": "ACTIVE_CNC",
-      "cmp": 407.15,
-      "market_value": 9771.6,
-      "unrealized_mtm": -67.2,
-      "unrealized_pct": -0.68
+      "cmp": 410.15,
+      "market_value": 9843.6,
+      "unrealized_mtm": 4.8,
+      "unrealized_pct": 0.05
     },
     {
       "trade_id": "V21_20261223_GLAND",
@@ -77,10 +77,10 @@
       "sim_fill_1524": 3362.5,
       "last_close": 3362.1,
       "status": "ACTIVE_CNC",
-      "cmp": 3362.1,
-      "market_value": 6724.2,
-      "unrealized_mtm": -0.8,
-      "unrealized_pct": -0.01
+      "cmp": 3337.4,
+      "market_value": 6674.8,
+      "unrealized_mtm": -50.2,
+      "unrealized_pct": -0.75
     },
     {
       "trade_id": "V21_20261223_HONASA",
@@ -97,10 +97,10 @@
       "sim_fill_1524": 576.9,
       "last_close": 575.35,
       "status": "ACTIVE_CNC",
-      "cmp": 575.35,
-      "market_value": 9780.95,
-      "unrealized_mtm": -26.35,
-      "unrealized_pct": -0.27
+      "cmp": 573.45,
+      "market_value": 9748.65,
+      "unrealized_mtm": -58.65,
+      "unrealized_pct": -0.6
     },
     {
       "trade_id": "V21_20261223_INDGN",
@@ -117,10 +117,10 @@
       "sim_fill_1524": 725.25,
       "last_close": 706.15,
       "status": "ACTIVE_CNC",
-      "cmp": 706.15,
-      "market_value": 9179.95,
-      "unrealized_mtm": -248.3,
-      "unrealized_pct": -2.63
+      "cmp": 711.25,
+      "market_value": 9246.25,
+      "unrealized_mtm": -182.0,
+      "unrealized_pct": -1.93
     },
     {
       "trade_id": "V21_20261223_RPEL",
@@ -137,10 +137,10 @@
       "sim_fill_1524": 2015.0,
       "last_close": 1995.4,
       "status": "ACTIVE_CNC",
-      "cmp": 1995.4,
-      "market_value": 7981.6,
-      "unrealized_mtm": -78.4,
-      "unrealized_pct": -0.97
+      "cmp": 1990.6,
+      "market_value": 7962.4,
+      "unrealized_mtm": -97.6,
+      "unrealized_pct": -1.21
     },
     {
       "trade_id": "V21_20261223_SAILIFE",
@@ -157,10 +157,10 @@
       "sim_fill_1524": 2223.8,
       "last_close": 2250.6,
       "status": "ACTIVE_CNC",
-      "cmp": 2250.6,
-      "market_value": 9002.4,
-      "unrealized_mtm": 107.2,
-      "unrealized_pct": 1.21
+      "cmp": 2209.1,
+      "market_value": 8836.4,
+      "unrealized_mtm": -58.8,
+      "unrealized_pct": -0.66
     },
     {
       "trade_id": "V21_20261223_SONACOMS",
@@ -177,10 +177,10 @@
       "sim_fill_1524": 974.0,
       "last_close": 973.95,
       "status": "ACTIVE_CNC",
-      "cmp": 973.95,
-      "market_value": 9739.5,
-      "unrealized_mtm": -0.5,
-      "unrealized_pct": -0.01
+      "cmp": 999.7,
+      "market_value": 9997.0,
+      "unrealized_mtm": 257.0,
+      "unrealized_pct": 2.64
     }
   ],
   "open_count": 8,
