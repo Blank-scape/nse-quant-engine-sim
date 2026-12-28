@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-24 13:31:24",
+  "updated_at": "2026-12-28 13:31:25",
   "whitelist": {
     "20MICRONS": {
       "series": "EQ",
@@ -692,11 +692,6 @@
       "remarks": "-"
     },
     "ARIHANT": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "ARIHANTCAP": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -3031,11 +3026,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "GENCON": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "GENESYS": {
       "series": "EQ",
       "band": "20",
@@ -5026,11 +5016,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "LEXUS": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "LFIC": {
       "series": "EQ",
       "band": "20",
@@ -5562,11 +5547,6 @@
       "remarks": "-"
     },
     "MITSU": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "MITTAL": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -7852,11 +7832,6 @@
       "remarks": "-"
     },
     "SHIVATEX": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "SHIVAUM": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -12797,11 +12772,13 @@
     "ALGOQUANT": "INE598D01035",
     "ALICON": "INE062D01024",
     "ALIVUS": "INE03Q201024",
+    "ALKALI": "INE773I01017",
     "ALKEM": "INE540L01014",
     "ALKYLAMINE": "INE150B01039",
     "ALLCARGO": "INE418H01029",
     "ALLDIGI": "INE835G01018",
     "ALLTIME": "INE0GV601021",
+    "ALMONDZ": "INE326B01035",
     "ALOKINDS": "INE270A01029",
     "ALPA": "INE385I01010",
     "ALPHAGEO": "INE137C01018",
@@ -12826,6 +12803,7 @@
     "ANDREWYU": "INE449C01025",
     "ANGELONE": "INE732I01021",
     "ANIKINDS": "INE087B01017",
+    "ANJALILAB": "INE1L8901028",
     "ANMOL": "INE02AR01019",
     "ANNAPURNA": "INE0MGM01017",
     "ANNU": "INE103001017",
@@ -12904,7 +12882,6 @@
     "ASTRAL": "INE006I01046",
     "ASTRAMICRO": "INE386C01029",
     "ASTRAZEN": "INE203A01020",
-    "ATALREAL": "INE0ALR01029",
     "ATAM": "INE09KD01013",
     "ATGL": "INE399L01023",
     "ATHERENERG": "INE0LEZ01016",
@@ -13052,6 +13029,7 @@
     "BLUSPRING": "INE0U4101014",
     "BMWVENTLTD": "INE965W01036",
     "BNAGROCHEM": "INE00HZ01029",
+    "BODALCHEM": "INE338D01028",
     "BOHRAIND": "INE802W01023",
     "BOMDYEING": "INE032A01023",
     "BONDADA": "INE0Q8P01029",
@@ -13173,6 +13151,7 @@
     "CONTROLPR": "INE663B01015",
     "CORALFINAC": "INE558D01021",
     "CORDELIA": "INE0LZF01039",
+    "CORDSCABLE": "INE792I01017",
     "COROMANDEL": "INE169A01031",
     "CORONA": "INE02ZQ01018",
     "COSMOFIRST": "INE757A01017",
@@ -13730,6 +13709,7 @@
     "IRIS": "INE864K01010",
     "IRISDOREME": "INE01GN01025",
     "IRMENERGY": "INE07U701015",
+    "ISFT": "INE566K01011",
     "ISGEC": "INE858B01029",
     "ISHANCH": "INE561M01018",
     "ISTLTD": "INE684B01029",
@@ -14022,6 +14002,7 @@
     "MANOMAY": "INE784W01015",
     "MANORAMA": "INE00VM01036",
     "MANORG": "INE370D01013",
+    "MANUGRAPH": "INE867A01022",
     "MANYAVAR": "INE825V01034",
     "MAPMYINDIA": "INE0BV301023",
     "MARALOVER": "INE882A01013",
@@ -14083,6 +14064,7 @@
     "MINDTECK": "INE110B01017",
     "MITCON": "INE828O01033",
     "MITSU": "INE317V01016",
+    "MITTAL": "INE997Y01035",
     "MKEXIM": "INE227F01010",
     "MKJEWELS": "INE2IXO01012",
     "MKPL": "INE964W01021",
@@ -14897,9 +14879,11 @@
     "THOMASCOOK": "INE332A01027",
     "THYROCARE": "INE594H01019",
     "TI": "INE133E01013",
+    "TIERAMET": "INE2S5801018",
     "TIGERLOGS": "INE906O01029",
     "TIIL": "INE545H01011",
     "TIINDIA": "INE974X01010",
+    "TIJARIA": "INE440L01017",
     "TIL": "INE806C01018",
     "TIMETECHNO": "INE508G01029",
     "TIMEX": "INE064A01026",
@@ -14958,6 +14942,7 @@
     "TVSSRICHAK": "INE421C01016",
     "TVTODAY": "INE038F01029",
     "UBL": "INE686F01025",
+    "UCAL": "INE139B01016",
     "UCOBANK": "INE691A01018",
     "UDS": "INE851I01011",
     "UEL": "INE899L01030",
@@ -15053,6 +15038,7 @@
     "VIRINCHI": "INE539B01017",
     "VIRTUALG": "INE247C01023",
     "VISACHROME": "INE286H01012",
+    "VISAKAIND": "INE392A01021",
     "VISHAL": "INE755Q01025",
     "VISHNU": "INE270I01022",
     "VISHWARAJ": "INE430N01022",

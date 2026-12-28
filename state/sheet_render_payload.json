@@ -1,6 +1,6 @@
 {
   "version": "v21.0-APEX-CORE",
-  "generated_at_ist": "2026-12-28 15:24:56 IST",
+  "generated_at_ist": "2026-12-28 19:02:05 IST",
   "banner_severity": "OK",
   "tabs": {
     "Portfolio_Dashboard": [
@@ -15,10 +15,10 @@
         "",
         "",
         "Updated",
-        "2026-12-28 15:24:56 IST"
+        "2026-12-28 19:02:05 IST"
       ],
       [
-        "5-Pillar EQUAL_RANK \u2022 Continuous Breadth/Trend Scaler (78.1%) \u2022 20-TD Rebalance \u2022 6.5% LiquidBees Yield \u2022 Strict <= T-1 Signals",
+        "5-Pillar EQUAL_RANK \u2022 Continuous Breadth/Trend Scaler (79.7%) \u2022 20-TD Rebalance \u2022 6.5% LiquidBees Yield \u2022 Strict <= T-1 Signals",
         "",
         "",
         "",
@@ -48,16 +48,16 @@
       ],
       [
         100000.0,
-        99543.89,
-        40.13,
-        40.13,
-        -361.45,
+        99674.31,
+        47.3,
+        47.3,
+        -238.2,
         134.79,
-        -0.46,
+        -0.33,
         0,
         0.0,
-        19,
-        72.06
+        18,
+        72.09
       ],
       [
         "Feed / Audit Note",
@@ -99,7 +99,7 @@
         "CAUTION",
         "Cont Scale %",
         "",
-        78.1
+        79.7
       ],
       [
         "Open Slots / Cap",
@@ -109,23 +109,23 @@
         "Cash (LiquidBees)",
         "",
         "",
-        27815.59,
+        27822.76,
         "Invested Value",
         "",
-        71728.3
+        71851.55
       ],
       [
         "NSE-500 > 50-EMA %",
         "",
         "",
-        41.8,
+        43.01,
         "NSE-500 > 200-EMA %",
         "",
         "",
-        47.9,
+        49.92,
         "Drawdown from HWM %",
         "",
-        0.46
+        0.33
       ],
       [
         "3. ZERODHA 2026 CNC STATUTORY FRICTION BREAKDOWN (ZERO MTF INTEREST)"
@@ -247,6 +247,18 @@
         "2026-12-28",
         "PHASE_COMPLETED",
         "OK",
+        "phase=V21_EOD_AUDIT status=OK"
+      ],
+      [
+        "2026-12-28",
+        "REGIME_UPDATE",
+        "OK",
+        "tier=CAUTION scale=0.797 br50=43.01%"
+      ],
+      [
+        "2026-12-28",
+        "PHASE_COMPLETED",
+        "OK",
         "phase=V21_MOC_EXEC status=OK"
       ],
       [
@@ -302,18 +314,6 @@
         "REBALANCE_EXECUTED",
         "OK",
         "sells=0 buys=8"
-      ],
-      [
-        "2026-12-23",
-        "PHASE_COMPLETED",
-        "READY",
-        "phase=V21_PRE_MOC status=READY"
-      ],
-      [
-        "2026-12-22",
-        "PHASE_COMPLETED",
-        "OK",
-        "phase=V21_EOD_AUDIT status=OK"
       ]
     ],
     "Active_Trade_Tickets": [
@@ -321,7 +321,7 @@
         "ACTIVE PURE-INE* CNC POSITIONS (v21.0 APEX-CORE)"
       ],
       [
-        "Slots Active: 8 / 10 | Deployed: 72.06% | Idle Cash (LiquidBees 6.5%): Rs 27,815.59 | Next Rebalance: 19 TD"
+        "Slots Active: 8 / 10 | Deployed: 72.09% | Idle Cash (LiquidBees 6.5%): Rs 27,822.76 | Next Rebalance: 18 TD"
       ],
       [
         "Trade_ID",
@@ -342,10 +342,10 @@
         "APLLTD",
         8,
         1199.4,
-        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C4, \"price\"), 1177.4)",
-        9419.2,
-        -176.0,
-        -1.83,
+        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C4, \"price\"), 1176.0)",
+        9408.0,
+        -187.2,
+        -1.95,
         9,
         "ACTIVE_CNC"
       ],
@@ -355,10 +355,10 @@
         "ETERNAL",
         24,
         409.95,
-        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C5, \"price\"), 410.15)",
-        9843.6,
-        4.8,
-        0.05,
+        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C5, \"price\"), 412.15)",
+        9891.6,
+        52.8,
+        0.54,
         2,
         "ACTIVE_CNC"
       ],
@@ -368,10 +368,10 @@
         "GLAND",
         2,
         3362.5,
-        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C6, \"price\"), 3337.4)",
-        6674.8,
-        -50.2,
-        -0.75,
+        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C6, \"price\"), 3338.6)",
+        6677.2,
+        -47.8,
+        -0.71,
         5,
         "ACTIVE_CNC"
       ],
@@ -381,10 +381,10 @@
         "HONASA",
         17,
         576.9,
-        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C7, \"price\"), 573.45)",
-        9748.65,
-        -58.65,
-        -0.6,
+        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C7, \"price\"), 574.3)",
+        9763.1,
+        -44.2,
+        -0.45,
         4,
         "ACTIVE_CNC"
       ],
@@ -394,10 +394,10 @@
         "INDGN",
         13,
         725.25,
-        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C8, \"price\"), 711.25)",
-        9246.25,
-        -182.0,
-        -1.93,
+        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C8, \"price\"), 711.05)",
+        9243.65,
+        -184.6,
+        -1.96,
         6,
         "ACTIVE_CNC"
       ],
@@ -407,10 +407,10 @@
         "RPEL",
         4,
         2015.0,
-        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C9, \"price\"), 1990.6)",
-        7962.4,
-        -97.6,
-        -1.21,
+        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C9, \"price\"), 1986.5)",
+        7946.0,
+        -114.0,
+        -1.41,
         3,
         "ACTIVE_CNC"
       ],
@@ -420,10 +420,10 @@
         "SAILIFE",
         4,
         2223.8,
-        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C10, \"price\"), 2209.1)",
-        8836.4,
-        -58.8,
-        -0.66,
+        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C10, \"price\"), 2218.0)",
+        8872.0,
+        -23.2,
+        -0.26,
         7,
         "ACTIVE_CNC"
       ],
@@ -433,10 +433,10 @@
         "SONACOMS",
         10,
         974.0,
-        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C11, \"price\"), 999.7)",
-        9997.0,
-        257.0,
-        2.64,
+        "=IFERROR(GOOGLEFINANCE(\"NSE:\"&C11, \"price\"), 1005.0)",
+        10050.0,
+        310.0,
+        3.18,
         8,
         "ACTIVE_CNC"
       ]
@@ -446,7 +446,7 @@
         "AUDITED CLOSED TRADE LEDGER (v21.0 APEX-CORE + ARCHIVED v19/v20 MEMORY)"
       ],
       [
-        "v21 Closed: 0 | Archived v19/v20: 8 | v21 Realized P&L (incl. LiquidBees): Rs 40.13 | Total Friction: Rs 134.79"
+        "v21 Closed: 0 | Archived v19/v20: 8 | v21 Realized P&L (incl. LiquidBees): Rs 47.30 | Total Friction: Rs 134.79"
       ],
       [
         "Trade_ID",
@@ -571,7 +571,7 @@
         "OPPORTUNITY ROTATION MATRIX (EQUAL_RANK 5-PILLAR PURE INE*)"
       ],
       [
-        "Queue Date: 2026-12-23 | Rebalance Status: READY | Days Until Next Rebalance: 19 | Universe Scored: 568"
+        "Queue Date: 2026-12-23 | Rebalance Status: READY | Days Until Next Rebalance: 18 | Universe Scored: 568"
       ],
       [
         "Rank",
@@ -972,8 +972,8 @@
         2338.0,
         0.04,
         "NEUTRAL",
-        "",
-        "",
+        14.58,
+        "FALSE_VETO",
         "Sub-optimal Order Flow Imbalance (OFI: 0.14) and lower quant conviction score relative to top candidates."
       ],
       [
@@ -984,8 +984,8 @@
         603.95,
         -4.96,
         "GOOD_SAVE",
-        "",
-        "",
+        -6.86,
+        "GOOD_SAVE",
         "Negative Z-score relative to VWAP (-0.65) indicating intraday distribution prior to MOC window."
       ],
       [
@@ -1102,8 +1102,8 @@
         "MIGRATED_VETO",
         "VETOED_MOC_PURGE",
         323.25,
-        "",
-        "",
+        -3.29,
+        "GOOD_SAVE",
         "",
         "",
         "Severe negative sector drag; NIFTY_IT down -2.65% with macro headwind."
@@ -1114,8 +1114,8 @@
         "MIGRATED_VETO",
         "VETOED_MOC_PURGE",
         1783.4,
-        "",
-        "",
+        5.48,
+        "FALSE_VETO",
         "",
         "",
         "NIFTY_INFRA underperforming (-0.69%) with negative 30m relative strength (-0.07%)."
@@ -1126,8 +1126,8 @@
         "MIGRATED_VETO",
         "VETOED_MOC_PURGE",
         1622.0,
-        "",
-        "",
+        -3.28,
+        "GOOD_SAVE",
         "",
         "",
         "Trading below intraday VWAP (z-score -0.50) and sector concentration risk against superior candidate SYMBIOTEC."
