@@ -159,3 +159,4 @@
 {"date": "2026-12-28", "event_type": "EOD_DAY_TICK", "was_rebalance_day": false}
 {"date": "2026-12-28", "event_type": "PHASE_COMPLETED", "phase": "V21_EOD_AUDIT"}
 {"date": "2026-12-29", "event_type": "PHASE_COMPLETED", "phase": "V21_PRE_MOC", "status": "SKIPPED_NON_REBALANCE_DAY"}
+{"date": "2026-12-29", "event_type": "PHASE_COMPLETED", "phase": "V21_MOC_EXEC", "rebalanced": false}
