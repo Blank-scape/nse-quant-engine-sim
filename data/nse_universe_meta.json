@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-28 13:31:25",
+  "updated_at": "2026-12-29 13:30:50",
   "whitelist": {
     "20MICRONS": {
       "series": "EQ",
@@ -2021,11 +2021,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "CUPID": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "CYBERTECH": {
       "series": "EQ",
       "band": "20",
@@ -3006,11 +3001,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "GCSL": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "GEECEE": {
       "series": "EQ",
       "band": "20",
@@ -3341,11 +3331,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "GROWW": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "GRPLTD": {
       "series": "EQ",
       "band": "20",
@@ -3502,11 +3487,6 @@
       "remarks": "-"
     },
     "HBESD": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "HBLENGINE": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -5011,11 +4991,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "LENSKART": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "LFIC": {
       "series": "EQ",
       "band": "20",
@@ -5067,11 +5042,6 @@
       "remarks": "-"
     },
     "LLOYDSENT": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "LLOYDSME": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -5447,6 +5417,11 @@
       "remarks": "-"
     },
     "MEGASTAR": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
+    "MEHTAHITEC": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -6207,11 +6182,6 @@
       "remarks": "-"
     },
     "ONEGLOBAL": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "ONEPOINT": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -7616,6 +7586,11 @@
       "band": "20",
       "remarks": "-"
     },
+    "SDE": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
     "SEAMECLTD": {
       "series": "EQ",
       "band": "20",
@@ -8411,6 +8386,11 @@
       "band": "20",
       "remarks": "-"
     },
+    "SUPREET": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
     "SUPREME": {
       "series": "EQ",
       "band": "20",
@@ -8656,17 +8636,12 @@
       "band": "20",
       "remarks": "-"
     },
-    "TCIEXP": {
+    "TCIEXG": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
     },
     "TCPLPACK": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "TDPOWERSYS": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -9651,11 +9626,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "WOCKPHARMA": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "WONDERLA": {
       "series": "EQ",
       "band": "20",
@@ -10331,6 +10301,11 @@
       "band": "NO BAND",
       "remarks": "-"
     },
+    "CUPID": {
+      "series": "EQ",
+      "band": "NO BAND",
+      "remarks": "-"
+    },
     "DABUR": {
       "series": "EQ",
       "band": "NO BAND",
@@ -10666,6 +10641,11 @@
       "band": "NO BAND",
       "remarks": "-"
     },
+    "GROWW": {
+      "series": "EQ",
+      "band": "NO BAND",
+      "remarks": "-"
+    },
     "GROWWCAPM": {
       "series": "EQ",
       "band": "NO BAND",
@@ -10807,6 +10787,11 @@
       "remarks": "-"
     },
     "HAVELLS": {
+      "series": "EQ",
+      "band": "NO BAND",
+      "remarks": "-"
+    },
+    "HBLENGINE": {
       "series": "EQ",
       "band": "NO BAND",
       "remarks": "-"
@@ -11261,6 +11246,11 @@
       "band": "NO BAND",
       "remarks": "-"
     },
+    "LENSKART": {
+      "series": "EQ",
+      "band": "NO BAND",
+      "remarks": "-"
+    },
     "LICHSGFIN": {
       "series": "EQ",
       "band": "NO BAND",
@@ -11297,6 +11287,11 @@
       "remarks": "-"
     },
     "LICNMID100": {
+      "series": "EQ",
+      "band": "NO BAND",
+      "remarks": "-"
+    },
+    "LLOYDSME": {
       "series": "EQ",
       "band": "NO BAND",
       "remarks": "-"
@@ -12501,6 +12496,11 @@
       "band": "NO BAND",
       "remarks": "-"
     },
+    "TDPOWERSYS": {
+      "series": "EQ",
+      "band": "NO BAND",
+      "remarks": "-"
+    },
     "TECH": {
       "series": "EQ",
       "band": "NO BAND",
@@ -12647,6 +12647,11 @@
       "remarks": "-"
     },
     "WIPRO": {
+      "series": "EQ",
+      "band": "NO BAND",
+      "remarks": "-"
+    },
+    "WOCKPHARMA": {
       "series": "EQ",
       "band": "NO BAND",
       "remarks": "-"
