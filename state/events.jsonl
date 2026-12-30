@@ -176,3 +176,4 @@
 {"classification": "GOOD_SAVE", "close_at_horizon": 2237.0, "cmp_at_veto": 2514.5, "event_type": "VETO_COUNTERFACTUAL_SCORED", "fwd_ret_pct": -11.04, "horizon": "T+10", "scored_date": "2026-12-29", "symbol": "WOCKPHARMA", "veto_date": "2026-12-07", "veto_id": "v19-2026-12-07-WOCKPHARMA", "veto_reason": "Lower QuantScore (75) and weak OFI (0.49) compared to AKUMS in HEALTH_PHARMA"}
 {"date": "2026-12-29", "event_type": "EOD_DAY_TICK", "was_rebalance_day": false}
 {"date": "2026-12-29", "event_type": "PHASE_COMPLETED", "phase": "V21_EOD_AUDIT"}
+{"date": "2026-12-30", "event_type": "PHASE_COMPLETED", "phase": "V21_PRE_MOC", "status": "SKIPPED_NON_REBALANCE_DAY"}
