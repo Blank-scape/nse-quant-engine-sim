@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-29 13:30:50",
+  "updated_at": "2026-12-30 13:30:37",
   "whitelist": {
     "20MICRONS": {
       "series": "EQ",
@@ -1422,11 +1422,6 @@
       "remarks": "-"
     },
     "BLSE": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "BLSPOLY": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -6332,11 +6327,6 @@
       "remarks": "-"
     },
     "PANCHMAHQ": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "PANORAMA": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -14045,6 +14035,7 @@
     "MEDPLUS": "INE804L01022",
     "MEESHO": "INE0VDM01015",
     "MEGASTAR": "INE00EM01016",
+    "MEHTAHITEC": "INE1FZX01016",
     "MEIL": "INE0PKD01011",
     "MENNPIS": "INE650G01029",
     "MENONBE": "INE071D01033",
@@ -14579,6 +14570,7 @@
     "SCODATUBES": "INE090501011",
     "SCPL": "INE501Y01019",
     "SDBL": "INE480C01038",
+    "SDE": "INE0H1W01021",
     "SEAMECLTD": "INE497B01018",
     "SECMARK": "INE0BTM01013",
     "SECURKLOUD": "INE650K01021",
@@ -14786,6 +14778,7 @@
     "SUPERHOUSE": "INE712B01010",
     "SUPERSPIN": "INE662A01027",
     "SUPRAJIT": "INE399C01030",
+    "SUPREET": "INE0LDS01021",
     "SUPREME": "INE822E01011",
     "SUPREMEIND": "INE195A01028",
     "SUPREMEINF": "INE550H01011",
@@ -14850,7 +14843,7 @@
     "TBOTEK": "INE673O01025",
     "TCC": "INE887D01024",
     "TCI": "INE688A01022",
-    "TCIEXP": "INE586V01016",
+    "TCIEXG": "INE586V01016",
     "TCIFINANCE": "INE911B01018",
     "TCPLPACK": "INE822C01015",
     "TCS": "INE467B01029",
@@ -17641,8 +17634,7 @@
     }
   },
   "earnings_blackout": {
-    "SRGHFL": "2026-12-31",
-    "UJINPHARMA": "2026-12-30"
+    "HEGAM": "2027-01-01"
   },
   "holidays": [
     "2026-01-15",
