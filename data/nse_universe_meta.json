@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-30 13:30:37",
+  "updated_at": "2026-12-31 13:31:10",
   "whitelist": {
     "20MICRONS": {
       "series": "EQ",
@@ -2026,11 +2026,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "CYIENTDLM": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "DALBHARAT": {
       "series": "EQ",
       "band": "20",
@@ -3511,11 +3506,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "HEADSUP": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "HEALTHX": {
       "series": "EQ",
       "band": "20",
@@ -4007,6 +3997,11 @@
       "remarks": "-"
     },
     "INOXINDIA": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
+    "INOXWIND": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -5386,11 +5381,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "MCLOUD": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "MEDANTA": {
       "series": "EQ",
       "band": "20",
@@ -5817,11 +5807,6 @@
       "remarks": "-"
     },
     "NAVKARCORP": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
-    "NAVKARURB": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -8696,11 +8681,6 @@
       "band": "20",
       "remarks": "-"
     },
-    "TFCILTD": {
-      "series": "EQ",
-      "band": "20",
-      "remarks": "-"
-    },
     "TFL": {
       "series": "EQ",
       "band": "20",
@@ -8802,6 +8782,11 @@
       "remarks": "-"
     },
     "TITAGARH": {
+      "series": "EQ",
+      "band": "20",
+      "remarks": "-"
+    },
+    "TITANSEC": {
       "series": "EQ",
       "band": "20",
       "remarks": "-"
@@ -11052,11 +11037,6 @@
       "remarks": "-"
     },
     "INFY": {
-      "series": "EQ",
-      "band": "NO BAND",
-      "remarks": "-"
-    },
-    "INOXWIND": {
       "series": "EQ",
       "band": "NO BAND",
       "remarks": "-"
@@ -14514,7 +14494,6 @@
     "SAGILITY": "INE0W2G01015",
     "SAHLIBHFI": "INE861D01011",
     "SAHYADRI": "INE280H01015",
-    "SAICAPI": "INE531X01018",
     "SAIL": "INE114A01011",
     "SAILIFE": "INE570L01029",
     "SAIPARENT": "INE0H9F01037",
@@ -14893,6 +14872,7 @@
     "TIRUPATIFL": "INE319Y01024",
     "TITAGARH": "INE615H01020",
     "TITAN": "INE280A01028",
+    "TITANSEC": "INE090D01017",
     "TMB": "INE668A01016",
     "TMCINDIA": "INE1EKW01013",
     "TMCV": "INE1TAE01010",
@@ -15852,6 +15832,11 @@
       "company_name": "Devyani International Ltd.",
       "isin": "INE872J01023"
     },
+    "DHOOTTRANS": {
+      "industry": "Automobile and Auto Components",
+      "company_name": "Dhoot Transmission Ltd.",
+      "isin": "INE01NH01023"
+    },
     "DIVISLAB": {
       "industry": "Healthcare",
       "company_name": "Divi's Laboratories Ltd.",
@@ -16136,11 +16121,6 @@
       "industry": "Financial Services",
       "company_name": "HDFC Life Insurance Company Ltd.",
       "isin": "INE795G01014"
-    },
-    "HEGAM": {
-      "industry": "Capital Goods",
-      "company_name": "HEG Advanced Materials Ltd.",
-      "isin": "INE545A01024"
     },
     "HFCL": {
       "industry": "Telecommunication",
@@ -17634,7 +17614,7 @@
     }
   },
   "earnings_blackout": {
-    "HEGAM": "2027-01-01"
+    "TIPSFILMS": "2027-01-06"
   },
   "holidays": [
     "2026-01-15",

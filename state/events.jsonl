@@ -195,3 +195,15 @@
 {"date": "2026-12-30", "event_type": "PHASE_COMPLETED", "phase": "V21_EOD_AUDIT"}
 {"date": "2026-12-31", "event_type": "PHASE_COMPLETED", "phase": "V21_PRE_MOC", "status": "SKIPPED_NON_REBALANCE_DAY"}
 {"date": "2026-12-31", "event_type": "PHASE_COMPLETED", "phase": "V21_MOC_EXEC", "rebalanced": false}
+{"date": "2026-12-31", "event_type": "POSITION_UPDATE", "last_close": 1142.5, "symbol": "APLLTD", "trade_id": "V21_20261223_APLLTD"}
+{"date": "2026-12-31", "event_type": "POSITION_UPDATE", "last_close": 417.0, "symbol": "ETERNAL", "trade_id": "V21_20261223_ETERNAL"}
+{"date": "2026-12-31", "event_type": "POSITION_UPDATE", "last_close": 3377.0, "symbol": "GLAND", "trade_id": "V21_20261223_GLAND"}
+{"date": "2026-12-31", "event_type": "POSITION_UPDATE", "last_close": 582.0, "symbol": "HONASA", "trade_id": "V21_20261223_HONASA"}
+{"date": "2026-12-31", "event_type": "POSITION_UPDATE", "last_close": 716.15, "symbol": "INDGN", "trade_id": "V21_20261223_INDGN"}
+{"date": "2026-12-31", "event_type": "POSITION_UPDATE", "last_close": 2024.1, "symbol": "RPEL", "trade_id": "V21_20261223_RPEL"}
+{"date": "2026-12-31", "event_type": "POSITION_UPDATE", "last_close": 2186.3, "symbol": "SAILIFE", "trade_id": "V21_20261223_SAILIFE"}
+{"date": "2026-12-31", "event_type": "POSITION_UPDATE", "last_close": 1034.0, "symbol": "SONACOMS", "trade_id": "V21_20261223_SONACOMS"}
+{"amount_rs": 7.18, "date": "2026-12-31", "event_type": "LIQUIDBEES_YIELD", "idle_cash": 27837.12}
+{"breadth200_pct": 47.32, "breadth50_pct": 39.74, "cont_scale": 0.765, "date": "2026-12-31", "event_type": "REGIME_UPDATE", "regime_tier": "CAUTION"}
+{"date": "2026-12-31", "event_type": "EOD_DAY_TICK", "was_rebalance_day": false}
+{"date": "2026-12-31", "event_type": "PHASE_COMPLETED", "phase": "V21_EOD_AUDIT"}
