@@ -207,3 +207,4 @@
 {"breadth200_pct": 47.32, "breadth50_pct": 39.74, "cont_scale": 0.765, "date": "2026-12-31", "event_type": "REGIME_UPDATE", "regime_tier": "CAUTION"}
 {"date": "2026-12-31", "event_type": "EOD_DAY_TICK", "was_rebalance_day": false}
 {"date": "2026-12-31", "event_type": "PHASE_COMPLETED", "phase": "V21_EOD_AUDIT"}
+{"date": "2027-01-01", "event_type": "PHASE_COMPLETED", "phase": "V21_PRE_MOC", "status": "SKIPPED_NON_REBALANCE_DAY"}
