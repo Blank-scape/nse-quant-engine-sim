@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-31 13:31:10",
+  "updated_at": "2027-01-01 13:31:01",
   "whitelist": {
     "20MICRONS": {
       "series": "EQ",
@@ -13524,7 +13524,6 @@
     "HDFCBANK": "INE040A01034",
     "HDFCLIFE": "INE795G01014",
     "HDFIRE": "INE18AK01028",
-    "HEADSUP": "INE759V01019",
     "HEALTHX": "INE019J01013",
     "HECPROJECT": "INE558R01013",
     "HEGAM": "INE545A01024",
@@ -14996,6 +14995,7 @@
     "VGL": "INE273D01035",
     "VGUARD": "INE951I01027",
     "VHL": "INE701A01023",
+    "VHLTD": "INE048C01025",
     "VIDHIING": "INE632C01026",
     "VIDYAWIRES": "INE14UN01029",
     "VIJAYA": "INE043W01024",
@@ -17614,7 +17614,7 @@
     }
   },
   "earnings_blackout": {
-    "TIPSFILMS": "2027-01-06"
+    "DIGJAMLMTD": "2027-01-08"
   },
   "holidays": [
     "2026-01-15",
